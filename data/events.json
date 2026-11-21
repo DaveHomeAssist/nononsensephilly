@@ -1,5 +1,5 @@
 {
-  "_readme": "One record per show. tools/build.mjs turns this into the Events cards, the Home next-show line, /events/<slug>/ pages, share images, and sitemap.xml. status: announced | on-sale | sold-out | cancelled. Past is worked out from the end time, so you never need to set it. venue.public=false keeps the street off the site: only the area shows until the day-of drop (scores-api /api/drop) reveals it.",
+  "_readme": "One record per show. tools/build.mjs turns this into the Events cards, the Home next-show line, /events/<slug>/ pages, share images, and sitemap.xml. status: announced | on-sale | sold-out | cancelled. Past is worked out from the end time, so you never need to set it. venue.public=false keeps the street off the site: only the area shows until the day-of drop (scores-api /api/drop) reveals it. Each set is [display time, act, optional ISO date-time with offset].",
   "events": [
     {
       "slug": "afterjinx-2026",
@@ -17,52 +17,63 @@
         "public": true
       },
       "flyer": "afterjinx-2026",
+      "flyerAlt": "AfterJinx 2026 save-the-date flyer",
       "door": {
         "age": "21+"
       },
       "nights": [
         {
-          "label": "HiJinx Night 1 · Wed Dec 30",
+          "label": "HiJinx Night 1 · Wed Dec 30 into Thu Dec 31 (ET)",
           "sets": [
             [
-              "11:55",
-              "Doors"
+              "11:55 PM",
+              "Doors",
+              "2026-12-30T23:55:00-05:00"
             ],
             [
-              "12:00",
-              "ILLIXIR"
+              "12:00 AM",
+              "ILLIXIR",
+              "2026-12-31T00:00:00-05:00"
             ],
             [
-              "12:30",
-              "Producer Contest Winner"
+              "12:30 AM",
+              "Producer Contest Winner",
+              "2026-12-31T00:30:00-05:00"
             ],
             [
-              "1:00",
-              "Quackz"
+              "1:00 AM",
+              "Quackz",
+              "2026-12-31T01:00:00-05:00"
             ],
             [
-              "1:45",
-              "DusteeHD"
+              "1:45 AM",
+              "DusteeHD",
+              "2026-12-31T01:45:00-05:00"
             ],
             [
-              "2:30",
-              "illGmusic"
+              "2:30 AM",
+              "illGmusic",
+              "2026-12-31T02:30:00-05:00"
             ],
             [
-              "3:30",
-              "FREQ"
+              "3:30 AM",
+              "FREQ",
+              "2026-12-31T03:30:00-05:00"
             ],
             [
-              "4:30",
-              "Trowl"
+              "4:30 AM",
+              "Trowl",
+              "2026-12-31T04:30:00-05:00"
             ],
             [
-              "5:30",
-              "ILLIXIR"
+              "5:30 AM",
+              "ILLIXIR",
+              "2026-12-31T05:30:00-05:00"
             ],
             [
-              "6:00",
-              "Close"
+              "6:00 AM",
+              "Close",
+              "2026-12-31T06:00:00-05:00"
             ]
           ]
         }

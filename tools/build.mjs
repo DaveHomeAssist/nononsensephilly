@@ -204,7 +204,7 @@ blocks['hero-next'] = next
   : `<p class="nn-next is-quiet" data-next><i class="nn-next-dot"></i><b>Next show</b> <span>Announced to the drop list first</span></p>`;
 
 const dataForPage = {
-  events: events.map((e) => { const { ...rest } = e; return rest; }),
+  events: events.map((e) => phase(e, now) === 'announced' ? { ...e, dropLine: dropLine(e) } : e),
   recaps: eventsData.recaps || [],
   artists: artists.map((a) => ({ ...a, shows: showsByArtist.get(a.slug) || [] })),
   rentals: rentalsData.cases.map((c) => ({ name: c.name, zone: c.zone, gear: c.gear, circuits: c.circuits, circuitLabel: c.circuitLabel || '', video: !!c.video, provides: c.provides || '', addon: c.addon || null, price: priceLine(c) }))
@@ -418,14 +418,15 @@ function eventPage(e) {
   const og = fs.existsSync(path.join(ROOT, `media/og/${e.slug}.jpg`)) ? `${SITE}/media/og/${e.slug}.jpg` : undefined;
   const acts = (e.lineup || []).filter((x) => !/mystery/i.test(x));
   const desc = clip(`${e.dateLabel} · ${where(e)}. ${e.summary}${acts.length ? ' Lineup: ' + acts.slice(0, 5).join(', ') + (acts.length > 5 ? ', and more.' : '.') : ''}`);
-  const nights = (e.nights || []).map((n) => `<section><h3>${esc(n.label)}${n.status === 'cancelled' ? ' <span class="x">Cancelled</span>' : ''}</h3>${n.note ? `<p>${esc(n.note)}</p>` : ''}${(n.sets || []).length ? `<ol class="sets">${n.sets.map((s) => `<li><time>${esc(s[0])}</time><span>${actLinks(s[1])}</span></li>`).join('')}</ol>` : ''}</section>`).join('');
+  const nights = (e.nights || []).map((n) => `<section><h3>${esc(n.label)}${n.status === 'cancelled' ? ' <span class="x">Cancelled</span>' : ''}</h3>${n.note ? `<p>${esc(n.note)}</p>` : ''}${(n.sets || []).length ? `<ol class="sets">${n.sets.map((s) => `<li><time${s[2] ? ` datetime="${esc(s[2])}"` : ''}>${esc(s[0])}</time><span>${actLinks(s[1])}</span></li>`).join('')}</ol>` : ''}</section>`).join('');
   const door = e.door || {};
   const doorRows = [['Age', door.age], ['Re-entry', door.reentry], ['Bring', door.bring], ['Floor', door.floor]].filter((r) => r[1]).map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
   const i = events.indexOf(e);
   const near = [events[i - 1], events[i + 1]].filter(Boolean);
   const ld = eventLd(e);
+  const flyerAlt = e.flyerAlt || (e.title + ' flyer' + (acts.length ? ': ' + acts.slice(0, 8).join(', ') : ''));
   const body = `<div class="grid">
-  <a href="/${flyerFull(e)}"><img src="/${flyerCard(e)}" alt="${esc(e.title)} flyer${acts.length ? ': ' + esc(acts.slice(0, 8).join(', ')) : ''}" width="720" height="900"></a>
+  <a href="/${flyerFull(e)}"><img src="/${flyerCard(e)}" alt="${esc(flyerAlt)}" width="720" height="900"></a>
   <div>
     <p class="kicker">${CAT[e.category]} · ${STATUS[ph]}</p>
     <h1>${esc(e.title)}</h1>
