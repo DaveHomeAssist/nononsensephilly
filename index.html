@@ -213,7 +213,7 @@ main{
 }
 .panel{display:none;height:100%;min-height:0;overflow:hidden}
 .panel.is-active{display:flex;flex-direction:column}
-.panel.is-entering{animation:rise 240ms cubic-bezier(.2,.8,.2,1)}
+.panel.is-entering{animation:rise 150ms cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 .panel:focus,#main:focus{outline:none}
 .panel-top{flex:0 0 auto;padding:var(--space-md) var(--space-md) var(--space-sm)}
@@ -911,10 +911,13 @@ header{--bg:#050505;--surface:#14121c;--text:#f4efe6;--muted:#c8c0d4;--accent:#f
   #rentals .rental-card p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   #rentals .rental-card ul.case-specs{margin:8px 0 10px}
   #rentals .case-add{min-height:40px}
-  #rentals .manifest{position:absolute;left:8px;right:8px;bottom:0;z-index:6;max-height:88%;border-radius:16px 16px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,.35);transform:translateY(calc(100% - 64px));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-  #rentals .manifest.is-open{transform:none}
+  #rentals .manifest{position:absolute;left:8px;right:8px;bottom:0;z-index:6;max-height:88%;border-radius:16px 16px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,.35);transform:translateY(calc(100% - 64px));transition:transform 150ms cubic-bezier(.2,.8,.2,1)}
+  #rentals .manifest.is-open{transform:translateY(var(--manifest-drag,0px))}
+  #rentals .manifest.is-dragging{transition:none}
+  #rentals .manifest.is-open .manifest-head{touch-action:none;cursor:grab}
+  #rentals .manifest.is-dragging .manifest-head{cursor:grabbing;user-select:none;outline:2px solid var(--accent);outline-offset:-2px}
+  #rentals .manifest.is-open .manifest-grip{display:block}
   #rentals .manifest:not(.is-open) .manifest-body{visibility:hidden}
-  #rentals .manifest.bump:not(.is-open){animation:manifestBump .45s ease}
   .manifest-head{min-height:64px}
   .manifest-toggle{display:inline-flex;align-items:center}
   .sheet-open .rig-inner::after{content:"";position:absolute;inset:0;z-index:5;background:rgba(6,5,11,.55)}
@@ -925,7 +928,7 @@ header{--bg:#050505;--surface:#14121c;--text:#f4efe6;--muted:#c8c0d4;--accent:#f
   .rig-inner{flex:0 0 auto}
   #rentals .manifest{position:fixed;left:8px;right:8px;bottom:var(--footer-h)}
 }
-@keyframes manifestBump{0%,100%{transform:translateY(calc(100% - 64px))}40%{transform:translateY(calc(100% - 78px))}}
+.manifest-grip{display:none;position:absolute;top:4px;left:50%;width:30px;height:4px;border-radius:4px;background:var(--muted);transform:translateX(-50%);pointer-events:none}
 @media (min-width:600px) and (max-width:1023px){.rig-cases{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1023px) and (max-height:700px){
   #rentals .rental-card ul.case-specs{display:none}
@@ -1169,11 +1172,18 @@ button.text-link{background:none;border:0;padding:0;cursor:pointer}
 .find-list button:focus-visible{background:rgba(255,178,62,.16)}
 .find-list small{display:block;color:var(--muted);font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
 
-/* Press feedback: phones have no hover, so every tappable thing answers the touch. */
-html{-webkit-tap-highlight-color:transparent}
-button,.btn,a.btn,[role="button"],.chip,.filter-btn,.card-open,.icon-btn,summary{transition:transform .12s ease,filter .12s ease,background-color .15s ease,border-color .15s ease,color .15s ease}
-button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.card-open:active,.icon-btn:active,summary:active{transform:scale(.96);filter:brightness(1.12)}
-.card-open:active{transform:scale(.985)}
+/* Individual scale preserves positioning transforms on controls such as Play. */
+:is(button,a[href],[role="button"],summary):not(:disabled):not([aria-disabled="true"]){
+  transition:scale 70ms ease-out,filter 70ms ease-out
+}
+:is(button,a[href],[role="button"],summary):not(:disabled):not([aria-disabled="true"]):active{scale:.97;filter:brightness(1.12)}
+.card-open:not(:disabled):active{scale:.985}
+@media (hover:hover) and (pointer:fine){
+  :is(button,a[href],[role="button"],summary):not(:disabled):not([aria-disabled="true"]):hover:not(:focus-visible){
+    outline:1px solid currentColor;outline-offset:2px
+  }
+}
+:is(input,select,textarea)[aria-invalid="true"]{outline:2px solid var(--danger);outline-offset:2px}
 .icon-btn.find-open{width:auto;padding:0 12px 0 10px;gap:6px;display:inline-flex;align-items:center}
 .find-word{font:500 12px/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
 @media (max-width:359px){.icon-btn.find-open{width:44px;padding:0;justify-content:center}.find-word{display:none}}
@@ -1184,7 +1194,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
 .copy-box .btn{width:auto;justify-self:start}
 .ev-note,.ev-access{margin:6px 0 0;font-size:.88rem;color:var(--muted)}
 .ev-note b{color:var(--text)}
-.drop-toast{position:fixed;z-index:60;left:50%;bottom:var(--toast-bottom,84px);width:min(440px,calc(100% - 32px));transform:translate(-50%,16px);opacity:0;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px;border:1px solid var(--accent);border-radius:14px;background:var(--surface);color:var(--text);box-shadow:0 14px 40px rgba(0,0,0,.45);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s ease}
+.drop-toast{position:fixed;z-index:60;left:50%;bottom:var(--toast-bottom,84px);width:min(440px,calc(100% - 32px));transform:translate(-50%,16px);opacity:0;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px;border:1px solid var(--accent);border-radius:14px;background:var(--surface);color:var(--text);box-shadow:0 14px 40px rgba(0,0,0,.45);transition:transform 150ms cubic-bezier(.2,.8,.2,1),opacity 150ms ease-out}
 .drop-toast[hidden]{display:none}
 .drop-toast.is-in{transform:translate(-50%,0);opacity:1}
 .drop-toast p{margin:0;flex:1;min-width:0;font-size:14px;line-height:1.3}
@@ -1192,9 +1202,10 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
 .drop-toast .btn{width:auto;margin:0;min-height:44px;padding:0 14px;white-space:nowrap}
 .drop-toast-x{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.drop-toast{transition:none}}
-#game-play:not(:disabled):active{transform:translate(-50%,-50%) scale(.96)}
 #ev-archive-title small a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
-@media (prefers-reduced-motion:reduce){button:active,.btn:active,a.btn:active,[role="button"]:active,.card-open:active,.icon-btn:active,summary:active{transform:none}}
+@media (prefers-reduced-motion:reduce){
+  :is(button,a[href],[role="button"],summary):not(:disabled):not([aria-disabled="true"]):active{scale:none}
+}
 
 </style>
 <script>
@@ -1647,6 +1658,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
           </div>
           <section class="rental-quote manifest" aria-labelledby="quote-title">
             <div class="manifest-head">
+              <span class="manifest-grip" aria-hidden="true"></span>
               <h3 id="quote-title">Manifest</h3>
               <p class="quote-meta"><span id="quote-count">0</span> <span id="quote-unit">items</span></p>
               <button type="button" id="manifest-toggle" class="manifest-toggle" aria-expanded="false" aria-controls="manifest-body">Review</button>
@@ -2201,6 +2213,17 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
   var SOURCE_LABEL={'booking-tile':'Booking','artist-sheet':'Artist page','rentals-handoff':'Rentals','room-buyout':'Room Buyout'};
   function inferSubjectFromSource(src){ return SUBJECT_BY_SOURCE[src]||null; }
   function announceStoredState(msg){ var el=document.getElementById('nn-live'); if(el){ el.textContent=''; setTimeout(function(){ el.textContent=msg; },60); } }
+  var feedbackMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  var feedbackAnimations=new WeakMap();
+  function playFeedback(el, kind){
+    if(!el || feedbackMotion.matches || !el.animate) return;
+    var previous=feedbackAnimations.get(el);
+    if(previous) previous.cancel();
+    var frames=kind==='error'
+      ? [{transform:'translateX(0)'},{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'translateX(-2px)'},{transform:'translateX(0)'}]
+      : [{scale:'.98',opacity:.92},{scale:'1',opacity:1}];
+    feedbackAnimations.set(el,el.animate(frames,{duration:kind==='error'?150:140,easing:kind==='error'?'ease-in-out':'cubic-bezier(.2,.8,.2,1)'}));
+  }
   function trackNav(id){ nnStore.mutate(function(s){ s.nav.last=id; s.nav.visits[id]=(s.nav.visits[id]||0)+1; }); }
   function saveRentalManifest(o){
     nnStore.mutate(function(s){
@@ -2414,8 +2437,12 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     }
     else if(t.hasAttribute('data-copy-link')){
       nnTrack('copy-link',{event:t.getAttribute('data-copy-link')});
-      var url=location.origin+'/events/'+t.getAttribute('data-copy-link')+'/', done=function(){ t.textContent='Copied'; setTimeout(function(){ t.textContent='Copy link'; },1800); };
-      if(navigator.clipboard) navigator.clipboard.writeText(url).then(done,function(){ window.prompt('Copy this link',url); }); else window.prompt('Copy this link',url);
+      var url=location.origin+'/events/'+t.getAttribute('data-copy-link')+'/', done=function(){ t.textContent='Copied'; playFeedback(t,'success'); announceStoredState('Link copied.'); setTimeout(function(){ t.textContent='Copy link'; },1800); };
+      function manualCopy(){
+        playFeedback(t,'error');
+        window.prompt('Automatic copy unavailable. Copy this link.',url);
+      }
+      if(navigator.clipboard) navigator.clipboard.writeText(url).then(done,manualCopy); else manualCopy();
     }
     else if(t.hasAttribute('data-open-news')){
       e.preventDefault();
@@ -2804,7 +2831,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
         if(q>1){ var card0=btn.closest('.rental-card'); if(card0){ var note=card0.querySelector('.rental-dup-note'); if(!note){ note=document.createElement('p'); note.className='rental-dup-note'; btn.insertAdjacentElement('afterend',note); } note.textContent='Already on the manifest. You now have '+q+'.'; } }
       }
       renderRentalQuote();
-      bumpManifest();
+      playFeedback(btn,'success');
       var card=btn.closest('[data-rental-cat]');
       saveRentalManifest({items:rentalSelections,zone:card&&card.getAttribute('data-rental-cat')});
       dismissRestoreBanner();
@@ -2950,7 +2977,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     if(!message.value.trim()){ setError('err-message','Message is required.'); ok=false; }
     if(!ok){
       var first=document.querySelector('#contact-form [aria-invalid="true"]');
-      if(first) first.focus();
+      if(first){ first.focus(); playFeedback(first,'error'); }
       return;
     }
     var form=e.currentTarget, btn=form.querySelector('button[type="submit"]');
@@ -2959,7 +2986,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     if(cDate && cDate.value) facts.push('Event date: '+cDate.value);
     if(cHead && cHead.value) facts.push('Headcount: '+cHead.value);
     var body=(facts.length?facts.join('\n')+'\n\n':'')+message.value.trim();
-    function finish(title,text){
+    function finish(title,text,feedback){
       clearContactDraft(); showSubjectNote(null); hideDraftNote();
       form.setAttribute('hidden','');
       var done=document.getElementById('contact-success');
@@ -2967,6 +2994,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       if(text) document.getElementById('contact-success-text').textContent=text;
       done.removeAttribute('hidden');
       done.focus();
+      playFeedback(done,feedback);
     }
     function viaEmailApp(ref, saved){
       var mail='Name: '+name.value.trim()+'\nEmail: '+email.value.trim()+'\nSubject: '+subject.value+(ref?'\nReference: '+ref:'')+'\n\n'+body;
@@ -2974,13 +3002,19 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       var box=document.getElementById('contact-copy'), txt=document.getElementById('contact-copy-text');
       if(box && txt){ txt.value='To: nononsensephl@gmail.com\n'+mail; box.hidden=false; }
       if(saved) finish(ref?'Request '+ref+' saved.':'Request saved.', 'We have it on file'+(ref?' as '+ref:'')+'. To get a faster reply, send the email that just opened. No email app? Copy the request below and send it to nononsensephl@gmail.com.');
-      else finish('Almost sent.', 'Your email app should have opened with the request. Hit send there. If nothing opened, copy the request below and send it to nononsensephl@gmail.com.');
+      else finish('Almost sent.', 'Your email app should have opened with the request. Hit send there. If nothing opened, copy the request below and send it to nononsensephl@gmail.com.',saved?'success':'error');
     }
     var copyBtn=document.getElementById('contact-copy-btn');
     if(copyBtn) copyBtn.addEventListener('click', function(){
       var txt=document.getElementById('contact-copy-text'); txt.select();
-      var done=function(){ copyBtn.textContent='Copied'; setTimeout(function(){ copyBtn.textContent='Copy request'; },2000); };
-      if(navigator.clipboard) navigator.clipboard.writeText(txt.value).then(done, function(){ document.execCommand('copy'); done(); }); else { document.execCommand('copy'); done(); }
+      var done=function(){ copyBtn.textContent='Copied'; playFeedback(copyBtn,'success'); announceStoredState('Request copied.'); setTimeout(function(){ copyBtn.textContent='Copy request'; },2000); };
+      function manualCopy(){
+        try{ if(document.execCommand('copy')) return done(); }catch(err){}
+        txt.focus(); txt.select();
+        playFeedback(txt,'error');
+        announceStoredState('Automatic copy unavailable. The request is selected for manual copy.');
+      }
+      if(navigator.clipboard) navigator.clipboard.writeText(txt.value).then(done,manualCopy); else manualCopy();
     });
     nnTrack('contact-submit',{subject:subject.value});
     if(btn){ btn.disabled=true; btn.textContent='Sending…'; }
@@ -2988,7 +3022,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       .then(function(j){
         if(!j.notified) return viaEmailApp(j.ref, !!j.ok);
         nnTrack('contact-sent',{subject:subject.value});
-        finish(j.ref?'Request '+j.ref+' received.':'Sent.', (j.ref?'Keep that reference. ':'')+'A copy is on its way to '+email.value.trim()+'. We reply from nononsensephl@gmail.com.');
+        finish(j.ref?'Request '+j.ref+' received.':'Sent.', (j.ref?'Keep that reference. ':'')+'A copy is on its way to '+email.value.trim()+'. We reply from nononsensephl@gmail.com.','success');
       })
       .catch(function(){ viaEmailApp('', false); })
       .then(function(){ if(btn){ btn.disabled=false; btn.textContent='Send request'; } });
@@ -3054,6 +3088,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       err.textContent='Enter a valid email address.';
       input.setAttribute('aria-invalid','true');
       input.focus();
+      playFeedback(input,'error');
       return;
     }
     err.textContent='';
@@ -3067,6 +3102,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       if(text) document.getElementById('news-success-text').textContent=text;
       done.removeAttribute('hidden');
       done.focus();
+      playFeedback(done,title?'success':'error');
     }
     function viaEmailApp(){
       window.location.href='mailto:nononsensephl@gmail.com?subject='+encodeURIComponent('Add me to the No Nonsense drop list')+'&body='+encodeURIComponent('Please add '+addr+' to event and location-drop emails.');
@@ -3139,7 +3175,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       toast.hidden=false; requestAnimationFrame(function(){ toast.classList.add('is-in'); });
       nnTrack('drop-toast-shown');
     }
-    function hide(){ toast.classList.remove('is-in'); setTimeout(function(){ toast.hidden=true; }, 360); }
+    function hide(){ toast.classList.remove('is-in'); setTimeout(function(){ toast.hidden=true; }, 150); }
     window.nnDropPending=function(){ pending=false; shown=true; save({pending:Date.now()}); hide(); };
     timer=setTimeout(show, 3500);
     document.getElementById('drop-toast-go').addEventListener('click', function(){ hide(); save({dismissed:Date.now()}); openModal(true); nnTrack('drop-list-open',{from:'toast'}); });
@@ -3178,11 +3214,35 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       manifestToggle.textContent=open?'Close':reviewLabel();
     }
   }
-  function bumpManifest(){
-    if(!manifest) return;
-    manifest.classList.remove('bump');
-    void manifest.offsetWidth;
-    manifest.classList.add('bump');
+  if(manifest && manifestToggle){
+    var manifestHead=manifest.querySelector('.manifest-head');
+    var manifestMobile=matchMedia('(max-width:1023px)');
+    var manifestDrag=null;
+    manifestHead.addEventListener('pointerdown',function(e){
+      if(!manifestMobile.matches || !manifest.classList.contains('is-open') || !e.isPrimary || e.button!==0 || e.target.closest('button')) return;
+      manifestHead.setPointerCapture(e.pointerId);
+      manifestDrag={id:e.pointerId,y:e.clientY};
+      manifest.classList.add('is-dragging');
+    });
+    manifestHead.addEventListener('pointermove',function(e){
+      if(!manifestDrag || e.pointerId!==manifestDrag.id || feedbackMotion.matches) return;
+      var delta=Math.max(0,e.clientY-manifestDrag.y);
+      manifest.style.setProperty('--manifest-drag',Math.min(100,delta*.65)+'px');
+    });
+    function endManifestDrag(e){
+      if(!manifestDrag || e.pointerId!==manifestDrag.id) return;
+      var close=e.type==='pointerup' && e.clientY-manifestDrag.y>=70;
+      manifestDrag=null;
+      manifest.classList.remove('is-dragging');
+      manifest.style.removeProperty('--manifest-drag');
+      if(close){
+        setManifest(false);
+        if(manifest.contains(document.activeElement)) manifestToggle.focus({preventScroll:true});
+      }
+    }
+    ['pointerup','pointercancel','lostpointercapture'].forEach(function(type){
+      manifestHead.addEventListener(type,endManifestDrag);
+    });
   }
   if(manifestToggle) paintReview();
   if(manifestToggle) manifestToggle.addEventListener('click',function(){ setManifest(!manifest.classList.contains('is-open')); });
@@ -3255,7 +3315,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
   function plSave(pos){ nnStore.mutate(function(st){ st.player={track:plIdx,pos:Math.max(0,Math.floor(pos||0)),at:Date.now()}; }); }
   var plRoot=document.querySelector('.player'), plPlay=document.getElementById('pl-play'), plHost=document.getElementById('pl-host'), plFrame=document.getElementById('pl-frame'), plTimer=0;
   function plShowHost(on){ plRoot.classList.toggle('pl-open',on); plHost.setAttribute('aria-hidden',on?'false':'true'); plHost.inert=!on; }
-  function plWatch(){ plRoot.classList.add('is-loading'); clearTimeout(plTimer); plTimer=setTimeout(function(){ if(!plPlaying){ plRoot.classList.remove('is-loading'); plShowHost(true); } },5000); }
+  function plWatch(){ plRoot.classList.add('is-loading'); clearTimeout(plTimer); plTimer=setTimeout(function(){ if(!plPlaying){ plRoot.classList.remove('is-loading'); plShowHost(true); playFeedback(plPlay,'error'); announceStoredState('Playback did not start. SoundCloud controls are available.'); } },5000); }
   document.getElementById('pl-close').addEventListener('click',function(){ plShowHost(false); plPlay.focus(); });
   function plEmbed(u){ return 'https://w.soundcloud.com/player/?url='+encodeURIComponent(u)+'&auto_play=true&visual=false&show_artwork=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&sharing=false&buying=false&download=false'; }
   function plRender(){
@@ -3266,7 +3326,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     document.getElementById('pl-link').href=tr.u;
     plPlay.setAttribute('aria-label',(plPlaying?'Pause ':(plResuming?'Resume ':'Play '))+tr.t+' by '+tr.a);
   }
-  function plSetPlaying(on){ plPlaying=on; plRoot.classList.toggle('is-playing',on); if(on){ clearTimeout(plTimer); plRoot.classList.remove('is-loading'); plShowHost(false); } plRender(); }
+  function plSetPlaying(on){ plPlaying=on; plRoot.classList.toggle('is-playing',on); if(on){ clearTimeout(plTimer); plRoot.classList.remove('is-loading'); plShowHost(false); playFeedback(plPlay,'success'); } plRender(); }
   function plStart(){
     plWatch();
     if(plWidget){ plWidget.play(); return; }
@@ -3343,20 +3403,20 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     entry.addEventListener('submit',function(e){
       e.preventDefault();
       var ini=entryInput.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
-      if(ini.length!==3){ entryMsg.textContent='Three letters or numbers.'; entryInput.focus(); return; }
+      if(ini.length!==3){ entryMsg.textContent='Three letters or numbers.'; entryInput.focus(); playFeedback(entryInput,'error'); return; }
       entryMsg.textContent='Saving…';
       var payload={initials:ini,score:score,ms:Math.round(deadAt-startAt)}, got=score;
       fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
         .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
         .then(function(res){
-          if(!res.ok){ entryMsg.textContent=res.j && res.j.error ? res.j.error : 'Could not save.'; return; }
+          if(!res.ok){ entryMsg.textContent=res.j && res.j.error ? res.j.error : 'Could not save.'; playFeedback(entry,'error'); return; }
           board=res.j.scores||[]; hilite={initials:ini,score:got};
           if(!board.some(function(r){ return r.initials===ini && r.score===got; })){
             board.push({initials:ini,score:got}); board.sort(function(a,b){ return b.score-a.score; }); board=board.slice(0,10);
           }
-          closeEntry(); showBoard(performance.now(),7000);
+          closeEntry(); showBoard(performance.now(),7000); announceStoredState('Score saved.');
         })
-        .catch(function(){ entryMsg.textContent='Could not reach the scoreboard.'; });
+        .catch(function(){ entryMsg.textContent='Could not reach the scoreboard.'; playFeedback(entry,'error'); });
     });
     document.getElementById('hs-skip').addEventListener('click',closeEntry);
     entry.addEventListener('keydown',function(e){ if(e.key==='Escape'){ e.stopPropagation(); closeEntry(); } });
