@@ -147,6 +147,11 @@ function eventCard(e, ph) {
 }
 
 const now = new Date();
+/* Shared by the home graph, event pages and artist pages, so every copy of an event's structured data matches. */
+const ORG_ID = `${SITE}/#org`;
+const eventUrl = (e) => `${SITE}/events/${e.slug}/`;
+/* Guests with one show and no links stay in the on-site sheet; a page for them would be thin. */
+const hasArtistPage = (a) => a.role !== 'guest' || (showsByArtist.get(a.slug) || []).length >= 2 || (a.links || []).length > 0;
 const upcoming = events.filter((e) => !['past', 'cancelled'].includes(phase(e, now))).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
 const archive = events.filter((e) => !upcoming.includes(e));
 const next = upcoming[0] || null;
@@ -220,7 +225,7 @@ blocks['home-ld'] = `<script type="application/ld+json">${JSON.stringify({
       sameAs: ['https://instagram.com/nononsensephl', 'https://www.youtube.com/@NoNonsensePHL', 'https://linktr.ee/nononsensephl'],
       member: artists.filter((a) => a.role === 'member').map((a) => ({ '@type': 'MusicGroup', name: a.name, url: `${SITE}/artists/${a.slug}/` })) },
     { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: 'No Nonsense Collective', inLanguage: 'en-US', publisher: { '@id': `${SITE}/#org` } },
-    ...upcoming.filter((e) => e.start).map((e) => ({ '@type': 'MusicEvent', '@id': `${SITE}/events/${e.slug}/#event`, name: e.title, url: `${SITE}/events/${e.slug}/`, startDate: e.start, ...(e.end ? { endDate: e.end } : {}), description: e.summary, eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled', location: { '@type': 'Place', name: where(e) || 'Philadelphia', address: { '@type': 'PostalAddress', addressLocality: 'Philadelphia', addressRegion: 'PA', addressCountry: 'US' } }, image: [`${SITE}/${flyerFull(e)}`], organizer: { '@id': `${SITE}/#org` } }))
+    ...upcoming.map((e) => eventLd(e, { context: false })).filter(Boolean)
   ]
 }).replace(/</g, '\\u003c')}</script>`;
 blocks['data'] = `<script type="application/json" id="nn-data">${JSON.stringify(dataForPage).replace(/</g, '\\u003c')}</script>`;
@@ -268,11 +273,7 @@ if (args.has('--og')) {
 }
 
 /* ---------- Static pages: /events/, /events/<slug>/, /artists/, /artists/<slug>/, /rentals/, 404 ---------- */
-const ORG_ID = `${SITE}/#org`;
 const SOCIAL = { instagram: 'https://instagram.com/nononsensephl', youtube: 'https://www.youtube.com/@NoNonsensePHL', linktree: 'https://linktr.ee/nononsensephl', email: 'nononsensephl@gmail.com' };
-const eventUrl = (e) => `${SITE}/events/${e.slug}/`;
-/* Guests with one show and no links stay in the on-site sheet; a page for them would be thin. */
-const hasArtistPage = (a) => a.role !== 'guest' || (showsByArtist.get(a.slug) || []).length >= 2 || (a.links || []).length > 0;
 const artistHref = (slug) => { const a = artists.find((x) => x.slug === slug); return a && hasArtistPage(a) ? `/artists/${slug}/` : `/#artist/${slug}`; };
 function actLinks(act) {
   return splitAct(act).map((seg) => seg.artist ? `<a href="${artistHref(seg.artist)}">${esc(seg.text)}</a>` : esc(seg.text)).join('');
@@ -393,15 +394,52 @@ function writePage(rel, html, pathname, index = true) {
 }
 sitemap.push({ loc: `${SITE}/`, lastmod: !homeChanged && oldLastmod.get(`${SITE}/`) || today });
 
-function eventLd(e) {
+/* Prices in data/events.json are US dollars, as on the Tickets panel. */
+const PRICE_CURRENCY = 'USD';
+/* Placeholder lineup names that are not performers. */
+const NOT_A_PERFORMER = /^(tba|tbd|tbc|mystery|special guest|more)\b/i;
+function performersOf(e) {
+  const seen = new Set();
+  const out = [];
+  const onFlyer = new Set(e.lineup || []);
+  for (const act of actsOf(e)) for (const seg of splitAct(act)) {
+    if (/^\s+(b2b|feat\.|x)\s+$/i.test(seg.text) || /^\s*\(/.test(seg.text)) continue;
+    const name = seg.text.trim();
+    if (!name || NOT_A_PERFORMER.test(name)) continue;
+    /* Set-time rows also hold "Doors" and "Close", so a name with no record counts only when the flyer lineup lists it. */
+    if (!seg.artist && !onFlyer.has(act)) continue;
+    if (seg.artist) {
+      if (seen.has(seg.artist)) continue;
+      seen.add(seg.artist);
+      const a = artists.find((x) => x.slug === seg.artist);
+      out.push({ '@type': 'MusicGroup', name: a.name, ...(hasArtistPage(a) ? { url: `${SITE}/artists/${seg.artist}/` } : {}) });
+    } else {
+      /* A flyer name with no artist record yet: still a performer, just without a page. */
+      const key = 'name:' + name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ '@type': 'PerformingGroup', name });
+    }
+  }
+  return out;
+}
+/* Offers come only from data: a ticket link and, when set, the tiers' prices and the on-sale time. Nothing is guessed. */
+function offersOf(e, ph) {
+  const availability = 'https://schema.org/' + (ph === 'sold-out' ? 'SoldOut' : 'InStock');
+  const url = e.ticketUrl || eventUrl(e);
+  const validFrom = e.onSaleFrom ? { validFrom: e.onSaleFrom } : {};
+  const priced = (e.tiers || []).filter((t) => Number.isFinite(t.price) && t.price >= 0);
+  if (priced.length) return priced.map((t) => ({ '@type': 'Offer', name: t.name, price: t.price, priceCurrency: PRICE_CURRENCY, url, availability, ...validFrom }));
+  if (e.ticketUrl) return [{ '@type': 'Offer', url, availability, ...validFrom }];
+  return [];
+}
+function eventLd(e, { context = true } = {}) {
   if (!e.start) return null;
   const ph = phase(e, now);
-  const perf = [...new Set(actsOf(e).flatMap((a) => splitAct(a).filter((s) => s.artist).map((s) => s.artist)))].map((slug) => {
-    const a = artists.find((x) => x.slug === slug);
-    return { '@type': 'MusicGroup', name: a.name, ...(hasArtistPage(a) ? { url: `${SITE}/artists/${slug}/` } : {}) };
-  });
+  const perf = performersOf(e);
+  const offers = offersOf(e, ph);
   return {
-    '@context': 'https://schema.org', '@type': 'MusicEvent', '@id': eventUrl(e) + '#event', name: e.title, url: eventUrl(e),
+    ...(context ? { '@context': 'https://schema.org' } : {}), '@type': 'MusicEvent', '@id': eventUrl(e) + '#event', name: e.title, url: eventUrl(e),
     startDate: e.start, ...(e.end ? { endDate: e.end } : {}),
     eventStatus: 'https://schema.org/' + (ph === 'cancelled' ? 'EventCancelled' : 'EventScheduled'),
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
@@ -410,7 +448,7 @@ function eventLd(e) {
     description: e.summary,
     organizer: { '@type': 'Organization', '@id': ORG_ID, name: 'No Nonsense Collective', url: `${SITE}/` },
     ...(perf.length ? { performer: perf } : {}),
-    ...(e.ticketUrl ? { offers: { '@type': 'Offer', url: e.ticketUrl, availability: 'https://schema.org/' + (ph === 'sold-out' ? 'SoldOut' : 'InStock'), validFrom: e.onSaleFrom || undefined } } : {})
+    ...(offers.length ? { offers: offers.length === 1 ? offers[0] : offers } : {})
   };
 }
 function eventPage(e) {
@@ -484,7 +522,7 @@ function artistPage(a) {
     ...((a.links || []).length ? { sameAs: a.links.map((l) => l.url).filter((u) => !/open\.spotify\.com\/track/.test(u)) } : {}),
     ...(a.role === 'member' || a.role === 'project' ? { memberOf: { '@type': 'Organization', '@id': ORG_ID, name: 'No Nonsense Collective' } } : {}),
     ...((a.members || []).length ? { member: a.members.map((m) => ({ '@type': 'MusicGroup', name: artists.find((x) => x.slug === m).name, url: `${SITE}/artists/${m}/` })) } : {}),
-    event: shows.filter((e) => e.start).map((e) => ({ '@type': 'MusicEvent', name: e.title, startDate: e.start, url: eventUrl(e), location: { '@type': 'Place', name: where(e) || 'Philadelphia', address: { '@type': 'PostalAddress', addressLocality: 'Philadelphia', addressRegion: 'PA', addressCountry: 'US' } } }))
+    event: shows.map((e) => eventLd(e, { context: false })).filter(Boolean)
   };
   const body = `<p class="kicker">${role}</p><h1>${esc(a.name)}</h1>
 <p class="lede">${esc(a.bio || `Guest on No Nonsense Collective lineups in Philadelphia.`)}</p>
@@ -521,7 +559,11 @@ writePage('rentals/index.html', shell({
     serviceType: 'Event production equipment rental', url: `${SITE}/rentals/`,
     provider: { '@type': 'Organization', '@id': ORG_ID, name: 'No Nonsense Collective', url: `${SITE}/` },
     areaServed: { '@type': 'City', name: 'Philadelphia', containedInPlace: { '@type': 'State', name: 'Pennsylvania' } },
-    hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Rental packages', itemListElement: rentalsData.cases.map((c) => ({ '@type': 'OfferCatalog', name: c.name, itemListElement: c.gear.map((g) => ({ '@type': 'Offer', itemOffered: { '@type': 'Product', name: g.model } })) })) }
+    /* Gear is rented, not sold: each item is offered as a rental Service. A Product here would need a sale price Google can show. */
+    hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Rental packages', itemListElement: rentalsData.cases.map((c) => ({ '@type': 'OfferCatalog', name: c.name, itemListElement: [
+      ...(Number.isFinite(c.priceFrom) && c.priceFrom > 0 ? [{ '@type': 'Offer', itemOffered: { '@type': 'Service', name: c.name, serviceType: 'Equipment rental' }, priceSpecification: { '@type': 'UnitPriceSpecification', minPrice: c.priceFrom, priceCurrency: PRICE_CURRENCY, ...(c.priceUnit ? { unitText: c.priceUnit } : {}) } }] : []),
+      ...c.gear.map((g) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: g.model, serviceType: 'Equipment rental' } }))
+    ] })) }
   }],
   trail: [['Home', '/'], ['Rentals', '/rentals/']],
   body: `<p class="kicker">Production rentals · Philadelphia</p><h1>DJ, sound + lighting rentals</h1>
