@@ -16,7 +16,7 @@ Source for [nononsensephilly.com](https://nononsensephilly.com): Philadelphia af
 | `find.js`, `data/` | Site search and its data |
 | `scores-api/` | Source of the `nononsense-scores` Vercel service (below) |
 | `tools/`, `docs/` | Maintenance scripts and notes; start with `docs/updating-the-site.md` |
-| `tests/` | Checks for search, signup consent and the confirmation page |
+| `tests/` | Checks for search, signup consent, the confirmation page and structured data |
 
 `CNAME` sets the custom domain. `.nojekyll` turns off Jekyll processing, so files are served as they are.
 
@@ -38,6 +38,7 @@ The `site-check.yml` workflow runs on GitHub. The scripts in `tests/` can be run
 node tests/search.mjs
 node tests/signup-consent.mjs
 node tests/confirmation-page.mjs
+node tests/structured-data.mjs
 ```
 
 ## Publishing
