@@ -440,7 +440,8 @@ function eventLd(e, { context = true } = {}) {
   const offers = offersOf(e, ph);
   return {
     ...(context ? { '@context': 'https://schema.org' } : {}), '@type': 'MusicEvent', '@id': eventUrl(e) + '#event', name: e.title, url: eventUrl(e),
-    startDate: e.start, ...(e.end ? { endDate: e.end } : {}),
+    /* A show listed by date alone ran that one day, so its end date is its start date. Shows with a start time and no end stay without one: no times are guessed. */
+    startDate: e.start, ...(e.end ? { endDate: e.end } : /^\d{4}-\d{2}-\d{2}$/.test(e.start) ? { endDate: e.start } : {}),
     eventStatus: 'https://schema.org/' + (ph === 'cancelled' ? 'EventCancelled' : 'EventScheduled'),
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: { '@type': 'Place', name: where(e) || 'Philadelphia', address: { '@type': 'PostalAddress', addressLocality: 'Philadelphia', addressRegion: 'PA', addressCountry: 'US', ...(e.venue && e.venue.public && /^\d/.test(e.venue.name || '') ? { streetAddress: e.venue.name } : {}) } },

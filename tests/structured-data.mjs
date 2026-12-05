@@ -70,6 +70,7 @@ for (const { file, node } of all) {
   const slug = (node.url || '').match(/\/events\/([^/]+)\/$/)?.[1];
   const e = bySlug.get(slug);
   assert.ok(e, `${file}: event "${node.name}" has no record in data/events.json`);
+  if (e.end || /^\d{4}-\d{2}-\d{2}$/.test(e.start)) assert.ok(node.endDate, `${file}: "${node.name}" has an end in data/events.json but no endDate`);
   if ((e.lineup || []).some((a) => !/^(tba|tbd|mystery)/i.test(a))) assert.ok(node.performer, `${file}: "${node.name}" has a lineup but no performer`);
   const offers = offersOf(node);
   if (e.ticketUrl) assert.ok(offers.length, `${file}: "${node.name}" has a ticket link but no offers`);

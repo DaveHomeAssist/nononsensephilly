@@ -47,7 +47,7 @@ Names on lineups link to `data/artists.json` automatically (spelling variants go
 ## Pages for search engines
 The build also writes crawlable pages: `/events/`, one page per event, `/artists/` (plus a page for members, projects, and any guest with two or more shows or a link), `/rentals/` with the full gear list, a `404.html`, `sitemap.xml`, and `site.webmanifest`. Each page carries structured data (event, artist, rental service, and breadcrumb). A page's sitemap date only changes when its content does.
 
-Every copy of an event's structured data (event page, artist pages, Home) comes from one builder, `eventLd` in `tools/build.mjs`. Performers are the lineup's artist records plus any other name on the flyer lineup; set-time rows such as "Doors" or "Close" never count. Rental gear is marked as a rental Service, not a Product, because Google treats a Product without a sale price as an error. `node tests/structured-data.mjs` checks all of this.
+Every copy of an event's structured data (event page, artist pages, Home) comes from one builder, `eventLd` in `tools/build.mjs`. Its endDate is the show's `end`, or for a show listed by date alone, the same date; a show with a start time and no `end` has no endDate, so add `end` to clear that warning. Performers are the lineup's artist records plus any other name on the flyer lineup; set-time rows such as "Doors" or "Close" never count. Rental gear is marked as a rental Service, not a Product, because Google treats a Product without a sale price as an error. `node tests/structured-data.mjs` checks all of this.
 
 After a deploy, submit `https://nononsensephilly.com/sitemap.xml` once in Google Search Console and Bing Webmaster Tools.
 
