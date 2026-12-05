@@ -15,6 +15,8 @@ For `--og`, point at Playwright if it isn't installed in the repo: `PLAYWRIGHT_M
 2. Add a record to the top of `data/events.json`. Copy an existing one. For a sale:
    - `"status": "on-sale"` and `"ticketUrl": "https://…"`. That one link feeds the Home button, the Tickets page, the event card, and the event page.
    - Tickets panel tiers (optional): `"tiers": [ { "name": "General Admission", "price": 25, "perks": ["Entry for one night"] } ]`. Use `"price": 0` for a free RSVP. Without `tiers`, the panel shows one button to the sale page and no price. The site never shows a price that isn't in this file.
+   - On-sale time (optional): `"onSaleFrom": "2026-12-01T12:00:00-05:00"`, when tickets first went on sale.
+   - Google reads `ticketUrl`, the `tiers` prices (as USD) and `onSaleFrom` for the event's offers. A show with none of them has no offers in its structured data, and Search Console lists it under missing "offers", "price", "priceCurrency" and "validFrom".
    - Quiet room: `"venue": { "name": null, "area": "Kensington", "public": false }`. Only the area shows.
    - Door rules: `"door": { "age": "21+ with ID", "reentry": "…", "bring": "…", "floor": "Phone-free floor" }`.
    - Set times: `"nights": [ { "label": "Night 1 · Fri", "sets": [["12:00","Artist"], …] } ]`.
@@ -44,6 +46,8 @@ Names on lineups link to `data/artists.json` automatically (spelling variants go
 
 ## Pages for search engines
 The build also writes crawlable pages: `/events/`, one page per event, `/artists/` (plus a page for members, projects, and any guest with two or more shows or a link), `/rentals/` with the full gear list, a `404.html`, `sitemap.xml`, and `site.webmanifest`. Each page carries structured data (event, artist, rental service, and breadcrumb). A page's sitemap date only changes when its content does.
+
+Every copy of an event's structured data (event page, artist pages, Home) comes from one builder, `eventLd` in `tools/build.mjs`. Its endDate is the show's `end`, or for a show listed by date alone, the same date; a show with a start time and no `end` has no endDate, so add `end` to clear that warning. Performers are the lineup's artist records plus any other name on the flyer lineup; set-time rows such as "Doors" or "Close" never count. Rental gear is marked as a rental Service, not a Product, because Google treats a Product without a sale price as an error. `node tests/structured-data.mjs` checks all of this.
 
 After a deploy, submit `https://nononsensephilly.com/sitemap.xml` once in Google Search Console and Bing Webmaster Tools.
 
