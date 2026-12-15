@@ -115,7 +115,10 @@ for (const { file, node } of all) {
 }
 const afterjinx = copiesOf('afterjinx-2026');
 assert.ok(afterjinx.some(({ file }) => file === 'events/afterjinx-2026/index.html'), 'afterjinx-2026 event page is missing structured data');
-assert.ok(afterjinx.some(({ file }) => file === 'index.html'), 'Home is missing the AfterJinx 2026 event');
+const afterjinxData = bySlug.get('afterjinx-2026');
+if (afterjinxData && !ended(afterjinxData)) {
+  assert.ok(afterjinx.some(({ file }) => file === 'index.html'), 'Home is missing the AfterJinx 2026 event');
+}
 for (const { file, node } of afterjinx) {
   assert.equal(offersOf(node).length, 0, `${file}: AfterJinx 2026 should still have no offers`);
 }
@@ -129,9 +132,12 @@ try {
     fs.cpSync(path.join(ROOT, f), path.join(tmp, f), { recursive: true });
   }
   const copy = JSON.parse(fs.readFileSync(path.join(tmp, 'data/events.json'), 'utf8'));
-  /* Use the upcoming show (no lineup) so the offers path is tested without moving a past show. */
+  /* Date the scratch copy into the future so the offers path does not depend on the wall clock. */
   const show = copy.events.find((e) => e.slug === 'afterjinx-2026');
   assert.ok(show, 'scratch build: afterjinx-2026 is missing from data/events.json');
+  show.start = '2099-06-01T22:00:00-04:00';
+  show.end = '2099-06-02T03:00:00-04:00';
+  show.status = 'on-sale';
   show.ticketUrl = 'https://tickets.example/show';
   show.onSaleFrom = '2026-01-01T12:00:00-05:00';
   show.tiers = [{ name: 'General Admission', price: 25 }, { name: 'Free RSVP', price: 0 }, { name: 'Door', perks: ['No price set'] }];
