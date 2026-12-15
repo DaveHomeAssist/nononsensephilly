@@ -6,8 +6,12 @@
   1. The pages in the repo: every JSON-LD block parses, every event carries the fields the
      data supports, set-time rows ("Doors", "Close") never become performers, and nothing
      is marked as a Product without a sale offer (the rentals gear is a rental Service).
-  2. A scratch copy with ticket tiers and an on-sale time added to one show: the build turns
-     them into offers with price, priceCurrency and validFrom, and adds no price of its own.
+     Past shows, including The Legend of Delta and its artist-page copies, never advertise
+     InStock tickets.
+  2. A scratch copy with ticket tiers and an on-sale time added to the upcoming show:
+     the build turns them into offers with price, priceCurrency and validFrom, and adds
+     no price of its own. The past show that already has a ticket link has no InStock
+     offer on its event page or artist pages.
 */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -48,6 +52,14 @@ function ldNodes(root) {
 }
 const isEvent = (n) => [].concat(n['@type']).some((t) => /Event$/.test(t)) && n.startDate;
 const offersOf = (n) => [].concat(n.offers || []);
+function ended(e, now = new Date()) {
+  if (e.end) return new Date(e.end) < now;
+  const base = e.start || e.sortDate;
+  if (!base) return false;
+  const d = new Date(base.length === 10 ? base + 'T12:00:00-05:00' : base);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d < now;
+}
 
 /* ---------- 1. The pages as built ---------- */
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/events.json'), 'utf8'));
@@ -73,7 +85,7 @@ for (const { file, node } of all) {
   if (e.end || /^\d{4}-\d{2}-\d{2}$/.test(e.start)) assert.ok(node.endDate, `${file}: "${node.name}" has an end in data/events.json but no endDate`);
   if ((e.lineup || []).some((a) => !/^(tba|tbd|mystery)/i.test(a))) assert.ok(node.performer, `${file}: "${node.name}" has a lineup but no performer`);
   const offers = offersOf(node);
-  if (e.ticketUrl) assert.ok(offers.length, `${file}: "${node.name}" has a ticket link but no offers`);
+  if (e.ticketUrl && !ended(e)) assert.ok(offers.length, `${file}: "${node.name}" has a ticket link but no offers`);
   for (const o of offers) {
     if (o.price !== undefined) {
       assert.equal(o.priceCurrency, 'USD', `${file}: "${node.name}" offer has a price but no currency`);
@@ -82,7 +94,35 @@ for (const { file, node } of all) {
   }
 }
 assert.ok(events > 0, 'no events found in the generated pages');
-console.log(`Pages: ${all.length} structured data items, ${events} events checked`);
+
+/* Past shows must not advertise available tickets, including copies on artist pages and Home. */
+function copiesOf(slug) {
+  return all.filter(({ node }) => isEvent(node) && (node.url || '').endsWith(`/events/${slug}/`));
+}
+const deltaFiles = new Set(copiesOf('legend-of-delta-2026').map(({ file }) => file));
+assert.ok(deltaFiles.has('events/legend-of-delta-2026/index.html'), 'legend-of-delta-2026 event page is missing structured data');
+for (const slug of ['acidic-dreams', 'double-vision', 'illixir', 'neuromancy']) {
+  assert.ok(deltaFiles.has(`artists/${slug}/index.html`), `artists/${slug}/ is missing the Legend of Delta event`);
+}
+for (const { file, node } of all) {
+  if (!isEvent(node)) continue;
+  const slug = (node.url || '').match(/\/events\/([^/]+)\/$/)?.[1];
+  const e = bySlug.get(slug);
+  if (!e || !ended(e)) continue;
+  for (const o of offersOf(node)) {
+    assert.notEqual(o.availability, 'https://schema.org/InStock', `${file}: past event "${node.name}" still advertises InStock tickets`);
+  }
+}
+const afterjinx = copiesOf('afterjinx-2026');
+assert.ok(afterjinx.some(({ file }) => file === 'events/afterjinx-2026/index.html'), 'afterjinx-2026 event page is missing structured data');
+const afterjinxData = bySlug.get('afterjinx-2026');
+if (afterjinxData && !ended(afterjinxData)) {
+  assert.ok(afterjinx.some(({ file }) => file === 'index.html'), 'Home is missing the AfterJinx 2026 event');
+}
+for (const { file, node } of afterjinx) {
+  assert.equal(offersOf(node).length, 0, `${file}: AfterJinx 2026 should still have no offers`);
+}
+console.log(`Pages: ${all.length} structured data items, ${events} events checked; past events have no InStock offers`);
 
 /* ---------- 2. Tiers and on-sale time reach the offers ---------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nn-ld-'));
@@ -92,14 +132,20 @@ try {
     fs.cpSync(path.join(ROOT, f), path.join(tmp, f), { recursive: true });
   }
   const copy = JSON.parse(fs.readFileSync(path.join(tmp, 'data/events.json'), 'utf8'));
-  const show = copy.events.find((e) => e.start && (e.lineup || []).length);
-  show.ticketUrl = show.ticketUrl || 'https://tickets.example/show';
+  /* Date the scratch copy into the future so the offers path does not depend on the wall clock. */
+  const show = copy.events.find((e) => e.slug === 'afterjinx-2026');
+  assert.ok(show, 'scratch build: afterjinx-2026 is missing from data/events.json');
+  show.start = '2099-06-01T22:00:00-04:00';
+  show.end = '2099-06-02T03:00:00-04:00';
+  show.status = 'on-sale';
+  show.ticketUrl = 'https://tickets.example/show';
   show.onSaleFrom = '2026-01-01T12:00:00-05:00';
   show.tiers = [{ name: 'General Admission', price: 25 }, { name: 'Free RSVP', price: 0 }, { name: 'Door', perks: ['No price set'] }];
   fs.writeFileSync(path.join(tmp, 'data/events.json'), JSON.stringify(copy, null, 2));
   execFileSync(process.execPath, [path.join(tmp, 'tools/build.mjs')], { cwd: tmp, stdio: 'pipe' });
 
-  const page = ldNodes(tmp).find(({ file, node }) => file === `events/${show.slug}/index.html` && isEvent(node));
+  const built = ldNodes(tmp);
+  const page = built.find(({ file, node }) => file === `events/${show.slug}/index.html` && isEvent(node));
   assert.ok(page, `scratch build: no event data on /events/${show.slug}/`);
   const offers = offersOf(page.node);
   assert.deepEqual(offers.map((o) => o.price), [25, 0], 'scratch build: offers should carry exactly the priced tiers');
@@ -109,10 +155,24 @@ try {
     assert.equal(o.url, show.ticketUrl);
     assert.match(o.availability, /^https:\/\/schema\.org\/(InStock|SoldOut)$/);
   }
-  const artistCopies = ldNodes(tmp).filter(({ file, node }) => file.startsWith('artists/') && isEvent(node) && node.url.endsWith(`/events/${show.slug}/`));
-  assert.ok(artistCopies.length, 'scratch build: artist pages should carry the show');
-  for (const { node } of artistCopies) assert.deepEqual(offersOf(node).map((o) => o.price), [25, 0], 'artist page copy of the show should match its event page');
+  const homeCopy = built.find(({ file, node }) => file === 'index.html' && isEvent(node) && (node.url || '').endsWith(`/events/${show.slug}/`));
+  assert.ok(homeCopy, 'scratch build: Home should carry the upcoming show');
+  assert.deepEqual(offersOf(homeCopy.node).map((o) => o.price), [25, 0], 'Home copy of the upcoming show should match its event page');
   console.log(`Scratch build: tiers on ${show.slug} became ${offers.length} offers with price, currency and validFrom`);
+
+  /* A past show that already has a ticket link must not advertise InStock tickets. */
+  const pastSlug = 'legend-of-delta-2026';
+  const pastFiles = ['events/legend-of-delta-2026/index.html', 'artists/acidic-dreams/index.html', 'artists/double-vision/index.html', 'artists/illixir/index.html', 'artists/neuromancy/index.html'];
+  const pastNodes = built.filter(({ file, node }) => isEvent(node) && (node.url || '').endsWith(`/events/${pastSlug}/`));
+  for (const file of pastFiles) {
+    assert.ok(pastNodes.some((x) => x.file === file), `scratch build: ${file} is missing the past show`);
+  }
+  for (const { file, node } of pastNodes) {
+    for (const o of offersOf(node)) {
+      assert.notEqual(o.availability, 'https://schema.org/InStock', `${file}: past scratch show still advertises InStock tickets`);
+    }
+  }
+  console.log(`Scratch build: past ${pastSlug} has no InStock offers on ${pastNodes.length} pages`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
