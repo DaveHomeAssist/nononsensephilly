@@ -119,8 +119,15 @@ const afterjinxData = bySlug.get('afterjinx-2026');
 if (afterjinxData && !ended(afterjinxData)) {
   assert.ok(afterjinx.some(({ file }) => file === 'index.html'), 'Home is missing the AfterJinx 2026 event');
 }
+/* AfterJinx 2026 is on sale on Posh at $30: every copy carries one InStock offer with the Posh link. Once it ends it must carry none. */
 for (const { file, node } of afterjinx) {
-  assert.equal(offersOf(node).length, 0, `${file}: AfterJinx 2026 should still have no offers`);
+  const offers = offersOf(node);
+  if (afterjinxData && ended(afterjinxData)) { assert.equal(offers.length, 0, `${file}: AfterJinx 2026 has ended and should have no offers`); continue; }
+  assert.equal(offers.length, 1, `${file}: AfterJinx 2026 should carry its one ticket offer`);
+  assert.equal(offers[0].availability, 'https://schema.org/InStock', `${file}: AfterJinx 2026 offer should be InStock`);
+  assert.equal(offers[0].price, 30, `${file}: AfterJinx 2026 offer should be $30`);
+  assert.equal(offers[0].priceCurrency, 'USD', `${file}: AfterJinx 2026 offer currency`);
+  assert.equal(offers[0].url, 'https://posh.vip/e/afterjinx-2026', `${file}: AfterJinx 2026 offer should link to Posh`);
 }
 console.log(`Pages: ${all.length} structured data items, ${events} events checked; past events have no InStock offers`);
 
