@@ -5,11 +5,11 @@
       "slug": "afterjinx-2026",
       "title": "AfterJinx 2026",
       "category": "afterparty",
-      "status": "announced",
-      "start": "2026-12-30T23:55:00-05:00",
+      "status": "on-sale",
+      "start": "2026-12-30T23:45:00-05:00",
       "end": "2026-12-31T06:00:00-05:00",
       "dateLabel": "Wed, Dec 30, 2026",
-      "summary": "HiJinx Night 1 unofficial afters. Doors 11:55 PM, music until 6 AM.",
+      "summary": "HiJinx Night 1 unofficial afters. Doors 11:45 PM, music until 6 AM. Tickets $30.",
       "presenters": [],
       "venue": {
         "name": "The Arts Loft",
@@ -17,6 +17,8 @@
         "public": true
       },
       "flyer": "afterjinx-2026",
+      "ticketUrl": "https://posh.vip/e/afterjinx-2026",
+      "tiers": [{ "name": "General Admission", "price": 30 }],
       "door": {
         "age": "21+"
       },

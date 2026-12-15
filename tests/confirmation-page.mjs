@@ -39,8 +39,9 @@ try {
  }
  const signupPage=await browser.newPage();
  await signupPage.route('**/api/signup', route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,pending:true})}));
- await signupPage.goto(origin + '/#events');
- await signupPage.locator('[data-open-news]:visible').first().click();
+ /* The event pages' "Get the lineup drop" button links to /#drop; no Get the drop button is on Events when the only upcoming show is on sale. */
+ await signupPage.goto(origin + '/#drop');
+ await signupPage.locator('#n-email').waitFor({state:'visible'});
  await signupPage.locator('#n-email').fill('test@example.com');
  await signupPage.locator('#news-form button[type=submit]').click();
  await signupPage.waitForFunction(()=>document.getElementById('news-success-title').textContent==='Check your inbox.');
