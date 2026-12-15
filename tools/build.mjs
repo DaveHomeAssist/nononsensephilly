@@ -555,7 +555,7 @@ const gearRows = (gear) => gear.map((g) => `<tr><td>${g.qty ? g.qty + '×' : '�
 const owned = rentalsData.cases.flatMap((c) => c.gear.filter((g) => !(g.tags || []).includes('sourced') && !/crew|operator|technician|live vj/i.test(g.model)));
 writePage('rentals/index.html', shell({
   title: 'DJ, sound & lighting rentals in Philadelphia · No Nonsense',
-  desc: 'Rent CDJ-3000s, a DJM-A9, EV tops and subs, moving heads, haze, a laser with tech, and a generator in Philadelphia. Pickup, delivery, or full setup.',
+  desc: 'Rent CDJ-3000s, a DJM-A9, EV tops and subs, moving heads, haze, a laser with tech, and a generator in Philadelphia. Quote-only, with a No Nonsense technician on site.',
   pathname: '/rentals/',
   ld: [{
     '@context': 'https://schema.org', '@type': 'Service', '@id': `${SITE}/rentals/#service`, name: 'DJ, sound, lighting, and video rentals',
@@ -570,7 +570,7 @@ writePage('rentals/index.html', shell({
   }],
   trail: [['Home', '/'], ['Rentals', '/rentals/']],
   body: `<p class="kicker">Production rentals · Philadelphia</p><h1>DJ, sound + lighting rentals</h1>
-<p class="lede">The gear we run our own nights on, for your room: Pioneer CDJ-3000s and a DJM-A9, EV tops and 18" subs, moving heads, haze, a laser (always with our tech), projection with live VJ, and a 3300W generator. Pickup, delivery, or delivery with setup. Nothing is reserved until you accept the written quote.</p>
+<p class="lede">The gear we run our own nights on, for your room: Pioneer CDJ-3000s and a DJM-A9, EV tops and 18" subs, moving heads, haze, a laser (always with our tech), projection with live VJ, and a 3300W generator. Rentals are quote-only. A No Nonsense technician is on site with the gear. We confirm gear, crew, delivery and price in a written quote. Nothing is reserved until you accept the written quote.</p>
 <a class="btn" href="/#rentals" data-umami-event="rentals-page-build">Build a request</a><a class="btn ghost" href="mailto:${SOCIAL.email}?subject=${encodeURIComponent('Rental request')}">Email us</a>
 ${rentalsData.zones.map((z) => `<h2>${esc(z.ref)} · ${esc(z.name)}</h2>${rentalsData.cases.filter((c) => c.zone === z.id).map((c) => `<section class="case"><h3>${esc(c.name)} <small class="tag">${esc(c.ref)}</small></h3><p>${esc(c.blurb)}</p>${priceLine(c) ? `<p><b>${esc(priceLine(c))}</b>, confirmed in a written quote.</p>` : ''}<table class="gear"><thead><tr><th>Qty</th><th>Gear</th><th>Notes</th></tr></thead><tbody>${gearRows(c.gear)}${c.addon ? gearRows([{ qty: 1, model: c.addon.gear + ' (add-on)', tags: ['tech'], note: 'Only with our laser technician. Beams stay above the crowd unless the venue holds an approved variance.' }]) : ''}</tbody></table><p><small>${c.circuits ? `Draws about ${c.circuits} × 20A circuit${c.circuits > 1 ? 's' : ''}.` : c.provides ? `Provides a ${esc(c.provides)}.` : 'No power draw of its own.'}</small></p></section>`).join('')}`).join('')}
 <h2>How it works</h2><ol><li>Build the manifest on the <a href="/#rentals">rentals screen</a>. It adds power, video path, and rider questions to your request.</li><li>We confirm exact gear, crew, delivery, and price in writing.</li><li>You accept the quote and we lock the date.</li></ol>
