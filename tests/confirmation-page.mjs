@@ -39,7 +39,7 @@ try {
  }
  const signupPage=await browser.newPage();
  await signupPage.route('**/api/signup', route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,pending:true})}));
- /* The event pages' "Get the lineup drop" button links to /#drop; no Get the drop button is on Events when the only upcoming show is on sale. */
+ /* The event pages' mailing list button links to /#drop; no mailing list button is on Events when the only upcoming show is on sale. */
  await signupPage.goto(origin + '/#drop');
  await signupPage.locator('#n-email').waitFor({state:'visible'});
  await signupPage.locator('#n-email').fill('test@example.com');

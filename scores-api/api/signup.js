@@ -1,5 +1,5 @@
 import { boundedHandler } from '../lib/request-budget.js';
-// Drop-list signups. POST {email, source, event, website} from the site; GET ?format=csv with the
+// Mailing-list signups. POST {email, source, event, website} from the site; GET ?format=csv with the
 // admin token exports the list (the weekly sheet export reads this).
 import { cors, redis, redisReady, clientIp, firstIn, adminGate, body, clip, tag, EMAIL_RE, sendEmail, wrapEmail, csv } from '../lib/shared.js';
 
@@ -38,10 +38,10 @@ export default boundedHandler(async function handler(req, res) {
     const link = `https://nononsense-scores.vercel.app/confirm.html#${token}`;
     const emailed = await sendEmail({
       to: email,
-      subject: 'Confirm your No Nonsense drop-list signup',
+      subject: 'Confirm your No Nonsense mailing list signup',
       idempotencyKey: `signup-confirm-${digest(token)}`,
-      html: wrapEmail('Confirm your signup.', `<p>Someone requested show announcements, on-sale alerts, and location drops for this address.</p><p><a href="${link}">Review and confirm your signup</a></p><p>This link expires in 24 hours. Nothing is added to the mailing list by this request. If you did not request it, ignore this email.</p>`),
-      text: `Confirm your No Nonsense drop-list signup: ${link}\nThe link expires in 24 hours. You must press Confirm on the page to join. If you did not request this, ignore this email.`
+      html: wrapEmail('Confirm your signup.', `<p>Someone requested show announcements, on-sale alerts and address releases for this address.</p><p><a href="${link}">Review and confirm your signup</a></p><p>This link expires in 24 hours. Nothing is added to the mailing list by this request. If you did not request it, ignore this email.</p>`),
+      text: `Confirm your No Nonsense mailing list signup: ${link}\nThe link expires in 24 hours. You must press Confirm on the page to join. If you did not request this, ignore this email.`
     });
     if (!emailed) {
       await redis(['DEL', tokenKey(token), `nn:signup:email:${digest(email)}`]);
