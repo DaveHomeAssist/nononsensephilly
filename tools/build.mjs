@@ -286,7 +286,7 @@ const ldJson = (obj) => `<script type="application/ld+json">${JSON.stringify(obj
 function crumbsLd(trail) {
   return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], item: SITE + c[1] })) };
 }
-function shell({ title, desc, pathname, image, imageAlt, ld = [], trail, body, noindex = false }) {
+function shell({ title, desc, pathname, image, imageAlt, ld = [], trail, body, noindex = false, extraStyle = '' }) {
   const url = SITE + pathname;
   const img = image || `${SITE}/media/og-card.jpg`;
   const crumbs = trail ? `<nav class="crumbs" aria-label="Breadcrumb"><ol>${trail.map((c, i) => i === trail.length - 1 ? `<li aria-current="page">${esc(c[0])}</li>` : `<li><a href="${c[1]}">${esc(c[0])}</a></li>`).join('')}</ol></nav>` : '';
@@ -372,7 +372,7 @@ dd{margin:0}
 .foot{max-width:1080px;margin:0 auto;padding:24px 16px 40px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px 20px;font:500 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
 .foot a{display:inline-flex;align-items:center;min-height:40px;color:var(--muted)}
 @media (max-width:760px){.grid{grid-template-columns:1fr}.gear td:last-child{min-width:110px}}
-</style>
+${extraStyle ? `\n${extraStyle}\n` : ''}</style>
 </head>
 <body>
 <header class="bar"><a class="brand" href="/">No Nonsense</a><nav aria-label="Primary">${[['Events', '/events/'], ['Rentals', '/rentals/'], ['Artists', '/artists/'], ['Contact', '/#contact']].map(([l, h]) => `<a href="${h}"${pathname.startsWith(h) && h !== '/#contact' ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav></header>
@@ -576,6 +576,56 @@ ${rentalsData.zones.map((z) => `<h2>${esc(z.ref)} · ${esc(z.name)}</h2>${rental
 <h2>How it works</h2><ol><li>Build the manifest on the <a href="/#rentals">rentals screen</a>. It adds power, video path, and rider questions to your request.</li><li>We confirm exact gear, crew, delivery, and price in writing.</li><li>You accept the quote and we lock the date.</li></ol>
 <p>Full inventory: ${owned.map((g) => esc(g.model)).join(' · ')}.</p>`
 }), '/rentals/');
+
+/* ---------- Stickers: /stickers/ (not in the main nav) ---------- */
+const STICKERS = [
+  { file: '01-banner', name: 'Banner', size: '4 × 2 in', note: 'QR', w: 1000, h: 500, alt: 'Banner sticker. Black label with the slanted No Nonsense Since 2024 logo, After hours, built right, and a QR code marked Scan for the drop.' },
+  { file: '02-next-drop', name: 'Next Drop', size: '4 × 2 in', note: 'QR · ticket die-cut', w: 1000, h: 500, alt: 'Next Drop sticker. Amber ticket stub reading Find the rave, Address drops day of show, with a QR code stub marked Scan for the drop.' },
+  { file: '03-find-the-rave', name: 'Find the Rave', size: '2.5 × 3 in', note: 'QR', w: 833, h: 1000, alt: 'Find the Rave poster sticker. Black poster with the No Nonsense logo, a pink X on a map-style route, Find the rave, and a small QR code.' },
+  { file: '04-collective-label', name: 'Collective Label', size: '3.5 × 1.75 in', note: 'QR', w: 1000, h: 500, alt: 'Collective Label sticker. Paper-white label with the No Nonsense logo, No Nonsense Collective, Philadelphia after hours, and a QR code.' },
+  { file: '05-nn-icon', name: 'NN Icon', size: '2.25 in square', note: 'Contour die-cut', w: 1000, h: 1000, alt: 'NN Icon sticker. Amber NN letters over pink dashes on a black rounded square with a white contour border.' },
+  { file: '06-slant-logo', name: 'Slant Logo', size: '3.9 × 2.1 in', note: 'Contour die-cut', w: 1000, h: 526, alt: 'Slant Logo sticker. The slanted No Nonsense Since 2024 logo cut to its outline with a white border.' },
+  { file: '07-x-marks-the-drop', name: 'X Marks the Drop', size: '2.4 in circle', note: 'Circle die-cut', w: 1000, h: 1000, alt: 'X Marks the Drop sticker. Black circle with a large pink X, Address drops day of show, and Next drop.' },
+  { file: '08-find-the-rave', name: 'Find the Rave', size: '2.8 × 1.4 in', note: 'Contour die-cut', w: 1000, h: 488, alt: 'Find the Rave sticker. Find the in bone and Rave in amber on black, cut to its outline with a white border.' },
+  { file: '09-after-hours-seal', name: 'After Hours Seal', size: '3 in circle', note: 'Circle', w: 1000, h: 1000, alt: 'After Hours Seal sticker. Black circle with the amber NN icon in the middle and After hours, built right and No Nonsense Collective around the edge.' },
+  { file: '10-route-strip', name: 'Route Strip', size: '5 × 1.25 in', note: 'Strip', w: 1000, h: 250, alt: 'Route Strip sticker. Black strip with the No Nonsense logo, No Nonsense Collective, Philadelphia, after hours, nononsensephilly.com, and a dotted route ending at a pink X.' },
+  { file: '11-rig-label', name: 'Rig Label', size: '3 × 2 in', note: 'Write-in rental-case label', w: 1000, h: 667, alt: 'Rig Label sticker. Rental-case label with the No Nonsense logo and blank write-in fields for rig type (DJ, sound, light), case number and return by.' },
+  { file: '12-address-drop', name: 'Address Drop', size: '4 × 1.25 in', note: 'Strip', w: 1000, h: 313, alt: 'Address Drop sticker. Black strip reading Address drops day of show, with a pink X in a dashed circle.' },
+];
+const STICKER_ZIP = 'media/stickers/nononsense-sticker-pack.zip';
+const zipKb = Math.round(fs.statSync(path.join(ROOT, STICKER_ZIP)).size / 1024 / 100) / 10;
+const stickerCard = (s, i) => `<li class="sticker"><div class="well"><img src="/media/stickers/web/${s.file}.webp" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}" decoding="async"${i < 2 ? ' fetchpriority="high"' : ' loading="lazy"'}></div>
+<div class="cap"><p class="meta-line"><span class="num">${s.file.slice(0, 2)}</span><b>${esc(s.name)}</b><span class="size">${esc(s.size)}</span></p><p class="note">${esc(s.note)}</p>
+<p class="files"><a href="/media/stickers/png/${s.file}.png" download="nononsense-${s.file}.png" aria-label="Download ${esc(s.name)} ${s.file.slice(0, 2)} PNG">PNG</a><a href="/media/stickers/svg/${s.file}.svg" download="nononsense-${s.file}.svg" aria-label="Download ${esc(s.name)} ${s.file.slice(0, 2)} SVG">SVG</a></p></div></li>`;
+const STICKER_STYLE = `.stickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin:20px 0 0;padding:0;list-style:none}
+.sticker{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;background:var(--surface);overflow:hidden}
+.well{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;padding:18px;background:#0d0b14}
+.well img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.cap{padding:12px 14px 14px}
+.meta-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0}
+.num{font:500 12px/1.4 var(--mono);color:var(--rose);letter-spacing:.1em}
+.size{margin-left:auto;font:500 12px/1.4 var(--mono);color:var(--muted)}
+.note{margin:2px 0 8px;font:500 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.files{margin:0;display:flex;gap:8px}
+.files a{display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:40px;border:1px solid var(--border);border-radius:999px;color:var(--text);font:500 12px/1 var(--mono);letter-spacing:.08em;text-decoration:none}
+.files a:hover,.files a:focus-visible{border-color:var(--amber);color:var(--amber)}
+.pack-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:18px 0 0}`;
+writePage('stickers/index.html', shell({
+  title: 'Stickers · No Nonsense Collective',
+  desc: 'Twelve No Nonsense Collective die-cut stickers. Download the full-resolution PNG and SVG for every design, or the whole pack as a zip.',
+  pathname: '/stickers/',
+  image: `${SITE}/media/stickers/web/01-banner.webp`,
+  imageAlt: 'No Nonsense Collective Banner sticker with a QR code',
+  trail: [['Home', '/'], ['Stickers', '/stickers/']],
+  extraStyle: STICKER_STYLE,
+  body: `<p class="kicker">Stickers</p><h1>No Nonsense stickers</h1>
+<p class="lede">Twelve die-cut stickers. Full-resolution PNG and SVG for every design.</p>
+<div class="pack-row"><a class="btn" href="/${STICKER_ZIP}" download aria-label="Download the sticker pack, a zip of all 12 PNGs and SVGs">Download pack (zip, ${zipKb} MB)</a></div>
+<p class="note" style="margin-top:14px">Sizes include the white border. The four QR codes open nononsensephilly.com. PNGs are 800 pixels per inch.</p>
+<ul class="stickers" aria-label="Sticker sheet">
+${STICKERS.map(stickerCard).join('\n')}
+</ul>`
+}), '/stickers/');
 
 /* ---------- Privacy ---------- */
 writePage('privacy/index.html', shell({
