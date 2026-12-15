@@ -24,12 +24,12 @@ For `--og`, point at Playwright if it isn't installed in the repo: `PLAYWRIGHT_M
 
 Cancelled: set `"status": "cancelled"` and a `"notice"`. For one night of a run, set `"status": "cancelled"` on that night.
 
-## Day-of address drop
-The address never goes in this repo. It's stored in Upstash and served by `scores-api/api/drop.js`, which hides it until the reveal time on the server's clock. Before then the site only learns that a drop is coming and when.
+## Day-of address
+The address never goes in this repo. It's stored in Upstash and served by `scores-api/api/drop.js`, which hides it until the reveal time on the server's clock. Before then the site only learns that an address release is coming and when.
 
-**To set a drop:** open `https://nononsense-scores.vercel.app/drop-admin.html`, paste the admin token (the `DROP_ADMIN_TOKEN` value in Vercel → nononsense-scores → Settings → Environment Variables), and fill in the event slug, reveal time, venue, and address. You can do this days ahead: nothing is public until the reveal time. Optional: map X/Y for the pin, and crew notes (load-in door, truck path, power). Crew notes are never public; they only come back to the admin token or `DROP_CREW_TOKEN`.
+**To set the address:** open `https://nononsense-scores.vercel.app/drop-admin.html`, paste the admin token (the `DROP_ADMIN_TOKEN` value in Vercel → nononsense-scores → Settings → Environment Variables), and fill in the event slug, reveal time, venue, and address. You can do this days ahead: nothing is public until the reveal time. Optional: map X/Y for the pin, and crew notes (load-in door, truck path, power). Crew notes are never public; they only come back to the admin token or `DROP_CREW_TOKEN`.
 
-The drop clears itself 36 hours after the reveal. "Clear drop" removes it early.
+The address clears itself 36 hours after the reveal. "Clear address" removes it early.
 
 From a terminal instead:
 ```
@@ -52,7 +52,7 @@ Every copy of an event's structured data (event page, artist pages, Home) comes 
 After a deploy, submit `https://nononsensephilly.com/sitemap.xml` once in Google Search Console and Bing Webmaster Tools.
 
 ## Signups, contact, and rental requests (Resend)
-The drop-list form and the contact form post to the scores service:
+The mailing-list form and the contact form post to the scores service:
 - `POST /api/signup` stores a pending confirmation for 24 hours and sends a confirmation link. It does not add a contact. `POST /api/confirm-signup` records consent and syncs the contact only when the recipient explicitly presses Confirm. Links are single-use; merely opening the page does not subscribe. One confirmation email per address per hour limits unsolicited mail.
 - `POST /api/request` saves the message. **Rentals & Production** requests get a reference like `NNC-2026-014`. The crew inbox (`CREW_INBOX`, default nononsensephl@gmail.com) gets the request, and replying goes straight to the sender, who also gets a copy.
 

@@ -24,9 +24,9 @@ Source for [nononsensephilly.com](https://nononsensephilly.com): Philadelphia af
 
 `scores-api/` is a separate Vercel project, `nononsense-scores`. The site's forms call it for:
 
-- Drop-list signups. A confirmation email goes out, and a contact is added only after the recipient presses Confirm.
+- Mailing-list signups. A confirmation email goes out, and a contact is added only after the recipient presses Confirm.
 - Contact and rental requests, which go to the crew inbox.
-- The day-of address drop. The address is stored outside this repo and shown only after the reveal time.
+- The day-of address release. The address is stored outside this repo and shown only after the reveal time.
 
 Admin pages and exports need a token set in Vercel. Tokens never go in this repo. `docs/updating-the-site.md` has the details.
 

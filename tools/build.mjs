@@ -110,12 +110,12 @@ function actHTML(act, linkMode) {
 function doorLine(e) {
   return e.door && e.door.age ? `<li>${esc(e.door.age)}</li>` : '';
 }
-/* Announced but not on sale: say so, say what the drop list sends, and how to ask about access. */
+/* Announced but not on sale: say so, say what the mailing list sends, and how to ask about access. */
 const icsHref = (e) => `events/${e.slug}/${e.slug}.ics`;
-/* A public venue is already named on the page, so the drop list has no venue or address left to send. */
+/* A public venue is already named on the page, so the mailing list has no venue or address left to send. */
 const dropLine = (e) => {
-  if (!(e.venue && e.venue.public && e.venue.name)) return 'The drop list gets the venue and lineup, then the on-sale link, then the address at 6 PM on show day.';
-  return (e.lineup || []).length ? 'The drop list gets the on-sale link first.' : 'The drop list gets the lineup first, then the on-sale link.';
+  if (!(e.venue && e.venue.public && e.venue.name)) return 'The mailing list gets the venue and lineup, then the on-sale link, then the address at 6 PM on show day.';
+  return (e.lineup || []).length ? 'The mailing list gets the on-sale link first.' : 'The mailing list gets the lineup first, then the on-sale link.';
 };
 function announcedLines(e, ph) {
   if (ph !== 'announced') return '';
@@ -129,7 +129,7 @@ function eventCard(e, ph) {
   const more = (e.lineup || []).length > 6 || e.lineupNote;
   const statusPill = ph === 'past' ? '' : `<span class="ev-state ev-state--${ph}">${STATUS[ph]}</span>`;
   const tickets = (ph === 'on-sale' && e.ticketUrl) ? `<a class="btn btn-primary ev-tix" href="${esc(e.ticketUrl)}" target="_blank" rel="noopener noreferrer" data-umami-event="ticket-click" data-umami-event-event="${e.slug}">Tickets</a>`
-    : (ph !== 'past' && ph !== 'cancelled') ? '<button type="button" class="text-link ev-tix" data-open-news>Get the drop</button>' : '';
+    : (ph !== 'past' && ph !== 'cancelled') ? '<button type="button" class="text-link ev-tix" data-open-news>Join the mailing list</button>' : '';
   const vids = (e.videos || []).length ? `<li class="ev-has">▶ ${e.videos.length} video${e.videos.length > 1 ? 's' : ''}</li>` : '';
   const sets = (e.nights || []).some((n) => (n.sets || []).length) ? '<li class="ev-has">Set times</li>' : '';
   return `            <article class="card" data-cat="${e.category}" data-year="${yearOf(e)}" data-event="${e.slug}" data-phase="${ph}">
@@ -164,7 +164,7 @@ const blocks = {};
 blocks['event-cards'] = '\n' + archive.map((e) => eventCard(e, phase(e, now))).join('\n') + '\n            ';
 blocks['upcoming'] = '\n' + (upcoming.length
   ? `          <div class="event-grid ev-up-grid">\n${upcoming.map((e) => eventCard(e, phase(e, now))).join('\n')}\n          </div>`
-  : `          <div class="ev-empty"><p><b>Nothing on sale right now.</b> The next show goes to the drop list first, then Instagram.</p><button type="button" class="btn btn-primary" data-open-news>Get the drop</button></div>`) + '\n          ';
+  : `          <div class="ev-empty"><p><b>Nothing on sale right now.</b> The next show goes to the mailing list first, then Instagram.</p><button type="button" class="btn btn-primary" data-open-news>Join the mailing list</button></div>`) + '\n          ';
 
 const years = [...new Set(archive.map(yearOf).filter(Boolean))].sort().reverse();
 blocks['event-years'] = '\n' + [`<option value="all">All years</option>`, ...years.map((y) => `<option value="${y}">${y}</option>`)].map((o) => '              ' + o).join('\n') + '\n            ';
@@ -210,7 +210,7 @@ blocks['rental-cases'] = '\n' + rentalsData.cases.map((c) => {
 /* Hero line and map X, pre-rendered for no-JS visitors. The page re-checks them against the clock. */
 blocks['hero-next'] = next
   ? `<p class="nn-next" data-next><i class="nn-next-dot"></i><b>${esc(STATUS[phase(next, now)])}</b> <span class="nn-next-long">${esc(next.title)} · ${esc(next.dateLabel)} · ${esc(where(next))}</span><span class="nn-next-short">${esc(next.title)} · ${esc(next.dateLabel.replace(/, \d{4}$/, ''))}</span></p>`
-  : `<p class="nn-next is-quiet" data-next><i class="nn-next-dot"></i><b>Next show</b> <span>Announced to the drop list first</span></p>`;
+  : `<p class="nn-next is-quiet" data-next><i class="nn-next-dot"></i><b>Next show</b> <span>Announced to the mailing list first</span></p>`;
 
 const dataForPage = {
   events: events.map((e) => { const { ...rest } = e; return rest; }),
@@ -473,7 +473,7 @@ function eventPage(e) {
     <p class="meta">${e.start ? `<time datetime="${esc(e.start)}">${esc(e.dateLabel)}</time>` : esc(e.dateLabel)} · ${esc(where(e))}${where(e) === 'Philadelphia' ? '' : ', Philadelphia'}</p>
     ${e.notice ? `<p class="notice">${esc(e.notice)}</p>` : ''}${ph === 'announced' ? `<p class="notice">Announced, not on sale. ${dropLine(e)} ${e.venue && e.venue.public ? 'Ask us about stairs, seating or step-free entry before the show.' : 'Stairs, seating and step-free entry are confirmed when the venue is; ask before the show if you need something specific.'}</p>` : ''}
     <p>${esc(e.summary)}${(e.presenters || []).length ? ` With ${esc(e.presenters.join(' and '))}.` : ''}</p>
-    ${ph === 'on-sale' && e.ticketUrl ? `<a class="btn" href="${esc(e.ticketUrl)}" data-umami-event="ticket-click" data-umami-event-event="${e.slug}">Tickets</a>` : ''}${ph !== 'past' && ph !== 'cancelled' ? `<a class="btn${ph === 'on-sale' && e.ticketUrl ? ' ghost' : ''}" href="/#drop" data-umami-event="drop-list-open" data-umami-event-from="event-page" data-umami-event-event="${e.slug}">${(e.lineup || []).length ? 'Get the drop' : 'Get the lineup drop'}</a>` : ''}<a class="btn ghost" href="/#event/${e.slug}">Open on the site</a>${ph !== 'past' && ph !== 'cancelled' && e.start ? `<a class="btn ghost" href="/${icsHref(e)}" download>Add to calendar</a>` : ''}
+    ${ph === 'on-sale' && e.ticketUrl ? `<a class="btn" href="${esc(e.ticketUrl)}" data-umami-event="ticket-click" data-umami-event-event="${e.slug}">Tickets</a>` : ''}${ph !== 'past' && ph !== 'cancelled' ? `<a class="btn${ph === 'on-sale' && e.ticketUrl ? ' ghost' : ''}" href="/#drop" data-umami-event="drop-list-open" data-umami-event-from="event-page" data-umami-event-event="${e.slug}">${'Join the mailing list'}</a>` : ''}<a class="btn ghost" href="/#event/${e.slug}">Open on the site</a>${ph !== 'past' && ph !== 'cancelled' && e.start ? `<a class="btn ghost" href="/${icsHref(e)}" download>Add to calendar</a>` : ''}
     ${acts.length ? `<h2>Lineup</h2><ul class="chips">${e.lineup.map((a) => `<li>${actLinks(a)}</li>`).join('')}</ul>` : ''}
     ${e.lineupNote ? `<p>${esc(e.lineupNote)}</p>` : ''}
     ${nights ? `<h2>Set times</h2>${nights}` : ''}
@@ -481,7 +481,7 @@ function eventPage(e) {
     ${e.production ? `<h2>Production</h2><p>${esc(e.production)}</p>` : ''}
     ${(e.videos || []).length ? `<h2>Video</h2><ul>${e.videos.map((v) => `<li><a href="https://www.youtube.com/watch?v=${esc(v.youtube)}">${esc(v.title)}</a></li>`).join('')}</ul>` : ''}
     ${(e.audio || []).length ? `<h2>Listen</h2><ul>${e.audio.map((t) => `<li><a href="${esc(t.url)}">${esc(t.artist)}: ${esc(t.title)}</a></li>`).join('')}</ul>` : ''}
-    ${near.length ? `<h2>More No Nonsense nights</h2><ul>${near.map((n) => `<li><a href="/events/${n.slug}/">${esc(n.title)}</a> · ${esc(n.dateLabel)}</li>`).join('')}</ul>` : ''}
+    ${near.length ? `<h2>Other shows</h2><ul>${near.map((n) => `<li><a href="/events/${n.slug}/">${esc(n.title)}</a> · ${esc(n.dateLabel)}</li>`).join('')}</ul>` : ''}
   </div>
 </div>`;
   const t = `${e.title} · ${e.dateLabel.replace(/^\w{3}, /, '')}`;
@@ -493,11 +493,11 @@ for (const e of events) writePage(`events/${e.slug}/index.html`, eventPage(e), `
 const icsStamp = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const icsText = (s) => String(s).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
 for (const e of upcoming.filter((x) => x.start)) {
-  const loc = e.venue && e.venue.public && e.venue.name ? `${e.venue.name}, Philadelphia` : 'Philadelphia (address drops at 6 PM on show day)';
+  const loc = e.venue && e.venue.public && e.venue.name ? `${e.venue.name}, Philadelphia` : 'Philadelphia (address at 6 PM on show day)';
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//No Nonsense Collective//nononsensephilly.com//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${e.slug}@nononsensephilly.com`, `DTSTAMP:${icsStamp(e.start)}`, `DTSTART:${icsStamp(e.start)}`, `DTEND:${icsStamp(e.end || endOf(e))}`,
     `SUMMARY:${icsText(e.title + ' · No Nonsense')}`, `LOCATION:${icsText(loc)}`,
-    `DESCRIPTION:${icsText(e.summary + ' Get the drop: ' + eventUrl(e))}`, `URL:${eventUrl(e)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
+    `DESCRIPTION:${icsText(e.summary + ' Details: ' + eventUrl(e))}`, `URL:${eventUrl(e)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
   const rel = `events/${e.slug}/${e.slug}.ics`;
   if (!fs.existsSync(path.join(ROOT, rel)) || fs.readFileSync(path.join(ROOT, rel), 'utf8') !== ics) write(rel, ics);
 }
@@ -509,8 +509,8 @@ writePage('events/index.html', shell({
   pathname: '/events/',
   ld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'No Nonsense Collective events', itemListElement: events.map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: eventUrl(e), name: e.title })) }],
   trail: [['Home', '/'], ['Events', '/events/']],
-  body: `<p class="kicker">Events</p><h1>Events we produce</h1><p class="lede">Afterparties, club nights, and outdoor raves in Philadelphia since 2024. Quiet rooms show the neighborhood only; the address drops at 6 PM on show day.</p>
-${upcoming.length ? `<h2>Up next</h2><ul class="tiles">${upcoming.map(tile).join('')}</ul>` : `<h2>Up next</h2><p class="lede">Nothing on sale right now. The next show goes to the <a href="/#contact">drop list</a> first, then <a href="${SOCIAL.instagram}">Instagram</a>.</p>`}
+  body: `<p class="kicker">Events</p><h1>Events we produce</h1><p class="lede">Afterparties, club nights, and outdoor raves in Philadelphia since 2024. Quiet rooms list the neighborhood only. The address is released at 6 PM on show day.</p>
+${upcoming.length ? `<h2>Up next</h2><ul class="tiles">${upcoming.map(tile).join('')}</ul>` : `<h2>Up next</h2><p class="lede">Nothing on sale right now. The next show goes to the <a href="/#contact">mailing list</a> first, then <a href="${SOCIAL.instagram}">Instagram</a>.</p>`}
 <h2>Archive</h2><ul class="tiles">${archive.map(tile).join('')}</ul>`
 }), '/events/');
 
@@ -579,18 +579,18 @@ ${rentalsData.zones.map((z) => `<h2>${esc(z.ref)} · ${esc(z.name)}</h2>${rental
 
 /* ---------- Stickers: /stickers/ (not in the main nav) ---------- */
 const STICKERS = [
-  { file: '01-banner', name: 'Banner', size: '4 × 2 in', note: 'QR', w: 1000, h: 500, alt: 'Banner sticker. Black label with the slanted No Nonsense Since 2024 logo, After hours, built right, and a QR code marked Scan for the drop.' },
-  { file: '02-next-drop', name: 'Next Drop', size: '4 × 2 in', note: 'QR · ticket die-cut', w: 1000, h: 500, alt: 'Next Drop sticker. Amber ticket stub reading Find the rave, Address drops day of show, with a QR code stub marked Scan for the drop.' },
-  { file: '03-find-the-rave', name: 'Find the Rave', size: '2.5 × 3 in', note: 'QR', w: 833, h: 1000, alt: 'Find the Rave poster sticker. Black poster with the No Nonsense logo, a pink X on a map-style route, Find the rave, and a small QR code.' },
+  { file: '01-banner', name: 'Banner', size: '4 × 2 in', note: 'QR', w: 1000, h: 500, alt: 'Banner sticker. Black label with the slanted No Nonsense Since 2024 logo and a QR code.' },
+  { file: '02-next-drop', name: 'Ticket Stub', size: '4 × 2 in', note: 'QR · ticket die-cut', w: 1000, h: 500, alt: 'Ticket Stub sticker. Amber ticket stub with a QR code stub.' },
+  { file: '03-find-the-rave', name: 'Route Poster', size: '2.5 × 3 in', note: 'QR', w: 833, h: 1000, alt: 'Route Poster sticker. Black poster with the No Nonsense logo, a pink X on a map-style route, and a small QR code.' },
   { file: '04-collective-label', name: 'Collective Label', size: '3.5 × 1.75 in', note: 'QR', w: 1000, h: 500, alt: 'Collective Label sticker. Paper-white label with the No Nonsense logo, No Nonsense Collective, Philadelphia after hours, and a QR code.' },
   { file: '05-nn-icon', name: 'NN Icon', size: '2.25 in square', note: 'Contour die-cut', w: 1000, h: 1000, alt: 'NN Icon sticker. Amber NN letters over pink dashes on a black rounded square with a white contour border.' },
   { file: '06-slant-logo', name: 'Slant Logo', size: '3.9 × 2.1 in', note: 'Contour die-cut', w: 1000, h: 526, alt: 'Slant Logo sticker. The slanted No Nonsense Since 2024 logo cut to its outline with a white border.' },
-  { file: '07-x-marks-the-drop', name: 'X Marks the Drop', size: '2.4 in circle', note: 'Circle die-cut', w: 1000, h: 1000, alt: 'X Marks the Drop sticker. Black circle with a large pink X, Address drops day of show, and Next drop.' },
-  { file: '08-find-the-rave', name: 'Find the Rave', size: '2.8 × 1.4 in', note: 'Contour die-cut', w: 1000, h: 488, alt: 'Find the Rave sticker. Find the in bone and Rave in amber on black, cut to its outline with a white border.' },
-  { file: '09-after-hours-seal', name: 'After Hours Seal', size: '3 in circle', note: 'Circle', w: 1000, h: 1000, alt: 'After Hours Seal sticker. Black circle with the amber NN icon in the middle and After hours, built right and No Nonsense Collective around the edge.' },
+  { file: '07-x-marks-the-drop', name: 'X Circle', size: '2.4 in circle', note: 'Circle die-cut', w: 1000, h: 1000, alt: 'X Circle sticker. Black circle with a large pink X.' },
+  { file: '08-find-the-rave', name: 'Text Cutout', size: '2.8 × 1.4 in', note: 'Contour die-cut', w: 1000, h: 488, alt: 'Text Cutout sticker. Two words, one in bone and one in amber, on black, cut to its outline with a white border.' },
+  { file: '09-after-hours-seal', name: 'After Hours Seal', size: '3 in circle', note: 'Circle', w: 1000, h: 1000, alt: 'After Hours Seal sticker. Black circle with the amber NN icon in the middle and No Nonsense Collective around the edge.' },
   { file: '10-route-strip', name: 'Route Strip', size: '5 × 1.25 in', note: 'Strip', w: 1000, h: 250, alt: 'Route Strip sticker. Black strip with the No Nonsense logo, No Nonsense Collective, Philadelphia, after hours, nononsensephilly.com, and a dotted route ending at a pink X.' },
   { file: '11-rig-label', name: 'Rig Label', size: '3 × 2 in', note: 'Write-in rental-case label', w: 1000, h: 667, alt: 'Rig Label sticker. Rental-case label with the No Nonsense logo and blank write-in fields for rig type (DJ, sound, light), case number and return by.' },
-  { file: '12-address-drop', name: 'Address Drop', size: '4 × 1.25 in', note: 'Strip', w: 1000, h: 313, alt: 'Address Drop sticker. Black strip reading Address drops day of show, with a pink X in a dashed circle.' },
+  { file: '12-address-drop', name: 'Address Strip', size: '4 × 1.25 in', note: 'Strip', w: 1000, h: 313, alt: 'Address Strip sticker. Black strip with a pink X in a dashed circle.' },
 ];
 const STICKER_ZIP = 'media/stickers/nononsense-sticker-pack.zip';
 const zipKb = Math.round(fs.statSync(path.join(ROOT, STICKER_ZIP)).size / 1024 / 100) / 10;
@@ -639,15 +639,15 @@ writePage('privacy/index.html', shell({
 <ul>
 <li><b>Analytics:</b> we count visits with Umami. It sets no cookies.</li>
 <li><b>Video and music:</b> YouTube thumbnails load from YouTube. Videos and SoundCloud tracks load from their servers when you play them.</li>
-<li><b>Forms:</b> the drop list keeps your email. The contact form keeps your name, email and message. Both are stored with Upstash and sent through Resend.</li>
+<li><b>Forms:</b> the mailing list keeps your email. The contact form keeps your name, email and message. Both are stored with Upstash and sent through Resend.</li>
 <li><b>Retention:</b> kept until you ask us to delete it.</li>
 <li><b>Unsubscribe or delete your data:</b> email <a href="mailto:${SOCIAL.email}?subject=${encodeURIComponent('Privacy request')}">${SOCIAL.email}</a>.</li>
 </ul>`
 }), '/privacy/');
 
 writePage('404.html', shell({
-  title: 'Not found · No Nonsense Collective', desc: 'This page moved or never existed.', pathname: '/404.html', noindex: true,
-  body: `<p class="kicker">404</p><h1>Wrong room.</h1><p class="lede">This page moved or never existed. The address drops day of show; this one didn't.</p><a class="btn" href="/">Find the rave</a><a class="btn ghost" href="/events/">All events</a>`
+  title: 'Not found · No Nonsense Collective', desc: 'This page moved or does not exist.', pathname: '/404.html', noindex: true,
+  body: `<p class="kicker">404</p><h1>Page not found</h1><p class="lede">This page moved or does not exist.</p><a class="btn" href="/">Home</a><a class="btn ghost" href="/events/">All events</a>`
 }), '/404.html', false);
 
 write('site.webmanifest', JSON.stringify({ name: 'No Nonsense Collective', short_name: 'No Nonsense', start_url: '/', display: 'standalone', background_color: '#07060c', theme_color: '#07060c', icons: [{ src: '/media/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/media/icon-512.png', sizes: '512x512', type: 'image/png' }] }, null, 2) + '\n');

@@ -32,7 +32,7 @@
       "ref": "A1 · 01",
       "code": "DJ",
       "name": "DJ booth package",
-      "blurb": "A club-standard booth for club nights, pop-ups, and afterparties.",
+      "blurb": "DJ booth for club nights, pop-ups and afterparties.",
       "circuits": 1,
       "circuitLabel": "booth",
       "gear": [
@@ -112,7 +112,7 @@
       "ref": "B2 · 01",
       "code": "LX",
       "name": "Dance-floor lighting package",
-      "blurb": "Movement, color, and coverage for DJ rooms and late-night floors.",
+      "blurb": "Moving heads and color wash for DJ rooms and late-night floors.",
       "circuits": 1,
       "circuitLabel": "lighting",
       "gear": [
@@ -153,7 +153,7 @@
       "ref": "B2 · 02",
       "code": "FX",
       "name": "Atmosphere + accent package",
-      "blurb": "Haze and uplight for rooms that need shape without a full show rig.",
+      "blurb": "Haze and uplights for rooms that don't need a full lighting rig.",
       "circuits": 1,
       "circuitLabel": "haze + uplights",
       "gear": [
@@ -248,7 +248,7 @@
       "ref": "D4 · 01",
       "code": "PWR",
       "name": "Event utility package",
-      "blurb": "Generator, truss, and the cable that keeps the rest of the rig running.",
+      "blurb": "Generator, truss and power distribution.",
       "circuits": 0,
       "provides": "3300W generator",
       "gear": [

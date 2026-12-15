@@ -1,10 +1,10 @@
 import { boundedHandler, upstreamSignal } from '../lib/request-budget.js';
-// Day-of location drop. The address lives in Upstash, never in the public repo, and this
+// Day-of address release. The address lives in Upstash, never in the public repo, and this
 // endpoint only returns it once revealAt has passed on the server's clock.
 //
 //   GET    /api/drop  public: { active:false } | { active, revealed:false, event, revealAt }
 //                     | { active, revealed:true, event, revealAt, venue, address, mapX, mapY }
-//   POST   /api/drop  admin: set the drop (JSON body, see clean())
+//   POST   /api/drop  admin: set the address (JSON body, see clean())
 //   DELETE /api/drop  admin: clear it
 //
 // Admin requests send `Authorization: Bearer <DROP_ADMIN_TOKEN>`. Crew notes (load-in door,
