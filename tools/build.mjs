@@ -150,6 +150,10 @@ const now = new Date();
 /* Shared by the home graph, event pages and artist pages, so every copy of an event's structured data matches. */
 const ORG_ID = `${SITE}/#org`;
 const eventUrl = (e) => `${SITE}/events/${e.slug}/`;
+/* Prices in data/events.json are US dollars, as on the Tickets panel. Declared here because the Home graph calls eventLd before the later helper block runs. */
+const PRICE_CURRENCY = 'USD';
+/* Placeholder lineup names that are not performers. */
+const NOT_A_PERFORMER = /^(tba|tbd|tbc|mystery|special guest|more)\b/i;
 /* Guests with one show and no links stay in the on-site sheet; a page for them would be thin. */
 const hasArtistPage = (a) => a.role !== 'guest' || (showsByArtist.get(a.slug) || []).length >= 2 || (a.links || []).length > 0;
 const upcoming = events.filter((e) => !['past', 'cancelled'].includes(phase(e, now))).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
@@ -394,10 +398,6 @@ function writePage(rel, html, pathname, index = true) {
 }
 sitemap.push({ loc: `${SITE}/`, lastmod: !homeChanged && oldLastmod.get(`${SITE}/`) || today });
 
-/* Prices in data/events.json are US dollars, as on the Tickets panel. */
-const PRICE_CURRENCY = 'USD';
-/* Placeholder lineup names that are not performers. */
-const NOT_A_PERFORMER = /^(tba|tbd|tbc|mystery|special guest|more)\b/i;
 function performersOf(e) {
   const seen = new Set();
   const out = [];
@@ -425,6 +425,8 @@ function performersOf(e) {
 }
 /* Offers come only from data: a ticket link and, when set, the tiers' prices and the on-sale time. Nothing is guessed. */
 function offersOf(e, ph) {
+  /* A leftover ticket link on a past show must not be advertised as available. */
+  if (ph === 'past') return [];
   const availability = 'https://schema.org/' + (ph === 'sold-out' ? 'SoldOut' : 'InStock');
   const url = e.ticketUrl || eventUrl(e);
   const validFrom = e.onSaleFrom ? { validFrom: e.onSaleFrom } : {};
