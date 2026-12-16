@@ -1306,7 +1306,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
             <g class="mp-sweep"><circle r="105" fill="none"/><path d="M0 0L105 0A105 105 0 0 0 90.9 -52.5Z" fill="url(#mp-sweep-grad)"/></g>
             <path class="mp-xmark" d="M-17 -17L17 17M17 -17L-17 17"/>
           </g>
-          <text class="mp-label mp-label--x" id="mp-x-label" x="1300" y="812" text-anchor="end">Next show TBA</text><text class="mp-sub mp-sub--pink" id="mp-x-sub" x="1300" y="831" text-anchor="end">Address at 6 PM on show day</text>
+          <text class="mp-label mp-label--x" id="mp-x-label" x="1300" y="812" text-anchor="end">Next show TBA</text><text class="mp-sub mp-sub--pink" id="mp-x-sub" x="1300" y="831" text-anchor="end">Venue details on the event page</text>
         </svg>
         <div class="map-scan"></div>
       </div>
@@ -1320,7 +1320,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
         <p class="kicker">Philadelphia · After hours</p>
         <h1><span>No Nonsense</span> <em>Collective</em></h1>
         <p class="map-tag">Afterparties, club nights and park raves since 2024.</p>
-        <p class="map-lede">Quiet-room addresses are released at 6 PM on show day.</p>
+        <p class="map-lede">Venue details are on the event page.</p>
         <!-- nn:hero-next --><p class="nn-next" data-next><i class="nn-next-dot"></i><b>On sale</b> <span class="nn-next-long">AfterJinx 2026 · Wed, Dec 30, 2026 · The Arts Loft</span><span class="nn-next-short">AfterJinx 2026 · Wed, Dec 30</span></p><!-- /nn:hero-next -->
         <div class="map-ctas">
           <a class="btn map-cta" href="#" data-open-news data-drop-cta>Join the mailing list</a>
@@ -1898,8 +1898,8 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
               <div class="answer" id="faq-2" role="region" aria-labelledby="faq-q2" hidden><p>If we cancel, the ticket face value is refunded to the original payment method. Missed events are not refundable. Transfers are only available when the event allows them.</p></div>
             </div>
             <div class="faq-item">
-              <h3><button type="button" id="faq-q3" aria-expanded="false" aria-controls="faq-3">When is the venue revealed?</button></h3>
-              <div class="answer" id="faq-3" role="region" aria-labelledby="faq-q3" hidden><p>Public venues are listed on the event page. For private or quiet rooms, the exact address is released at 6 PM on the day of the event. It goes up on Home and the event page, ticket holders get it through their ticket, and the mailing list gets it by email.</p></div>
+              <h3><button type="button" id="faq-q3" aria-expanded="false" aria-controls="faq-3">Where is the venue?</button></h3>
+              <div class="answer" id="faq-3" role="region" aria-labelledby="faq-q3" hidden><p>Venue details are on the event page.</p></div>
             </div>
             <div class="faq-item">
               <h3><button type="button" id="faq-q4" aria-expanded="false" aria-controls="faq-4">How does artist booking work?</button></h3>
@@ -2052,7 +2052,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     <button type="button" class="icon-btn modal-x" data-close aria-label="Close newsletter dialog">×</button>
     <p class="kicker" id="news-kicker">Mailing list</p>
     <h2 id="news-title">Join the mailing list</h2>
-    <p>Show announcements, address releases and on-sale alerts. Sent only when there is a show to announce.</p>
+    <p>Show announcements and on-sale alerts. Sent only when there is a show to announce.</p>
     <form id="news-form" novalidate>
       <input type="text" name="website" id="n-website" class="nn-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div>
@@ -2343,7 +2343,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     var h=[], door=e.door||{}, drop=liveDrop(slug);
     h.push('<p class="kicker">'+CAT_LABEL[e.category]+' <span class="ev-state ev-state--'+ph+'">'+STATUS_LABEL[ph]+'</span></p>');
     h.push('<h2 id="evv-title">'+nnEsc(e.title)+'</h2>');
-    h.push('<p class="evv-meta">'+nnEsc(e.dateLabel)+' · '+nnEsc(eventWhere(e))+(e.venue && !e.venue.public && ph!=='past'?' · address at 6 PM day of show':'')+'</p>');
+    h.push('<p class="evv-meta">'+nnEsc(e.dateLabel)+' · '+nnEsc(eventWhere(e))+'</p>');
     if(drop) h.push(dropHTML(drop));
     if(e.notice) h.push('<p class="ev-notice">'+nnEsc(e.notice)+'</p>');
     h.push('<p>'+nnEsc(e.summary)+'</p>');
@@ -2526,7 +2526,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       } else if(nx){
         lab.textContent='Next · '+nx.title+' · '+shortDate(nx.dateLabel);
         var pending=DROP && DROP.active && !DROP.revealed && DROP.event===nx.slug ? new Date(DROP.revealAt) : null;
-        sub.textContent=nx.venue && nx.venue.public ? (nx.venue.name||'') : ((nx.venue && nx.venue.area) ? nx.venue.area+' · ' : '')+(pending?'Address '+pending.toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}):'Address at 6 PM day of show');
+        sub.textContent=eventWhere(nx);
       }
     }
     paintDropCta(new Date().getHours()<6);
@@ -2542,7 +2542,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     row.hidden=!tiers.length; none.hidden=!!tiers.length;
     if(!on && nx && none){
       var ics=nx.start ? 'events/'+nx.slug+'/'+nx.slug+'.ics' : '';
-      none.innerHTML='<p><b>'+nnEsc(nx.title)+' is announced, not on sale.</b> '+nnEsc(nx.dateLabel)+' · '+nnEsc(eventWhere(nx))+'. The mailing list is told first: venue and lineup, then the on-sale link, then the address at 6 PM on show day.</p>'+
+      none.innerHTML='<p><b>'+nnEsc(nx.title)+' is announced, not on sale.</b> '+nnEsc(nx.dateLabel)+' · '+nnEsc(eventWhere(nx))+'. The mailing list is told first: venue and lineup, then the on-sale link.</p>'+
         '<div class="tier-empty-actions"><button type="button" class="btn btn-primary" data-open-news>Join the mailing list</button>'+(ics?'<a class="btn btn-ghost" href="'+ics+'" download data-umami-event="add-to-calendar" data-umami-event-event="'+nnEsc(nx.slug)+'">Add to calendar</a>':'')+'</div>';
     }
     row.innerHTML=tiers.map(function(t){
@@ -3109,7 +3109,7 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       done.focus();
     }
     function viaEmailApp(){
-      window.location.href='mailto:nononsensephl@gmail.com?subject='+encodeURIComponent('Add me to the No Nonsense mailing list')+'&body='+encodeURIComponent('Please add '+addr+' to the No Nonsense mailing list for show announcements, address releases and on-sale alerts.');
+      window.location.href='mailto:nononsensephl@gmail.com?subject='+encodeURIComponent('Add me to the No Nonsense mailing list')+'&body='+encodeURIComponent('Please add '+addr+' to the No Nonsense mailing list for show announcements and on-sale alerts.');
       finish(null,null);
     }
     var m=location.hash.match(/^#event\/([a-z0-9-]+)$/);

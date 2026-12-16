@@ -40,7 +40,7 @@ export default boundedHandler(async function handler(req, res) {
       to: email,
       subject: 'Confirm your No Nonsense mailing list signup',
       idempotencyKey: `signup-confirm-${digest(token)}`,
-      html: wrapEmail('Confirm your signup.', `<p>Someone requested show announcements, on-sale alerts and address releases for this address.</p><p><a href="${link}">Review and confirm your signup</a></p><p>This link expires in 24 hours. Nothing is added to the mailing list by this request. If you did not request it, ignore this email.</p>`),
+      html: wrapEmail('Confirm your signup.', `<p>Someone requested show announcements and on-sale alerts for this address.</p><p><a href="${link}">Review and confirm your signup</a></p><p>This link expires in 24 hours. Nothing is added to the mailing list by this request. If you did not request it, ignore this email.</p>`),
       text: `Confirm your No Nonsense mailing list signup: ${link}\nThe link expires in 24 hours. You must press Confirm on the page to join. If you did not request this, ignore this email.`
     });
     if (!emailed) {
