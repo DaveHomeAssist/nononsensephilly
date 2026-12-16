@@ -65,6 +65,9 @@ jobs:
       - name: Public copy never says "the drop"
         run: node tests/no-the-drop.mjs
 
+      - name: Public copy has no quiet-room or 6 PM address claims
+        run: node tests/no-quiet-room.mjs
+
       - name: Search accessibility and interaction
         run: |
           npm install --no-save --package-lock=false playwright@1.63.0 axe-core@4.11.0

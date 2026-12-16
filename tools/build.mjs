@@ -114,7 +114,7 @@ function doorLine(e) {
 const icsHref = (e) => `events/${e.slug}/${e.slug}.ics`;
 /* A public venue is already named on the page, so the mailing list has no venue or address left to send. */
 const dropLine = (e) => {
-  if (!(e.venue && e.venue.public && e.venue.name)) return 'The mailing list gets the venue and lineup, then the on-sale link, then the address at 6 PM on show day.';
+  if (!(e.venue && e.venue.public && e.venue.name)) return 'The mailing list gets the venue and lineup, then the on-sale link.';
   return (e.lineup || []).length ? 'The mailing list gets the on-sale link first.' : 'The mailing list gets the lineup first, then the on-sale link.';
 };
 function announcedLines(e, ph) {
@@ -493,7 +493,7 @@ for (const e of events) writePage(`events/${e.slug}/index.html`, eventPage(e), `
 const icsStamp = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const icsText = (s) => String(s).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
 for (const e of upcoming.filter((x) => x.start)) {
-  const loc = e.venue && e.venue.public && e.venue.name ? `${e.venue.name}, Philadelphia` : 'Philadelphia (address at 6 PM on show day)';
+  const loc = e.venue && e.venue.public && e.venue.name ? `${e.venue.name}, Philadelphia` : ((e.venue && e.venue.area) ? e.venue.area + ', Philadelphia' : 'Philadelphia');
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//No Nonsense Collective//nononsensephilly.com//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${e.slug}@nononsensephilly.com`, `DTSTAMP:${icsStamp(e.start)}`, `DTSTART:${icsStamp(e.start)}`, `DTEND:${icsStamp(e.end || endOf(e))}`,
     `SUMMARY:${icsText(e.title + ' · No Nonsense')}`, `LOCATION:${icsText(loc)}`,
@@ -509,7 +509,7 @@ writePage('events/index.html', shell({
   pathname: '/events/',
   ld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'No Nonsense Collective events', itemListElement: events.map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: eventUrl(e), name: e.title })) }],
   trail: [['Home', '/'], ['Events', '/events/']],
-  body: `<p class="kicker">Events</p><h1>Events we produce</h1><p class="lede">Afterparties, club nights, and outdoor raves in Philadelphia since 2024. Quiet rooms list the neighborhood only. The address is released at 6 PM on show day.</p>
+  body: `<p class="kicker">Events</p><h1>Events we produce</h1><p class="lede">Afterparties, club nights, and outdoor raves in Philadelphia since 2024. Venue details are on each event page.</p>
 ${upcoming.length ? `<h2>Up next</h2><ul class="tiles">${upcoming.map(tile).join('')}</ul>` : `<h2>Up next</h2><p class="lede">Nothing on sale right now. The next show goes to the <a href="/#contact">mailing list</a> first, then <a href="${SOCIAL.instagram}">Instagram</a>.</p>`}
 <h2>Archive</h2><ul class="tiles">${archive.map(tile).join('')}</ul>`
 }), '/events/');
