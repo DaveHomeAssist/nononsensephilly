@@ -2397,10 +2397,17 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     h.push('<p class="evv-meta">'+nnEsc(e.dateLabel)+' · '+nnEsc(eventWhere(e))+'</p>');
     if(e.notice) h.push('<p class="ev-notice">'+nnEsc(e.notice)+'</p>');
     h.push('<p>'+nnEsc(e.summary)+'</p>');
-    h.push('<div class="evv-actions">'+(ph==='on-sale' && e.ticketUrl?'<a class="btn btn-primary" href="'+nnEsc(e.ticketUrl)+'" target="_blank" rel="noopener noreferrer" data-umami-event="ticket-click" data-umami-event-event="'+e.slug+'">Tickets</a>':(ph!=='past' && ph!=='cancelled' && !drop?'<button type="button" class="btn btn-primary" data-open-news>Join the mailing list</button>':''))+
+    h.push('<div class="evv-actions">'+(ph==='on-sale' && e.ticketUrl?'<a class="btn btn-primary" href="'+nnEsc(e.ticketUrl)+'" target="_blank" rel="noopener noreferrer" data-umami-event="ticket-click" data-umami-event-event="'+e.slug+'">Tickets</a>':(ph!=='past' && ph!=='cancelled'?'<button type="button" class="btn btn-primary" data-open-news>Join the mailing list</button>':''))+
       '<a class="btn btn-ghost" href="events/'+e.slug+'/">Event page</a><button type="button" class="btn btn-ghost" data-copy-link="'+e.slug+'">Copy link</button></div>');
-    var rows=[['Age',door.age],['Re-entry',door.reentry],['Bring',door.bring],['Floor',door.floor]].filter(function(r){ return r[1]; });
-    h.push('<h3>At the door</h3>'+(rows.length?'<dl class="evv-door">'+rows.map(function(r){ return '<dt>'+r[0]+'</dt><dd>'+nnEsc(r[1])+'</dd>'; }).join('')+'</dl>':'')+'<p class="evv-fine">Anything not listed follows the <a href="#faq" data-go="faq">house rules</a>.</p>');
+    var rows=[
+      ['Age',door.age||'Unless an event lists a different minimum age, entry is 18+ and alcohol service is 21+.'],
+      ['ID','Bring a valid government-issued photo ID. If an event requires a name match, the ticket page will say so.'],
+      ['Re-entry',door.reentry||'Ask door staff before leaving. Re-entry only works when the event allows it and your ticket is marked before you exit.'],
+      ['Refunds','If we cancel, the ticket face value is refunded to the original payment method. Missed events are not refundable. Transfers are only available when the event allows them.'],
+      ['Bring',door.bring],
+      ['Floor',door.floor]
+    ].filter(function(r){ return r[1]; });
+    h.push('<h3>At the door</h3><dl class="evv-door">'+rows.map(function(r){ return '<dt>'+r[0]+'</dt><dd>'+nnEsc(r[1])+'</dd>'; }).join('')+'</dl>');
     if((e.lineup||[]).length) h.push('<h3>Lineup</h3><ul class="evv-lineup">'+e.lineup.map(function(a){ return '<li>'+actHTML(a)+'</li>'; }).join('')+'</ul>'+(e.lineupNote?'<p class="evv-fine">'+nnEsc(e.lineupNote)+'</p>':''));
     else if(e.lineupNote) h.push('<h3>Lineup</h3><p class="evv-fine">'+nnEsc(e.lineupNote)+'</p>');
     (e.nights||[]).forEach(function(n){

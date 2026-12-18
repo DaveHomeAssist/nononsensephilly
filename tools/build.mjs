@@ -548,7 +548,14 @@ function eventPage(e) {
   const desc = clip(`${e.dateLabel} · ${where(e)}. ${e.summary}${acts.length ? ' Lineup: ' + acts.slice(0, 5).join(', ') + (acts.length > 5 ? ', and more.' : '.') : ''}`);
   const nights = (e.nights || []).map((n) => `<section><h3>${esc(n.label)}${n.status === 'cancelled' ? ' <span class="x">Cancelled</span>' : ''}</h3>${n.note ? `<p>${esc(n.note)}</p>` : ''}${(n.sets || []).length ? `<ol class="sets">${n.sets.map((s) => `<li><time>${esc(s[0])}</time><span>${actLinks(s[1])}</span></li>`).join('')}</ol>` : ''}</section>`).join('');
   const door = e.door || {};
-  const doorRows = [['Age', door.age], ['Re-entry', door.reentry], ['Bring', door.bring], ['Floor', door.floor]].filter((r) => r[1]).map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
+  const doorRows = [
+    ['Age', door.age || 'Unless an event lists a different minimum age, entry is 18+ and alcohol service is 21+.'],
+    ['ID', 'Bring a valid government-issued photo ID. If an event requires a name match, the ticket page will say so.'],
+    ['Re-entry', door.reentry || 'Ask door staff before leaving. Re-entry only works when the event allows it and your ticket is marked before you exit.'],
+    ['Refunds', 'If we cancel, the ticket face value is refunded to the original payment method. Missed events are not refundable. Transfers are only available when the event allows them.'],
+    ['Bring', door.bring],
+    ['Floor', door.floor]
+  ].filter((r) => r[1]).map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
   const i = events.indexOf(e);
   const near = [events[i - 1], events[i + 1]].filter(Boolean);
   const ld = eventLd(e);
