@@ -18,6 +18,7 @@ For `--og`, point at Playwright if it isn't installed in the repo: `PLAYWRIGHT_M
    - On-sale time (optional): `"onSaleFrom": "2026-12-01T12:00:00-05:00"`, when tickets first went on sale.
    - Google reads `ticketUrl`, the `tiers` prices (as USD) and `onSaleFrom` for the event's offers. A show with none of them has no offers in its structured data, and Search Console lists it under missing "offers", "price", "priceCurrency" and "validFrom".
    - Quiet room: `"venue": { "name": null, "area": "Kensington", "public": false }`. Only the area shows.
+   - Doors (optional): `"doors": "11:55 PM"`. The home screen shows it as Doors; without it, it shows the start time as Starts.
    - Door rules: `"door": { "age": "21+ with ID", "reentry": "…", "bring": "…", "floor": "Phone-free floor" }`.
    - Set times: `"nights": [ { "label": "Night 1 · Fri", "sets": [["12:00","Artist"], …] } ]`.
 3. Run the build, commit, push. The show leads Home and Events until it ends, then moves to the archive on its own.

@@ -75,3 +75,4 @@ jobs:
           node tests/search.mjs
           node --test tests/signup-consent.mjs
           node tests/confirmation-page.mjs
+          node tests/home.mjs
