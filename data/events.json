@@ -17,6 +17,7 @@
         "public": true
       },
       "flyer": "afterjinx-2026",
+      "doors": "11:45 PM",
       "ticketUrl": "https://posh.vip/e/afterjinx-2026",
       "tiers": [{ "name": "General Admission", "price": 30 }],
       "door": {

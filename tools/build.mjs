@@ -212,6 +212,93 @@ blocks['hero-next'] = next
   ? `<p class="nn-next" data-next><i class="nn-next-dot"></i><b>${esc(STATUS[phase(next, now)])}</b> <span class="nn-next-long">${esc(next.title)} · ${esc(next.dateLabel)} · ${esc(where(next))}</span><span class="nn-next-short">${esc(next.title)} · ${esc(next.dateLabel.replace(/, \d{4}$/, ''))}</span></p>`
   : `<p class="nn-next is-quiet" data-next><i class="nn-next-dot"></i><b>Next show</b> <span>Announced to the mailing list first</span></p>`;
 
+/* ---------- Home: logistics first ----------
+   The home screen leads with the next show as a door sheet (date, doors, age, venue, price, tickets),
+   then the rest of the calendar, the series, artists, rentals, the gear guide, video and the mailing list.
+   Every fact comes from data/*.json. Anything the data doesn't carry reads TBA; nothing is invented. */
+const TZ = 'America/New_York';
+const clock = (iso) => iso && iso.length > 10 ? new Date(iso).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).replace(':00', '') : '';
+const SERIES = [
+  /* Lines are trimmed from each series' own event summaries in data/events.json. */
+  { name: 'AfterJinx', match: /^afterjinx/, line: 'Unofficial HiJinx afters.' },
+  { name: 'AfterBreak', match: /^afterbreak/, line: 'Unofficial Breakaway Philly afters, midnight to sunrise.' },
+  { name: 'Endpoint Connections', match: /^endpoint-connections/, line: 'After-hours with Unpopular Opinion.' },
+  { name: 'Park Rave', match: /^park-rave/, line: 'Free multi-genre park raves. Open decks and vendors.' },
+  { name: 'Rooftop Nonsense', match: /^rooftop-nonsense/, line: 'Rooftop nights. The 2025 edition was free with RSVP.' }
+];
+const gearCount = fs.readdirSync(path.join(ROOT, 'gear'), { withFileTypes: true })
+  .filter((d) => d.isDirectory() && !['assets', 'vendor', 'previews'].includes(d.name) && fs.existsSync(path.join(ROOT, 'gear', d.name, 'index.html'))).length;
+function priceOf(e, ph) {
+  if (ph === 'sold-out') return 'Sold out';
+  if (ph !== 'on-sale') return 'TBA';
+  const prices = (e.tiers || []).map((t) => t.price).filter((p) => Number.isFinite(p));
+  if (!prices.length) return e.ticketUrl ? 'On the ticket page' : 'TBA';
+  const lo = Math.min(...prices);
+  return lo === 0 ? (prices.some((p) => p > 0) ? 'Free RSVP, then paid' : 'Free with RSVP') : 'From $' + lo;
+}
+const ticketState = (e, ph) => ph === 'on-sale' && e.ticketUrl ? 'On sale' : ph === 'sold-out' ? 'Sold out' : 'Not on sale yet';
+function lineupHTML(e) {
+  const acts = (e.lineup || []).filter((x) => !NOT_A_PERFORMER.test(x));
+  if (!acts.length) return esc(e.lineupNote || 'Lineup TBA.');
+  return acts.map((act) => splitAct(act).map((seg) => seg.artist ? '<button type="button" class="nn-artist-link" data-artist="' + seg.artist + '">' + esc(seg.text) + '</button>' : esc(seg.text)).join('')).join('<span aria-hidden="true"> / </span>');
+}
+function homeHero(e) {
+  if (!e) return '<article class="hx-next hx-next--none" aria-labelledby="hx-next-title"><div class="hx-next-in"><div class="hx-next-body"><p class="hx-kicker"><span class="hx-state">Next show</span></p><h2 id="hx-next-title" class="hx-title">TBA</h2><p class="hx-sum">Nothing is announced. The mailing list is told first: venue, lineup, then the on-sale link.</p><div class="hx-actions"><button type="button" class="btn btn-primary hx-cta" data-open-news>Join the mailing list</button></div></div></div></article>';
+  const ph = phase(e, now);
+  const onSale = ph === 'on-sale' && e.ticketUrl;
+  const doors = e.doors || clock(e.start);
+  const shortDate = (e.dateLabel || '').replace(/,\s*\d{4}$/, '');
+  const facts = [
+    ['Date', e.start ? '<time datetime="' + esc(e.start.slice(0, 10)) + '"><span class="hx-long">' + esc(e.dateLabel) + '</span><span class="hx-short">' + esc(shortDate) + '</span></time>' : esc(e.dateLabel || 'TBA')],
+    [e.doors ? 'Doors' : 'Starts', esc(doors || 'TBA') + (e.end && e.end.length > 10 ? '<small>Until ' + esc(clock(e.end)) + '</small>' : '')],
+    ['Age', esc((e.door && e.door.age) || 'TBA')],
+    ['Venue', esc(where(e) || 'TBA') + (e.venue && e.venue.public && e.venue.name && e.venue.area ? '<small>' + esc(e.venue.area) + '</small>' : '')],
+    ['Price', esc(priceOf(e, ph))],
+    ['Tickets', esc(ticketState(e, ph))]
+  ];
+  const lineup = (e.lineup || []).filter((x) => !NOT_A_PERFORMER.test(x));
+  const cta = onSale
+    ? '<a class="btn btn-primary hx-cta" href="' + esc(e.ticketUrl) + '" target="_blank" rel="noopener noreferrer" data-umami-event="ticket-click" data-umami-event-event="' + e.slug + '">Get tickets</a>'
+    : ph === 'cancelled' ? '' : '<button type="button" class="btn btn-primary hx-cta" data-open-news>Join the mailing list</button>';
+  return '<article class="hx-next" aria-labelledby="hx-next-title" data-hx-event="' + e.slug + '"><div class="hx-next-in">' +
+    '<button type="button" class="hx-art" data-event-open="' + e.slug + '" aria-label="' + esc(e.title) + ' flyer"><img src="' + flyerCard(e) + '" alt="" width="720" height="900" fetchpriority="high" decoding="async"></button>' +
+    '<div class="hx-next-body">' +
+    '<p class="hx-kicker"><span class="hx-state hx-state--' + ph + '">' + esc(STATUS[ph]) + '</span><span>Next show</span></p>' +
+    '<h2 id="hx-next-title" class="hx-title">' + esc(e.title) + '</h2>' +
+    (e.notice ? '<p class="hx-notice">' + esc(e.notice) + '</p>' : '') +
+    '<p class="hx-sum">' + esc(e.summary || '') + '</p>' +
+    '<dl class="hx-facts">' + facts.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('') + '</dl>' +
+    '<p class="hx-lineup"><b>Lineup</b> <span>' + (lineup.length ? esc(lineup.join(' / ')) : esc(e.lineupNote || 'Lineup TBA.')) + '</span></p>' +
+    '<div class="hx-actions">' + cta +
+    (e.start && ph !== 'cancelled' ? '<a class="btn btn-ghost hx-cal" href="' + icsHref(e) + '" download data-umami-event="add-to-calendar" data-umami-event-event="' + e.slug + '">Add to calendar</a>' : '') +
+    '<a class="text-link hx-more" href="/events/' + e.slug + '/">Event page</a></div>' +
+    (onSale ? '' : '<p class="hx-fine">' + esc(dropLine(e)) + '</p>') +
+    '</div></div></article>';
+}
+function homeBlock() {
+  const later = upcoming.slice(1);
+  const guests = artists.filter((a) => a.role === 'guest' && (showsByArtist.get(a.slug) || []).length).length;
+  const crew = artists.filter((a) => a.role === 'member' || a.role === 'project').length;
+  /* Every tile is a link to a screen or page that already exists. Subtitles come from the data. */
+  const tile = (attrs, label, sub) => '<li><a class="hx-t" ' + attrs + '><b>' + label + '</b><span>' + sub + '</span></a></li>';
+  const tiles = [
+    tile('href="#events" data-go="events"', 'Calendar', later.length ? later.length + ' more upcoming' : 'Next date: TBA'),
+    tile('href="#events" data-go="events"', 'Series', SERIES.length + ' recurring series'),
+    tile('href="#lineup" data-go="lineup"', 'Artists', crew + ' collective · ' + guests + ' guests'),
+    tile('href="#rentals" data-go="rentals"', 'Rentals', 'Quote only · tech on site'),
+    tile('href="/gear/"', 'Gear guide', gearCount + ' pieces in 3D'),
+    tile('href="https://www.youtube.com/@NoNonsensePHL" target="_blank" rel="noopener noreferrer" data-umami-event="social-youtube"', 'YouTube', recapItems.length + ' recaps and sets'),
+    tile('href="#map" data-go="map"', 'Map', 'Past venues')
+  ];
+  tiles.push('<li><button type="button" class="hx-t hx-t--drop" data-open-news><b>Mailing list</b><span>Venue, lineup, on-sale link</span></button></li>');
+  return '\n' + [
+    '<h1 class="sr-only">No Nonsense Collective: Philadelphia after hours, events, rentals and artists</h1>',
+    homeHero(next),
+    '<nav class="hx-tiles" aria-label="More from No Nonsense"><ul>' + tiles.join('') + '</ul></nav>'
+  ].map((x) => '        ' + x).join('\n') + '\n        ';
+}
+blocks['home'] = homeBlock();
+
 const dataForPage = {
   events: events.map((e) => { const { ...rest } = e; return rest; }),
   recaps: eventsData.recaps || [],
