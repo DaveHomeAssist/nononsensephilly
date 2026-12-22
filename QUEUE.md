@@ -104,14 +104,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Recorded whether the `on-sale` status on legend-of-delta-2026 needs a change (the data readme says past is worked out from the end time), and any build warning that can be fixed without unconfirmed external data is fixed.
   - `notes:` Done Dec 22, 2026 by grokbot:nonsensor. Audit only, no code or data change needed. (1) legend-of-delta-2026 keeps `status: on-sale`: the data readme says past is worked out from the end time, and the live page and /events/ already show it as Past with no Tickets button and no InStock offer. (2) The only build warning is lineup names with no artist record (Planet, Snotbug, TBA); adding artist records needs confirmed details, so it stays listed. (3) All 14 records: start, end and dateLabel agree (weekday, month, day), JSON-LD startDate/endDate/name match the data, canonicals are correct, every flyer, extra flyer and image exists, video IDs and uploadDate are set, all events are in sitemap.xml. (4) 1,825 internal links and assets across 57 pages resolve; the only unmatched ones are script templates and hash routes the homepage handles in script. (5) Leftover: events/legend-of-delta-2026/legend-of-delta-2026.ics is still served (HTTP 200) but no page links to it since the show is past. Removing it is a deletion, so it is left in place.
 
-**Q-011** — Verify the contact and rental request handoff (/api/request) on a phone-size screen
-  - `status:` `claimed`
+- [x] **Q-011** — Verify the contact and rental request handoff (/api/request) on a phone-size screen
+  - `status:` `done`
   - `claimed_by:` `grokbot:nonsensor`
   - `claimed_at:` `2026-12-22T00:17:12-05:00`
   - `lease_until:` `2026-12-22T02:17:12-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/nononsensephilly/pull/54`
   - `done_when:` Result recorded: the form works at mobile width, or the gap is listed. No real requests sent to the crew inbox (mock the POST).
-  - `notes:` Oct 2 audit fix 5. Read-only against production.
+  - `notes:` Done Dec 22, 2026 by grokbot:nonsensor. Tested the live homepage contact form and the rentals manifest handoff at 375x667 and 390x844 with every POST to the request API intercepted in the browser, so nothing reached the crew inbox. Passed: no horizontal overflow; inputs, selects and textarea are 16px (no iOS zoom); fields are 46-48px tall, the submit button 44px, the remember-me label 40px; every field has a label; empty submit shows inline errors, sets aria-invalid and moves focus to the first bad field; bad email is caught; Tab order follows the form; visible 2px focus outline; axe WCAG 2 A/AA/2.1 AA clean; rental "Continue to request" opens contact with subject Rentals & Production and the manifest in the message; success moves focus to the confirmation. Copy: rentals say quote-only with a technician on site, no rental prices, public email only. Fixed one bug: after a successful send the confirmation showed an empty "Copy request" box, because `.copy-box{display:grid}` overrode `hidden`. Merged in #54 (`099bd7a`), checks green. Live re-test at both widths, contact and rental, success and API-failure paths: the copy box stays hidden after a successful send and still shows the request text when the API fails.
 
 - [ ] **Q-012** — Complete missing event records (set times, production notes, media) where details are confirmed
   - `status:` `blocked`
