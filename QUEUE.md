@@ -95,16 +95,16 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` /events/ tiles offer smaller WebP variants through `srcset`/`sizes`, mobile transfer drops measurably, all checks green, verified live.
   - `notes:` Done Dec 22, 2026 by grokbot:nonsensor. Merged in #53 (`bb069d2`), checks green. Added 360w and 540w card copies; /events/ tiles (and the same tiles on artist pages) carry srcset. Live /events/ HTTP 200 with 14 srcset tiles. Flyer bytes on live /events/: 390 px DPR 2 went from 1,508 to 1,061 KiB, 1440 px DPR 1 from 1,508 to 609 KiB. DPR 3 phones and one-column widths up to 367 px still get the 720w card so nothing looks soft. The Cloudflare caching half stays deferred.
 
-- [ ] **Q-010** — Event data status cleanup: legend-of-delta-2026 and build warnings
-  - `status:` `claimed`
+- [x] **Q-010** — Event data status cleanup: legend-of-delta-2026 and build warnings
+  - `status:` `done`
   - `claimed_by:` `grokbot:nonsensor`
   - `claimed_at:` `2026-12-22T00:16:18-05:00`
   - `lease_until:` `2026-12-22T02:16:18-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Recorded whether the `on-sale` status on legend-of-delta-2026 needs a change (the data readme says past is worked out from the end time), and any build warning that can be fixed without unconfirmed external data is fixed.
-  - `notes:` Upgrade 5. Checked Dec 21: the live Delta page already shows "Past". Gaps that need details from the crew stay listed, not guessed.
+  - `notes:` Done Dec 22, 2026 by grokbot:nonsensor. Audit only, no code or data change needed. (1) legend-of-delta-2026 keeps `status: on-sale`: the data readme says past is worked out from the end time, and the live page and /events/ already show it as Past with no Tickets button and no InStock offer. (2) The only build warning is lineup names with no artist record (Planet, Snotbug, TBA); adding artist records needs confirmed details, so it stays listed. (3) All 14 records: start, end and dateLabel agree (weekday, month, day), JSON-LD startDate/endDate/name match the data, canonicals are correct, every flyer, extra flyer and image exists, video IDs and uploadDate are set, all events are in sitemap.xml. (4) 1,825 internal links and assets across 57 pages resolve; the only unmatched ones are script templates and hash routes the homepage handles in script. (5) Leftover: events/legend-of-delta-2026/legend-of-delta-2026.ics is still served (HTTP 200) but no page links to it since the show is past. Removing it is a deletion, so it is left in place.
 
-- [ ] **Q-011** — Verify the contact and rental request handoff (/api/request) on a phone-size screen
+**Q-011** — Verify the contact and rental request handoff (/api/request) on a phone-size screen
   - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
