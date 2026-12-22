@@ -1,0 +1,257 @@
+{
+  "schemaVersion": "1.0",
+  "id": "nononsensephilly",
+  "name": "No Nonsense Philly",
+  "tagline": "The No Nonsense Collective site: Philadelphia after-hours events, artists, rentals and gear.",
+  "shortDescription": "nononsensephilly.com is the public site of No Nonsense Collective, a Philadelphia after-hours events and production collective. It lists shows, artists, quote-only DJ, sound and lighting rentals, and a 3D gear explorer. The site is static HTML served by GitHub Pages from main, with pages generated from JSON data and a small Vercel service for forms.",
+  "targetAudience": "Philadelphia after-hours crowds looking for shows and tickets, artists, and people renting DJ, sound and lighting gear.",
+  "status": "TBD",
+  "version": "TBD",
+  "techStack": [
+    "Static HTML, CSS and JavaScript",
+    "JSON data files (data/events.json, data/artists.json, data/rentals.json)",
+    "Node.js generator (tools/build.mjs)",
+    "Three.js (vendored) for the 3D gear explorer",
+    "GitHub Pages",
+    "Vercel serverless functions (scores-api, Node 24)",
+    "Resend for confirmation and request email",
+    "Upstash (Redis storage for the scores service)",
+    "Umami analytics"
+  ],
+  "platforms": [
+    "Web (desktop and mobile browsers)"
+  ],
+  "testedEnvironments": [
+    "GitHub Actions site-check on ubuntu-latest with Node 24",
+    "Playwright 1.63.0 with Chromium, on phone, landscape and desktop sizes in light and dark themes",
+    "axe-core 4.11.0 accessibility checks"
+  ],
+  "pricing": {
+    "model": "Free to use",
+    "price": "Free",
+    "details": "Public website. Rentals are quote-only, with a No Nonsense technician on site; no rental prices are published unless one is set in the data."
+  },
+  "license": "TBD",
+  "links": {
+    "repo": "https://github.com/DaveHomeAssist/nononsensephilly",
+    "docs": "https://github.com/DaveHomeAssist/nononsensephilly/blob/main/docs/updating-the-site.md",
+    "download": "TBD",
+    "homepage": "https://nononsensephilly.com",
+    "issues": "https://github.com/DaveHomeAssist/nononsensephilly/issues"
+  },
+  "features": [
+    {
+      "benefit": "Shows from one data file",
+      "detail": "Events live in data/events.json. tools/build.mjs writes them into Home, /events/, each event page, the .ics calendar files, sitemap.xml and structured data, and a show moves to the archive on its own after it ends."
+    },
+    {
+      "benefit": "Logistics first",
+      "detail": "Listings lead with date, doors or start time, venue name and ticket link. One ticketUrl per show feeds the Home button, the event card and the event page, and prices show only when tiers are set in the data."
+    },
+    {
+      "benefit": "Door rules on every event page",
+      "detail": "Each event page carries the same door-rules block: age, ID, re-entry and refunds."
+    },
+    {
+      "benefit": "Add to calendar",
+      "detail": "Upcoming shows offer a downloadable .ics file from Home, the event card and the event page."
+    },
+    {
+      "benefit": "Artist pages",
+      "detail": "Lineup names link to artist records in data/artists.json, with aliases for spelling variants; /artists/ and individual artist pages carry structured data."
+    },
+    {
+      "benefit": "Rentals and gear explorer",
+      "detail": "/rentals/ lists DJ, sound and lighting rental cases and links to /gear/, a Three.js explorer of the gear in 3D with source-backed component guides."
+    },
+    {
+      "benefit": "Site search",
+      "detail": "find.js opens a keyboard-accessible search dialog over events, artists and pages, tested with axe for accessibility."
+    },
+    {
+      "benefit": "Mailing list with confirmed consent",
+      "detail": "Signups get a confirmation email, and a contact is added only after the recipient presses Confirm. Links are single-use and expire after 24 hours."
+    },
+    {
+      "benefit": "Contact and rental requests",
+      "detail": "Forms post to the scores service; rental and production requests get a reference number, and the crew inbox reply goes straight to the sender."
+    },
+    {
+      "benefit": "Search-ready pages",
+      "detail": "Crawlable event, artist and rental pages with event, artist, rental Service and breadcrumb structured data, plus sitemap.xml and site.webmanifest."
+    }
+  ],
+  "media": [
+    {
+      "type": "screenshot",
+      "src": "TBD",
+      "caption": "Suggested: homepage with the next show and its logistics.",
+      "alt": "nononsensephilly.com homepage"
+    },
+    {
+      "type": "screenshot",
+      "src": "TBD",
+      "caption": "Suggested: /events/ grid with flyer cards.",
+      "alt": "Events page"
+    },
+    {
+      "type": "screenshot",
+      "src": "TBD",
+      "caption": "Suggested: gear explorer showing a 3D model.",
+      "alt": "Gear explorer"
+    },
+    {
+      "type": "screenshot",
+      "src": "TBD",
+      "caption": "Suggested: /rentals/ rental cases.",
+      "alt": "Rentals page"
+    }
+  ],
+  "systemRequirements": {
+    "minimum": {
+      "os": "Any modern web browser",
+      "cpu": "TBD",
+      "ram": "TBD",
+      "storage": "TBD",
+      "dependencies": "To maintain: Node.js (CI uses Node 24) for tools/build.mjs and tests/; Playwright and axe-core for browser tests"
+    },
+    "recommended": {
+      "os": "TBD",
+      "cpu": "TBD",
+      "ram": "TBD",
+      "storage": "TBD",
+      "dependencies": "TBD"
+    }
+  },
+  "quickStart": [
+    {
+      "title": "Visit the site",
+      "detail": "Open the live site.",
+      "code": "https://nononsensephilly.com",
+      "language": "text"
+    },
+    {
+      "title": "Clone the repo",
+      "detail": "Get the source.",
+      "code": "git clone https://github.com/DaveHomeAssist/nononsensephilly.git\ncd nononsensephilly",
+      "language": "bash"
+    },
+    {
+      "title": "Rebuild generated pages",
+      "detail": "After changing data/*.json, regenerate the marked blocks, event pages, sitemap and robots.",
+      "code": "node tools/build.mjs",
+      "language": "bash"
+    },
+    {
+      "title": "Run the checks",
+      "detail": "The same checks the site-check workflow runs.",
+      "code": "node tools/build.mjs --check\nnode tests/structured-data.mjs\nnode tests/venue-address.mjs\nnode tests/search.mjs",
+      "language": "bash"
+    }
+  ],
+  "roadmap": {
+    "now": [
+      {
+        "title": "Complete missing event records (set times, production notes, media) where details are confirmed",
+        "status": "planned",
+        "note": "Listed in QUEUE.md as open."
+      }
+    ],
+    "next": [
+      {
+        "title": "YouTube metadata and thumbnail drafts",
+        "status": "planned",
+        "note": "Listed in QUEUE.md as open."
+      }
+    ],
+    "later": [
+      {
+        "title": "Move the next show to past on the site after it ends",
+        "status": "planned",
+        "note": "Listed in QUEUE.md under after the next show."
+      }
+    ]
+  },
+  "knownIssues": [
+    {
+      "summary": "TBD",
+      "workaround": "TBD",
+      "severity": "TBD"
+    }
+  ],
+  "changelog": [
+    {
+      "version": "099bd7a",
+      "date": "2026-12-22",
+      "added": [
+        "TBD"
+      ],
+      "changed": [
+        "Contact confirmation hides the empty copy box after a successful send"
+      ],
+      "fixed": [
+        "TBD"
+      ]
+    },
+    {
+      "version": "bb069d2",
+      "date": "2026-12-22",
+      "added": [
+        "Responsive flyer cards on /events/ with srcset"
+      ],
+      "changed": [
+        "TBD"
+      ],
+      "fixed": [
+        "TBD"
+      ]
+    },
+    {
+      "version": "b38f1ac",
+      "date": "2026-12-21",
+      "added": [
+        "Click-to-load event videos that play in place, with VideoObject markup"
+      ],
+      "changed": [
+        "TBD"
+      ],
+      "fixed": [
+        "TBD"
+      ]
+    },
+    {
+      "version": "668e6c6",
+      "date": "2026-12-18",
+      "added": [
+        "Standard door-rules block on every event page",
+        "No-scroll homepage redesign"
+      ],
+      "changed": [
+        "TBD"
+      ],
+      "fixed": [
+        "TBD"
+      ]
+    }
+  ],
+  "support": {
+    "contact": "nononsensephl@gmail.com",
+    "docsUrl": "https://github.com/DaveHomeAssist/nononsensephilly/blob/main/docs/updating-the-site.md",
+    "issuesUrl": "https://github.com/DaveHomeAssist/nononsensephilly/issues"
+  },
+  "contributing": {
+    "summary": "TBD",
+    "url": "TBD"
+  },
+  "tags": [
+    "website",
+    "static site",
+    "GitHub Pages",
+    "events",
+    "Philadelphia",
+    "rentals",
+    "gear explorer",
+    "Three.js"
+  ],
+  "updatedAt": "2026-12-22"
+}
