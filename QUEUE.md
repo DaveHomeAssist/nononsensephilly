@@ -87,10 +87,10 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `notes:` Done Dec 21, 2026 by grokbot:nonsensor. Merged in #52 (`b38f1ac`), checks green. Live: /events/aftertronics-2026/ shows 5 click-to-load posters and 5 VideoObject entries, /events/rooftop-nonsense-2025/ shows 2 and 2, both HTTP 200. Browser check on the live pages at 390 and 1440 px: no player before click, click and Enter load the youtube-nocookie player, no-JS link works, axe clean.
 
 - [ ] **Q-009** — Responsive flyer images (srcset) on /events/
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-22T00:00:57-05:00`
+  - `lease_until:` `2026-12-22T02:00:57-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` /events/ tiles offer smaller WebP variants through `srcset`/`sizes`, mobile transfer drops measurably, all checks green, verified live.
   - `notes:` Upgrade 16. Cards are 720x900 shown at about 160-250 px. The Cloudflare caching half stays deferred.
