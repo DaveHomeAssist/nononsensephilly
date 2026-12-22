@@ -635,7 +635,12 @@ for (const e of upcoming.filter((x) => x.start)) {
   if (!fs.existsSync(path.join(ROOT, rel)) || fs.readFileSync(path.join(ROOT, rel), 'utf8') !== ics) write(rel, ics);
 }
 
-const tile = (e) => `<li><a href="/events/${e.slug}/"><img src="/${flyerCard(e)}" alt="${esc(e.title)} flyer" width="720" height="900" loading="lazy" decoding="async"><b>${esc(e.title)}</b><span>${esc(e.dateLabel)} · ${esc(where(e))}${phase(e, now) === 'past' ? '' : ' · ' + esc(STATUS[phase(e, now)])}</span></a></li>`;
+/* /events/ tiles are about 160-290 px wide, so offer 360w and 540w copies of each card when they exist (media/flyers/<flyer>-card-360.webp, -540.webp). */
+const cardSrcset = (e) => {
+  const small = [360, 540].map((w) => `media/flyers/${e.flyer}-card-${w}.webp`).filter((f) => fs.existsSync(path.join(ROOT, f)));
+  return small.length ? ` srcset="${small.map((f, i) => `/${f} ${[360, 540][i]}w`).join(', ')}, /${flyerCard(e)} 720w" sizes="(max-width: 340px) calc(100vw - 34px), 180px"` : '';
+};
+const tile = (e) => `<li><a href="/events/${e.slug}/"><img src="/${flyerCard(e)}"${cardSrcset(e)} alt="${esc(e.title)} flyer" width="720" height="900" loading="lazy" decoding="async"><b>${esc(e.title)}</b><span>${esc(e.dateLabel)} · ${esc(where(e))}${phase(e, now) === 'past' ? '' : ' · ' + esc(STATUS[phase(e, now)])}</span></a></li>`;
 writePage('events/index.html', shell({
   title: 'Events · Philadelphia after hours · No Nonsense Collective',
   desc: `Every No Nonsense Collective night in Philadelphia: afterparties, club nights, and outdoor raves. ${events.length} shows with flyers, lineups, and set times.`,
