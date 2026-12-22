@@ -96,10 +96,10 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `notes:` Done Dec 22, 2026 by grokbot:nonsensor. Merged in #53 (`bb069d2`), checks green. Added 360w and 540w card copies; /events/ tiles (and the same tiles on artist pages) carry srcset. Live /events/ HTTP 200 with 14 srcset tiles. Flyer bytes on live /events/: 390 px DPR 2 went from 1,508 to 1,061 KiB, 1440 px DPR 1 from 1,508 to 609 KiB. DPR 3 phones and one-column widths up to 367 px still get the 720w card so nothing looks soft. The Cloudflare caching half stays deferred.
 
 - [ ] **Q-010** — Event data status cleanup: legend-of-delta-2026 and build warnings
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-22T00:16:18-05:00`
+  - `lease_until:` `2026-12-22T02:16:18-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Recorded whether the `on-sale` status on legend-of-delta-2026 needs a change (the data readme says past is worked out from the end time), and any build warning that can be fixed without unconfirmed external data is fixed.
   - `notes:` Upgrade 5. Checked Dec 21: the live Delta page already shows "Past". Gaps that need details from the crew stay listed, not guessed.
