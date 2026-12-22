@@ -25,7 +25,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/media/fonts/unbounded-900.woff2" as="font" type="font/woff2" crossorigin>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="b366ee05-3f6a-4249-87e3-0f11c3f1e50a" data-domains="nononsensephilly.com"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"MusicEvent","@id":"https://nononsensephilly.com/events/rooftop-nonsense-2025/#event","name":"Rooftop Nonsense","url":"https://nononsensephilly.com/events/rooftop-nonsense-2025/","startDate":"2025-06-07","endDate":"2025-06-07","eventStatus":"https://schema.org/EventScheduled","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","location":{"@type":"Place","name":"Secret Fishtown rooftop","address":{"@type":"PostalAddress","addressLocality":"Philadelphia","addressRegion":"PA","addressCountry":"US"}},"image":["https://nononsensephilly.com/media/flyers/rooftop-nonsense-2025.webp","https://nononsensephilly.com/media/og/rooftop-nonsense-2025.jpg"],"description":"One year of No Nonsense. Free with RSVP.","organizer":{"@type":"Organization","@id":"https://nononsensephilly.com/#org","name":"No Nonsense Collective","url":"https://nononsensephilly.com/"},"performer":[{"@type":"MusicGroup","name":"Viberium"},{"@type":"MusicGroup","name":"Face My Flow","url":"https://nononsensephilly.com/artists/face-my-flow/"},{"@type":"MusicGroup","name":"ILLIXIR","url":"https://nononsensephilly.com/artists/illixir/"},{"@type":"MusicGroup","name":"Neurotoxin","url":"https://nononsensephilly.com/artists/neurotoxin/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"MusicEvent","@id":"https://nononsensephilly.com/events/rooftop-nonsense-2025/#event","name":"Rooftop Nonsense","url":"https://nononsensephilly.com/events/rooftop-nonsense-2025/","startDate":"2025-06-07","endDate":"2025-06-07","eventStatus":"https://schema.org/EventScheduled","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","location":{"@type":"Place","name":"Secret Fishtown rooftop","address":{"@type":"PostalAddress","addressLocality":"Philadelphia","addressRegion":"PA","addressCountry":"US"}},"image":["https://nononsensephilly.com/media/flyers/rooftop-nonsense-2025.webp","https://nononsensephilly.com/media/og/rooftop-nonsense-2025.jpg"],"description":"One year of No Nonsense. Free with RSVP.","organizer":{"@type":"Organization","@id":"https://nononsensephilly.com/#org","name":"No Nonsense Collective","url":"https://nononsensephilly.com/"},"performer":[{"@type":"MusicGroup","name":"Viberium"},{"@type":"MusicGroup","name":"Face My Flow","url":"https://nononsensephilly.com/artists/face-my-flow/"},{"@type":"MusicGroup","name":"ILLIXIR","url":"https://nononsensephilly.com/artists/illixir/"},{"@type":"MusicGroup","name":"Neurotoxin","url":"https://nononsensephilly.com/artists/neurotoxin/"}],"subjectOf":[{"@type":"VideoObject","name":"Live stream, part 1 · Rooftop Nonsense","description":"Live stream, part 1 from Rooftop Nonsense, Jun 7, 2025.","thumbnailUrl":"https://i.ytimg.com/vi/v5LKsgSmvn4/hqdefault.jpg","uploadDate":"2025-06-07","embedUrl":"https://www.youtube-nocookie.com/embed/v5LKsgSmvn4","url":"https://www.youtube.com/watch?v=v5LKsgSmvn4"},{"@type":"VideoObject","name":"Live stream, part 2 · Rooftop Nonsense","description":"Live stream, part 2 from Rooftop Nonsense, Jun 7, 2025.","thumbnailUrl":"https://i.ytimg.com/vi/T9SorIa2Yi4/hqdefault.jpg","uploadDate":"2025-06-07","embedUrl":"https://www.youtube-nocookie.com/embed/T9SorIa2Yi4","url":"https://www.youtube.com/watch?v=T9SorIa2Yi4"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://nononsensephilly.com/"},{"@type":"ListItem","position":2,"name":"Events","item":"https://nononsensephilly.com/events/"},{"@type":"ListItem","position":3,"name":"Rooftop Nonsense","item":"https://nononsensephilly.com/events/rooftop-nonsense-2025/"}]}</script>
 <style>
 @font-face{font-family:"Unbounded";font-weight:900;font-display:swap;src:url("/media/fonts/unbounded-900.woff2") format("woff2")}
@@ -80,6 +80,15 @@ dd{margin:0}
 .foot{max-width:1080px;margin:0 auto;padding:24px 16px 40px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px 20px;font:500 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
 .foot a{display:inline-flex;align-items:center;min-height:40px;color:var(--muted)}
 @media (max-width:760px){.grid{grid-template-columns:1fr}.gear td:last-child{min-width:110px}}
+
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:0;padding:0;list-style:none}
+.vid{position:relative;display:block;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);text-decoration:none;overflow:hidden}
+.vid:hover,.vid:focus-visible{border-color:var(--amber)}
+.vid img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.vid-play{position:absolute;top:calc(50% - 34px);left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(7,6,12,.72);color:var(--amber);font-size:20px;padding-left:3px}
+.vid-title{display:block;padding:8px 12px 10px;font:500 12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.vid-frame{position:relative;aspect-ratio:16/9;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#000}
+.vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 </style>
 </head>
 <body>
@@ -99,12 +108,28 @@ dd{margin:0}
     
     <h2>At the door</h2><dl><dt>Age</dt><dd>Free with RSVP</dd><dt>ID</dt><dd>Bring a valid government-issued photo ID. If an event requires a name match, the ticket page will say so.</dd><dt>Re-entry</dt><dd>Ask door staff before leaving. Re-entry only works when the event allows it and your ticket is marked before you exit.</dd><dt>Refunds</dt><dd>If we cancel, the ticket face value is refunded to the original payment method. Missed events are not refundable. Transfers are only available when the event allows them.</dd></dl>
     
-    <h2>Video</h2><ul><li><a href="https://www.youtube.com/watch?v=v5LKsgSmvn4">Live stream, part 1</a></li><li><a href="https://www.youtube.com/watch?v=T9SorIa2Yi4">Live stream, part 2</a></li></ul>
+    <h2>Video</h2><ul class="vids"><li><a class="vid" href="https://www.youtube.com/watch?v=v5LKsgSmvn4" data-video="v5LKsgSmvn4" data-video-title="Live stream, part 1"><img src="https://i.ytimg.com/vi/v5LKsgSmvn4/maxresdefault.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"><span class="vid-play" aria-hidden="true">&#9654;</span><span class="vid-title">Live stream, part 1</span></a></li><li><a class="vid" href="https://www.youtube.com/watch?v=T9SorIa2Yi4" data-video="T9SorIa2Yi4" data-video-title="Live stream, part 2"><img src="https://i.ytimg.com/vi/T9SorIa2Yi4/maxresdefault.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"><span class="vid-play" aria-hidden="true">&#9654;</span><span class="vid-title">Live stream, part 2</span></a></li></ul>
     
     <h2>Other shows</h2><ul><li><a href="/events/kandi-island-2025/">Kandi Island</a> · Sat, Aug 2, 2025</li></ul>
   </div>
 </div>
 </main>
 <footer class="foot"><a href="/">Home</a><a href="/events/">Events</a><a href="/rentals/">Rentals</a><a href="/artists/">Artists</a><a href="https://instagram.com/nononsensephl">Instagram</a><a href="https://www.youtube.com/@NoNonsensePHL">YouTube</a><a href="mailto:nononsensephl@gmail.com">nononsensephl@gmail.com</a><a href="/privacy/">Privacy</a></footer>
+<script>
+(function(){
+  document.addEventListener('click',function(ev){
+    if(ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey) return;
+    var a=ev.target.closest('a.vid'); if(!a) return;
+    var id=a.getAttribute('data-video'); if(!/^[A-Za-z0-9_-]{11}$/.test(id||'')) return;
+    ev.preventDefault();
+    var box=document.createElement('div'); box.className='vid-frame';
+    var f=document.createElement('iframe');
+    f.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&cc_load_policy=1&rel=0&playsinline=1';
+    f.title=a.getAttribute('data-video-title')||'Video';
+    f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen=true;
+    box.appendChild(f); a.replaceWith(box); f.focus();
+  });
+})();
+</script>
 </body>
 </html>
