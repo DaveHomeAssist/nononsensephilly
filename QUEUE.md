@@ -78,10 +78,10 @@ Status values: `open` | `claimed` | `blocked` | `done`.
 ## Phase 2: Site backlog that can ship now
 
 - [ ] **Q-008** — Embed click-to-load YouTube video and add VideoObject markup on /events/aftertronics-2026/ and /events/rooftop-nonsense-2025/
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-21T23:48:27-05:00`
+  - `lease_until:` `2026-12-22T01:48:27-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Both event pages play each video in place after a click (youtube-nocookie, nothing loaded from YouTube before the click), keep a plain YouTube link when JavaScript is off, carry valid VideoObject entries, all checks green, verified live.
   - `notes:` Upgrade 6. Change `eventPage()` / `eventLd()` in `tools/build.mjs`, then rebuild.
