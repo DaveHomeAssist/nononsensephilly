@@ -105,10 +105,10 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `notes:` Done Dec 22, 2026 by grokbot:nonsensor. Audit only, no code or data change needed. (1) legend-of-delta-2026 keeps `status: on-sale`: the data readme says past is worked out from the end time, and the live page and /events/ already show it as Past with no Tickets button and no InStock offer. (2) The only build warning is lineup names with no artist record (Planet, Snotbug, TBA); adding artist records needs confirmed details, so it stays listed. (3) All 14 records: start, end and dateLabel agree (weekday, month, day), JSON-LD startDate/endDate/name match the data, canonicals are correct, every flyer, extra flyer and image exists, video IDs and uploadDate are set, all events are in sitemap.xml. (4) 1,825 internal links and assets across 57 pages resolve; the only unmatched ones are script templates and hash routes the homepage handles in script. (5) Leftover: events/legend-of-delta-2026/legend-of-delta-2026.ics is still served (HTTP 200) but no page links to it since the show is past. Removing it is a deletion, so it is left in place.
 
 **Q-011** — Verify the contact and rental request handoff (/api/request) on a phone-size screen
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-22T00:17:12-05:00`
+  - `lease_until:` `2026-12-22T02:17:12-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Result recorded: the form works at mobile width, or the gap is listed. No real requests sent to the crew inbox (mock the POST).
   - `notes:` Oct 2 audit fix 5. Read-only against production.
