@@ -86,14 +86,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Both event pages play each video in place after a click (youtube-nocookie, nothing loaded from YouTube before the click), keep a plain YouTube link when JavaScript is off, carry valid VideoObject entries, all checks green, verified live.
   - `notes:` Done Dec 21, 2026 by grokbot:nonsensor. Merged in #52 (`b38f1ac`), checks green. Live: /events/aftertronics-2026/ shows 5 click-to-load posters and 5 VideoObject entries, /events/rooftop-nonsense-2025/ shows 2 and 2, both HTTP 200. Browser check on the live pages at 390 and 1440 px: no player before click, click and Enter load the youtube-nocookie player, no-JS link works, axe clean.
 
-- [ ] **Q-009** — Responsive flyer images (srcset) on /events/
-  - `status:` `claimed`
+- [x] **Q-009** — Responsive flyer images (srcset) on /events/
+  - `status:` `done`
   - `claimed_by:` `grokbot:nonsensor`
   - `claimed_at:` `2026-12-22T00:00:57-05:00`
   - `lease_until:` `2026-12-22T02:00:57-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/nononsensephilly/pull/53`
   - `done_when:` /events/ tiles offer smaller WebP variants through `srcset`/`sizes`, mobile transfer drops measurably, all checks green, verified live.
-  - `notes:` Upgrade 16. Cards are 720x900 shown at about 160-250 px. The Cloudflare caching half stays deferred.
+  - `notes:` Done Dec 22, 2026 by grokbot:nonsensor. Merged in #53 (`bb069d2`), checks green. Added 360w and 540w card copies; /events/ tiles (and the same tiles on artist pages) carry srcset. Live /events/ HTTP 200 with 14 srcset tiles. Flyer bytes on live /events/: 390 px DPR 2 went from 1,508 to 1,061 KiB, 1440 px DPR 1 from 1,508 to 609 KiB. DPR 3 phones and one-column widths up to 367 px still get the 720w card so nothing looks soft. The Cloudflare caching half stays deferred.
 
 - [ ] **Q-010** — Event data status cleanup: legend-of-delta-2026 and build warnings
   - `status:` `open`
