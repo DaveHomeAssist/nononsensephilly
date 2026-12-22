@@ -300,23 +300,28 @@
       "videos": [
         {
           "youtube": "CTwXR94xCoQ",
-          "title": "Figmvnt visuals, part 1"
+          "title": "Figmvnt visuals, part 1",
+          "uploadDate": "2026-03-07"
         },
         {
           "youtube": "ofaY-b8rMy4",
-          "title": "Figmvnt visuals, part 2"
+          "title": "Figmvnt visuals, part 2",
+          "uploadDate": "2026-03-07"
         },
         {
           "youtube": "dXDAtTCNQUw",
-          "title": "Figmvnt visuals, part 3"
+          "title": "Figmvnt visuals, part 3",
+          "uploadDate": "2026-03-07"
         },
         {
           "youtube": "Amp6U_WoPZ8",
-          "title": "Visuals: Orem"
+          "title": "Visuals: Orem",
+          "uploadDate": "2026-03-07"
         },
         {
           "youtube": "iB39ObrtEZE",
-          "title": "Visuals: Quackz"
+          "title": "Visuals: Quackz",
+          "uploadDate": "2026-03-06"
         }
       ]
     },
@@ -657,11 +662,13 @@
       "videos": [
         {
           "youtube": "v5LKsgSmvn4",
-          "title": "Live stream, part 1"
+          "title": "Live stream, part 1",
+          "uploadDate": "2025-06-07"
         },
         {
           "youtube": "T9SorIa2Yi4",
-          "title": "Live stream, part 2"
+          "title": "Live stream, part 2",
+          "uploadDate": "2025-06-07"
         }
       ]
     }

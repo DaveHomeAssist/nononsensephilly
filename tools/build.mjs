@@ -373,7 +373,7 @@ const ldJson = (obj) => `<script type="application/ld+json">${JSON.stringify(obj
 function crumbsLd(trail) {
   return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], item: SITE + c[1] })) };
 }
-function shell({ title, desc, pathname, image, imageAlt, ld = [], trail, body, noindex = false, extraStyle = '' }) {
+function shell({ title, desc, pathname, image, imageAlt, ld = [], trail, body, noindex = false, extraStyle = '', extraScript = '' }) {
   const url = SITE + pathname;
   const img = image || `${SITE}/media/og-card.jpg`;
   const crumbs = trail ? `<nav class="crumbs" aria-label="Breadcrumb"><ol>${trail.map((c, i) => i === trail.length - 1 ? `<li aria-current="page">${esc(c[0])}</li>` : `<li><a href="${c[1]}">${esc(c[0])}</a></li>`).join('')}</ol></nav>` : '';
@@ -467,7 +467,7 @@ ${extraStyle ? `\n${extraStyle}\n` : ''}</style>
 ${crumbs}${body}
 </main>
 <footer class="foot"><a href="/">Home</a><a href="/events/">Events</a><a href="/rentals/">Rentals</a><a href="/artists/">Artists</a><a href="${SOCIAL.instagram}">Instagram</a><a href="${SOCIAL.youtube}">YouTube</a><a href="mailto:${SOCIAL.email}">${SOCIAL.email}</a><a href="/privacy/">Privacy</a></footer>
-</body>
+${extraScript ? extraScript + '\n' : ''}</body>
 </html>
 `;
 }
@@ -538,9 +538,47 @@ function eventLd(e, { context = true } = {}) {
     description: e.summary,
     organizer: { '@type': 'Organization', '@id': ORG_ID, name: 'No Nonsense Collective', url: `${SITE}/` },
     ...(perf.length ? { performer: perf } : {}),
-    ...(offers.length ? { offers: offers.length === 1 ? offers[0] : offers } : {})
+    ...(offers.length ? { offers: offers.length === 1 ? offers[0] : offers } : {}),
+    /* Videos from the night hang off the event through subjectOf, so the page can carry VideoObject data. */
+    ...(videoLd(e).length ? { subjectOf: videoLd(e) } : {})
   };
 }
+function videoLd(e) {
+  return (e.videos || []).filter((v) => v.youtube && v.uploadDate).map((v) => ({
+    '@type': 'VideoObject', name: v.title + ' · ' + e.title,
+    description: v.title + ' from ' + e.title + ', ' + e.dateLabel.replace(/^\w{3}, /, '') + '.',
+    thumbnailUrl: 'https://i.ytimg.com/vi/' + v.youtube + '/hqdefault.jpg',
+    uploadDate: v.uploadDate,
+    embedUrl: 'https://www.youtube-nocookie.com/embed/' + v.youtube,
+    url: 'https://www.youtube.com/watch?v=' + v.youtube
+  }));
+}
+/* Click-to-load video on event pages: each poster links to YouTube, and a click swaps in the youtube-nocookie player. */
+const VIDEO_STYLE = `.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:0;padding:0;list-style:none}
+.vid{position:relative;display:block;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);text-decoration:none;overflow:hidden}
+.vid:hover,.vid:focus-visible{border-color:var(--amber)}
+.vid img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.vid-play{position:absolute;top:calc(50% - 34px);left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(7,6,12,.72);color:var(--amber);font-size:20px;padding-left:3px}
+.vid-title{display:block;padding:8px 12px 10px;font:500 12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.vid-frame{position:relative;aspect-ratio:16/9;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#000}
+.vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}`;
+const VIDEO_SCRIPT = `<script>
+(function(){
+  document.addEventListener('click',function(ev){
+    if(ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey) return;
+    var a=ev.target.closest('a.vid'); if(!a) return;
+    var id=a.getAttribute('data-video'); if(!/^[A-Za-z0-9_-]{11}$/.test(id||'')) return;
+    ev.preventDefault();
+    var box=document.createElement('div'); box.className='vid-frame';
+    var f=document.createElement('iframe');
+    f.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&cc_load_policy=1&rel=0&playsinline=1';
+    f.title=a.getAttribute('data-video-title')||'Video';
+    f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen=true;
+    box.appendChild(f); a.replaceWith(box); f.focus();
+  });
+})();
+</script>`;
+
 function eventPage(e) {
   const ph = phase(e, now);
   const og = fs.existsSync(path.join(ROOT, `media/og/${e.slug}.jpg`)) ? `${SITE}/media/og/${e.slug}.jpg` : undefined;
@@ -573,13 +611,14 @@ function eventPage(e) {
     ${nights ? `<h2>Set times</h2>${nights}` : ''}
     ${doorRows ? `<h2>At the door</h2><dl>${doorRows}</dl>` : ''}
     ${e.production ? `<h2>Production</h2><p>${esc(e.production)}</p>` : ''}
-    ${(e.videos || []).length ? `<h2>Video</h2><ul>${e.videos.map((v) => `<li><a href="https://www.youtube.com/watch?v=${esc(v.youtube)}">${esc(v.title)}</a></li>`).join('')}</ul>` : ''}
+    ${(e.videos || []).length ? `<h2>Video</h2><ul class="vids">${e.videos.map((v) => `<li><a class="vid" href="https://www.youtube.com/watch?v=${esc(v.youtube)}" data-video="${esc(v.youtube)}" data-video-title="${esc(v.title)}"><img src="https://i.ytimg.com/vi/${esc(v.youtube)}/maxresdefault.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"><span class="vid-play" aria-hidden="true">&#9654;</span><span class="vid-title">${esc(v.title)}</span></a></li>`).join('')}</ul>` : ''}
     ${(e.audio || []).length ? `<h2>Listen</h2><ul>${e.audio.map((t) => `<li><a href="${esc(t.url)}">${esc(t.artist)}: ${esc(t.title)}</a></li>`).join('')}</ul>` : ''}
     ${near.length ? `<h2>Other shows</h2><ul>${near.map((n) => `<li><a href="/events/${n.slug}/">${esc(n.title)}</a> · ${esc(n.dateLabel)}</li>`).join('')}</ul>` : ''}
   </div>
 </div>`;
   const t = `${e.title} · ${e.dateLabel.replace(/^\w{3}, /, '')}`;
-  return shell({ title: fitTitle(t), desc, pathname: `/events/${e.slug}/`, image: og, imageAlt: `${e.title} flyer`, ld: ld ? [ld] : [], trail: [['Home', '/'], ['Events', '/events/'], [e.title, `/events/${e.slug}/`]], body });
+  const hasVideo = (e.videos || []).length > 0;
+  return shell({ title: fitTitle(t), desc, pathname: `/events/${e.slug}/`, image: og, imageAlt: `${e.title} flyer`, ld: ld ? [ld] : [], trail: [['Home', '/'], ['Events', '/events/'], [e.title, `/events/${e.slug}/`]], body, ...(hasVideo ? { extraStyle: VIDEO_STYLE, extraScript: VIDEO_SCRIPT } : {}) });
 }
 for (const e of events) writePage(`events/${e.slug}/index.html`, eventPage(e), `/events/${e.slug}/`);
 
