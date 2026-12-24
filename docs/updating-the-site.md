@@ -15,19 +15,22 @@ For `--og`, point at Playwright if it isn't installed in the repo: `PLAYWRIGHT_M
 2. Add a record to the top of `data/events.json`. Copy an existing one. For a sale:
    - `"status": "on-sale"` and `"ticketUrl": "https://…"`. That one link feeds the Home button, the Tickets page, the event card, and the event page.
    - Tickets panel tiers (optional): `"tiers": [ { "name": "General Admission", "price": 25, "perks": ["Entry for one night"] } ]`. Use `"price": 0` for a free RSVP. Without `tiers`, the panel shows one button to the sale page and no price. The site never shows a price that isn't in this file.
+   - On-sale time (optional): `"onSaleFrom": "2026-12-01T12:00:00-05:00"`, when tickets first went on sale.
+   - Google reads `ticketUrl`, the `tiers` prices (as USD) and `onSaleFrom` for the event's offers. A show with none of them has no offers in its structured data, and Search Console lists it under missing "offers", "price", "priceCurrency" and "validFrom".
    - Quiet room: `"venue": { "name": null, "area": "Kensington", "public": false }`. Only the area shows.
+   - Doors (optional): `"doors": "11:55 PM"`. The home screen shows it as Doors; without it, it shows the start time as Starts.
    - Door rules: `"door": { "age": "21+ with ID", "reentry": "…", "bring": "…", "floor": "Phone-free floor" }`.
    - Set times: `"nights": [ { "label": "Night 1 · Fri", "sets": [["12:00","Artist"], …] } ]`.
 3. Run the build, commit, push. The show leads Home and Events until it ends, then moves to the archive on its own.
 
 Cancelled: set `"status": "cancelled"` and a `"notice"`. For one night of a run, set `"status": "cancelled"` on that night.
 
-## Day-of address drop
-The address never goes in this repo. It's stored in Upstash and served by `scores-api/api/drop.js`, which hides it until the reveal time on the server's clock. Before then the site only learns that a drop is coming and when.
+## Day-of address
+The address never goes in this repo. It's stored in Upstash and served by `scores-api/api/drop.js`, which hides it until the reveal time on the server's clock. Before then the site only learns that an address release is coming and when.
 
-**To set a drop:** open `https://nononsense-scores.vercel.app/drop-admin.html`, paste the admin token (the `DROP_ADMIN_TOKEN` value in Vercel → nononsense-scores → Settings → Environment Variables), and fill in the event slug, reveal time, venue, and address. You can do this days ahead: nothing is public until the reveal time. Optional: map X/Y for the pin, and crew notes (load-in door, truck path, power). Crew notes are never public; they only come back to the admin token or `DROP_CREW_TOKEN`.
+**To set the address:** open `https://nononsense-scores.vercel.app/drop-admin.html`, paste the admin token (the `DROP_ADMIN_TOKEN` value in Vercel → nononsense-scores → Settings → Environment Variables), and fill in the event slug, reveal time, venue, and address. You can do this days ahead: nothing is public until the reveal time. Optional: map X/Y for the pin, and crew notes (load-in door, truck path, power). Crew notes are never public; they only come back to the admin token or `DROP_CREW_TOKEN`.
 
-The drop clears itself 36 hours after the reveal. "Clear drop" removes it early.
+The address clears itself 36 hours after the reveal. "Clear address" removes it early.
 
 From a terminal instead:
 ```
@@ -45,10 +48,12 @@ Names on lineups link to `data/artists.json` automatically (spelling variants go
 ## Pages for search engines
 The build also writes crawlable pages: `/events/`, one page per event, `/artists/` (plus a page for members, projects, and any guest with two or more shows or a link), `/rentals/` with the full gear list, a `404.html`, `sitemap.xml`, and `site.webmanifest`. Each page carries structured data (event, artist, rental service, and breadcrumb). A page's sitemap date only changes when its content does.
 
+Every copy of an event's structured data (event page, artist pages, Home) comes from one builder, `eventLd` in `tools/build.mjs`. Its endDate is the show's `end`, or for a show listed by date alone, the same date; a show with a start time and no `end` has no endDate, so add `end` to clear that warning. Performers are the lineup's artist records plus any other name on the flyer lineup; set-time rows such as "Doors" or "Close" never count. Rental gear is marked as a rental Service, not a Product, because Google treats a Product without a sale price as an error. `node tests/structured-data.mjs` checks all of this.
+
 After a deploy, submit `https://nononsensephilly.com/sitemap.xml` once in Google Search Console and Bing Webmaster Tools.
 
 ## Signups, contact, and rental requests (Resend)
-The drop-list form and the contact form post to the scores service:
+The mailing-list form and the contact form post to the scores service:
 - `POST /api/signup` stores a pending confirmation for 24 hours and sends a confirmation link. It does not add a contact. `POST /api/confirm-signup` records consent and syncs the contact only when the recipient explicitly presses Confirm. Links are single-use; merely opening the page does not subscribe. One confirmation email per address per hour limits unsolicited mail.
 - `POST /api/request` saves the message. **Rentals & Production** requests get a reference like `NNC-2026-014`. The crew inbox (`CREW_INBOX`, default nononsensephl@gmail.com) gets the request, and replying goes straight to the sender, who also gets a copy.
 

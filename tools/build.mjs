@@ -110,12 +110,12 @@ function actHTML(act, linkMode) {
 function doorLine(e) {
   return e.door && e.door.age ? `<li>${esc(e.door.age)}</li>` : '';
 }
-/* Announced but not on sale: say so, say what the drop list sends, and how to ask about access. */
+/* Announced but not on sale: say so, say what the mailing list sends, and how to ask about access. */
 const icsHref = (e) => `events/${e.slug}/${e.slug}.ics`;
-/* A public venue is already named on the page, so the drop list has no venue or address left to send. */
+/* A public venue is already named on the page, so the mailing list has no venue or address left to send. */
 const dropLine = (e) => {
-  if (!(e.venue && e.venue.public && e.venue.name)) return 'The drop list gets the venue and lineup, then the on-sale link, then the address at 6 PM on show day.';
-  return (e.lineup || []).length ? 'The drop list gets the on-sale link first.' : 'The drop list gets the lineup first, then the on-sale link.';
+  if (!(e.venue && e.venue.public && e.venue.name)) return 'The mailing list gets the venue and lineup, then the on-sale link.';
+  return (e.lineup || []).length ? 'The mailing list gets the on-sale link first.' : 'The mailing list gets the lineup first, then the on-sale link.';
 };
 function announcedLines(e, ph) {
   if (ph !== 'announced') return '';
@@ -129,7 +129,7 @@ function eventCard(e, ph) {
   const more = (e.lineup || []).length > 6 || e.lineupNote;
   const statusPill = ph === 'past' ? '' : `<span class="ev-state ev-state--${ph}">${STATUS[ph]}</span>`;
   const tickets = (ph === 'on-sale' && e.ticketUrl) ? `<a class="btn btn-primary ev-tix" href="${esc(e.ticketUrl)}" target="_blank" rel="noopener noreferrer" data-umami-event="ticket-click" data-umami-event-event="${e.slug}">Tickets</a>`
-    : (ph !== 'past' && ph !== 'cancelled') ? '<button type="button" class="text-link ev-tix" data-open-news>Get the drop</button>' : '';
+    : (ph !== 'past' && ph !== 'cancelled') ? '<button type="button" class="text-link ev-tix" data-open-news>Join the mailing list</button>' : '';
   const vids = (e.videos || []).length ? `<li class="ev-has">▶ ${e.videos.length} video${e.videos.length > 1 ? 's' : ''}</li>` : '';
   const sets = (e.nights || []).some((n) => (n.sets || []).length) ? '<li class="ev-has">Set times</li>' : '';
   return `            <article class="card" data-cat="${e.category}" data-year="${yearOf(e)}" data-event="${e.slug}" data-phase="${ph}">
@@ -147,6 +147,15 @@ function eventCard(e, ph) {
 }
 
 const now = new Date();
+/* Shared by the home graph, event pages and artist pages, so every copy of an event's structured data matches. */
+const ORG_ID = `${SITE}/#org`;
+const eventUrl = (e) => `${SITE}/events/${e.slug}/`;
+/* Prices in data/events.json are US dollars, as on the Tickets panel. Declared here because the Home graph calls eventLd before the later helper block runs. */
+const PRICE_CURRENCY = 'USD';
+/* Placeholder lineup names that are not performers. */
+const NOT_A_PERFORMER = /^(tba|tbd|tbc|mystery|special guest|more)\b/i;
+/* Guests with one show and no links stay in the on-site sheet; a page for them would be thin. */
+const hasArtistPage = (a) => a.role !== 'guest' || (showsByArtist.get(a.slug) || []).length >= 2 || (a.links || []).length > 0;
 const upcoming = events.filter((e) => !['past', 'cancelled'].includes(phase(e, now))).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
 const archive = events.filter((e) => !upcoming.includes(e));
 const next = upcoming[0] || null;
@@ -155,7 +164,7 @@ const blocks = {};
 blocks['event-cards'] = '\n' + archive.map((e) => eventCard(e, phase(e, now))).join('\n') + '\n            ';
 blocks['upcoming'] = '\n' + (upcoming.length
   ? `          <div class="event-grid ev-up-grid">\n${upcoming.map((e) => eventCard(e, phase(e, now))).join('\n')}\n          </div>`
-  : `          <div class="ev-empty"><p><b>Nothing on sale right now.</b> The next show goes to the drop list first, then Instagram.</p><button type="button" class="btn btn-primary" data-open-news>Get the drop</button></div>`) + '\n          ';
+  : `          <div class="ev-empty"><p><b>Nothing on sale right now.</b> The next show goes to the mailing list first, then Instagram.</p><button type="button" class="btn btn-primary" data-open-news>Join the mailing list</button></div>`) + '\n          ';
 
 const years = [...new Set(archive.map(yearOf).filter(Boolean))].sort().reverse();
 blocks['event-years'] = '\n' + [`<option value="all">All years</option>`, ...years.map((y) => `<option value="${y}">${y}</option>`)].map((o) => '              ' + o).join('\n') + '\n            ';
@@ -201,7 +210,94 @@ blocks['rental-cases'] = '\n' + rentalsData.cases.map((c) => {
 /* Hero line and map X, pre-rendered for no-JS visitors. The page re-checks them against the clock. */
 blocks['hero-next'] = next
   ? `<p class="nn-next" data-next><i class="nn-next-dot"></i><b>${esc(STATUS[phase(next, now)])}</b> <span class="nn-next-long">${esc(next.title)} · ${esc(next.dateLabel)} · ${esc(where(next))}</span><span class="nn-next-short">${esc(next.title)} · ${esc(next.dateLabel.replace(/, \d{4}$/, ''))}</span></p>`
-  : `<p class="nn-next is-quiet" data-next><i class="nn-next-dot"></i><b>Next show</b> <span>Announced to the drop list first</span></p>`;
+  : `<p class="nn-next is-quiet" data-next><i class="nn-next-dot"></i><b>Next show</b> <span>Announced to the mailing list first</span></p>`;
+
+/* ---------- Home: logistics first ----------
+   The home screen leads with the next show as a door sheet (date, doors, age, venue, price, tickets),
+   then the rest of the calendar, the series, artists, rentals, the gear guide, video and the mailing list.
+   Every fact comes from data/*.json. Anything the data doesn't carry reads TBA; nothing is invented. */
+const TZ = 'America/New_York';
+const clock = (iso) => iso && iso.length > 10 ? new Date(iso).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).replace(':00', '') : '';
+const SERIES = [
+  /* Lines are trimmed from each series' own event summaries in data/events.json. */
+  { name: 'AfterJinx', match: /^afterjinx/, line: 'Unofficial HiJinx afters.' },
+  { name: 'AfterBreak', match: /^afterbreak/, line: 'Unofficial Breakaway Philly afters, midnight to sunrise.' },
+  { name: 'Endpoint Connections', match: /^endpoint-connections/, line: 'After-hours with Unpopular Opinion.' },
+  { name: 'Park Rave', match: /^park-rave/, line: 'Free multi-genre park raves. Open decks and vendors.' },
+  { name: 'Rooftop Nonsense', match: /^rooftop-nonsense/, line: 'Rooftop nights. The 2025 edition was free with RSVP.' }
+];
+const gearCount = fs.readdirSync(path.join(ROOT, 'gear'), { withFileTypes: true })
+  .filter((d) => d.isDirectory() && !['assets', 'vendor', 'previews'].includes(d.name) && fs.existsSync(path.join(ROOT, 'gear', d.name, 'index.html'))).length;
+function priceOf(e, ph) {
+  if (ph === 'sold-out') return 'Sold out';
+  if (ph !== 'on-sale') return 'TBA';
+  const prices = (e.tiers || []).map((t) => t.price).filter((p) => Number.isFinite(p));
+  if (!prices.length) return e.ticketUrl ? 'On the ticket page' : 'TBA';
+  const lo = Math.min(...prices);
+  return lo === 0 ? (prices.some((p) => p > 0) ? 'Free RSVP, then paid' : 'Free with RSVP') : 'From $' + lo;
+}
+const ticketState = (e, ph) => ph === 'on-sale' && e.ticketUrl ? 'On sale' : ph === 'sold-out' ? 'Sold out' : 'Not on sale yet';
+function lineupHTML(e) {
+  const acts = (e.lineup || []).filter((x) => !NOT_A_PERFORMER.test(x));
+  if (!acts.length) return esc(e.lineupNote || 'Lineup TBA.');
+  return acts.map((act) => splitAct(act).map((seg) => seg.artist ? '<button type="button" class="nn-artist-link" data-artist="' + seg.artist + '">' + esc(seg.text) + '</button>' : esc(seg.text)).join('')).join('<span aria-hidden="true"> / </span>');
+}
+function homeHero(e) {
+  if (!e) return '<article class="hx-next hx-next--none" aria-labelledby="hx-next-title"><div class="hx-next-in"><div class="hx-next-body"><p class="hx-kicker"><span class="hx-state">Next show</span></p><h2 id="hx-next-title" class="hx-title">TBA</h2><p class="hx-sum">Nothing is announced. The mailing list is told first: venue, lineup, then the on-sale link.</p><div class="hx-actions"><button type="button" class="btn btn-primary hx-cta" data-open-news>Join the mailing list</button></div></div></div></article>';
+  const ph = phase(e, now);
+  const onSale = ph === 'on-sale' && e.ticketUrl;
+  const doors = e.doors || clock(e.start);
+  const shortDate = (e.dateLabel || '').replace(/,\s*\d{4}$/, '');
+  const facts = [
+    ['Date', e.start ? '<time datetime="' + esc(e.start.slice(0, 10)) + '"><span class="hx-long">' + esc(e.dateLabel) + '</span><span class="hx-short">' + esc(shortDate) + '</span></time>' : esc(e.dateLabel || 'TBA')],
+    [e.doors ? 'Doors' : 'Starts', esc(doors || 'TBA') + (e.end && e.end.length > 10 ? '<small>Until ' + esc(clock(e.end)) + '</small>' : '')],
+    ['Age', esc((e.door && e.door.age) || 'TBA')],
+    ['Venue', esc(where(e) || 'TBA') + (e.venue && e.venue.public && e.venue.name && e.venue.area ? '<small>' + esc(e.venue.area) + '</small>' : '')],
+    ['Price', esc(priceOf(e, ph))],
+    ['Tickets', esc(ticketState(e, ph))]
+  ];
+  const lineup = (e.lineup || []).filter((x) => !NOT_A_PERFORMER.test(x));
+  const cta = onSale
+    ? '<a class="btn btn-primary hx-cta" href="' + esc(e.ticketUrl) + '" target="_blank" rel="noopener noreferrer" data-umami-event="ticket-click" data-umami-event-event="' + e.slug + '">Get tickets</a>'
+    : ph === 'cancelled' ? '' : '<button type="button" class="btn btn-primary hx-cta" data-open-news>Join the mailing list</button>';
+  return '<article class="hx-next" aria-labelledby="hx-next-title" data-hx-event="' + e.slug + '"><div class="hx-next-in">' +
+    '<button type="button" class="hx-art" data-event-open="' + e.slug + '" aria-label="' + esc(e.title) + ' flyer"><img src="' + flyerCard(e) + '" alt="" width="720" height="900" fetchpriority="high" decoding="async"></button>' +
+    '<div class="hx-next-body">' +
+    '<p class="hx-kicker"><span class="hx-state hx-state--' + ph + '">' + esc(STATUS[ph]) + '</span><span>Next show</span></p>' +
+    '<h2 id="hx-next-title" class="hx-title">' + esc(e.title) + '</h2>' +
+    (e.notice ? '<p class="hx-notice">' + esc(e.notice) + '</p>' : '') +
+    '<p class="hx-sum">' + esc(e.summary || '') + '</p>' +
+    '<dl class="hx-facts">' + facts.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('') + '</dl>' +
+    '<p class="hx-lineup"><b>Lineup</b> <span>' + (lineup.length ? esc(lineup.join(' / ')) : esc(e.lineupNote || 'Lineup TBA.')) + '</span></p>' +
+    '<div class="hx-actions">' + cta +
+    (e.start && ph !== 'cancelled' ? '<a class="btn btn-ghost hx-cal" href="' + icsHref(e) + '" download data-umami-event="add-to-calendar" data-umami-event-event="' + e.slug + '">Add to calendar</a>' : '') +
+    '<a class="text-link hx-more" href="/events/' + e.slug + '/">Event page</a></div>' +
+    (onSale ? '' : '<p class="hx-fine">' + esc(dropLine(e)) + '</p>') +
+    '</div></div></article>';
+}
+function homeBlock() {
+  const later = upcoming.slice(1);
+  const guests = artists.filter((a) => a.role === 'guest' && (showsByArtist.get(a.slug) || []).length).length;
+  const crew = artists.filter((a) => a.role === 'member' || a.role === 'project').length;
+  /* Every tile is a link to a screen or page that already exists. Subtitles come from the data. */
+  const tile = (attrs, label, sub) => '<li><a class="hx-t" ' + attrs + '><b>' + label + '</b><span>' + sub + '</span></a></li>';
+  const tiles = [
+    tile('href="#events" data-go="events"', 'Calendar', later.length ? later.length + ' more upcoming' : 'Next date: TBA'),
+    tile('href="#events" data-go="events"', 'Series', SERIES.length + ' recurring series'),
+    tile('href="#lineup" data-go="lineup"', 'Artists', crew + ' collective · ' + guests + ' guests'),
+    tile('href="#rentals" data-go="rentals"', 'Rentals', 'Quote only · tech on site'),
+    tile('href="/gear/"', 'Gear guide', gearCount + ' pieces in 3D'),
+    tile('href="https://www.youtube.com/@NoNonsensePHL" target="_blank" rel="noopener noreferrer" data-umami-event="social-youtube"', 'YouTube', recapItems.length + ' recaps and sets'),
+    tile('href="#map" data-go="map"', 'Map', 'Past venues')
+  ];
+  tiles.push('<li><button type="button" class="hx-t hx-t--drop" data-open-news><b>Mailing list</b><span>Venue, lineup, on-sale link</span></button></li>');
+  return '\n' + [
+    '<h1 class="sr-only">No Nonsense Collective: Philadelphia after hours, events, rentals and artists</h1>',
+    homeHero(next),
+    '<nav class="hx-tiles" aria-label="More from No Nonsense"><ul>' + tiles.join('') + '</ul></nav>'
+  ].map((x) => '        ' + x).join('\n') + '\n        ';
+}
+blocks['home'] = homeBlock();
 
 const dataForPage = {
   events: events.map((e) => { const { ...rest } = e; return rest; }),
@@ -220,7 +316,7 @@ blocks['home-ld'] = `<script type="application/ld+json">${JSON.stringify({
       sameAs: ['https://instagram.com/nononsensephl', 'https://www.youtube.com/@NoNonsensePHL', 'https://linktr.ee/nononsensephl'],
       member: artists.filter((a) => a.role === 'member').map((a) => ({ '@type': 'MusicGroup', name: a.name, url: `${SITE}/artists/${a.slug}/` })) },
     { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: 'No Nonsense Collective', inLanguage: 'en-US', publisher: { '@id': `${SITE}/#org` } },
-    ...upcoming.filter((e) => e.start).map((e) => ({ '@type': 'MusicEvent', '@id': `${SITE}/events/${e.slug}/#event`, name: e.title, url: `${SITE}/events/${e.slug}/`, startDate: e.start, ...(e.end ? { endDate: e.end } : {}), description: e.summary, eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled', location: { '@type': 'Place', name: where(e) || 'Philadelphia', address: { '@type': 'PostalAddress', addressLocality: 'Philadelphia', addressRegion: 'PA', addressCountry: 'US' } }, image: [`${SITE}/${flyerFull(e)}`], organizer: { '@id': `${SITE}/#org` } }))
+    ...upcoming.map((e) => eventLd(e, { context: false })).filter(Boolean)
   ]
 }).replace(/</g, '\\u003c')}</script>`;
 blocks['data'] = `<script type="application/json" id="nn-data">${JSON.stringify(dataForPage).replace(/</g, '\\u003c')}</script>`;
@@ -268,11 +364,7 @@ if (args.has('--og')) {
 }
 
 /* ---------- Static pages: /events/, /events/<slug>/, /artists/, /artists/<slug>/, /rentals/, 404 ---------- */
-const ORG_ID = `${SITE}/#org`;
 const SOCIAL = { instagram: 'https://instagram.com/nononsensephl', youtube: 'https://www.youtube.com/@NoNonsensePHL', linktree: 'https://linktr.ee/nononsensephl', email: 'nononsensephl@gmail.com' };
-const eventUrl = (e) => `${SITE}/events/${e.slug}/`;
-/* Guests with one show and no links stay in the on-site sheet; a page for them would be thin. */
-const hasArtistPage = (a) => a.role !== 'guest' || (showsByArtist.get(a.slug) || []).length >= 2 || (a.links || []).length > 0;
 const artistHref = (slug) => { const a = artists.find((x) => x.slug === slug); return a && hasArtistPage(a) ? `/artists/${slug}/` : `/#artist/${slug}`; };
 function actLinks(act) {
   return splitAct(act).map((seg) => seg.artist ? `<a href="${artistHref(seg.artist)}">${esc(seg.text)}</a>` : esc(seg.text)).join('');
@@ -281,7 +373,7 @@ const ldJson = (obj) => `<script type="application/ld+json">${JSON.stringify(obj
 function crumbsLd(trail) {
   return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], item: SITE + c[1] })) };
 }
-function shell({ title, desc, pathname, image, imageAlt, ld = [], trail, body, noindex = false }) {
+function shell({ title, desc, pathname, image, imageAlt, ld = [], trail, body, noindex = false, extraStyle = '', extraScript = '' }) {
   const url = SITE + pathname;
   const img = image || `${SITE}/media/og-card.jpg`;
   const crumbs = trail ? `<nav class="crumbs" aria-label="Breadcrumb"><ol>${trail.map((c, i) => i === trail.length - 1 ? `<li aria-current="page">${esc(c[0])}</li>` : `<li><a href="${c[1]}">${esc(c[0])}</a></li>`).join('')}</ol></nav>` : '';
@@ -367,7 +459,7 @@ dd{margin:0}
 .foot{max-width:1080px;margin:0 auto;padding:24px 16px 40px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px 20px;font:500 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
 .foot a{display:inline-flex;align-items:center;min-height:40px;color:var(--muted)}
 @media (max-width:760px){.grid{grid-template-columns:1fr}.gear td:last-child{min-width:110px}}
-</style>
+${extraStyle ? `\n${extraStyle}\n` : ''}</style>
 </head>
 <body>
 <header class="bar"><a class="brand" href="/">No Nonsense</a><nav aria-label="Primary">${[['Events', '/events/'], ['Rentals', '/rentals/'], ['Artists', '/artists/'], ['Contact', '/#contact']].map(([l, h]) => `<a href="${h}"${pathname.startsWith(h) && h !== '/#contact' ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav></header>
@@ -375,7 +467,7 @@ dd{margin:0}
 ${crumbs}${body}
 </main>
 <footer class="foot"><a href="/">Home</a><a href="/events/">Events</a><a href="/rentals/">Rentals</a><a href="/artists/">Artists</a><a href="${SOCIAL.instagram}">Instagram</a><a href="${SOCIAL.youtube}">YouTube</a><a href="mailto:${SOCIAL.email}">${SOCIAL.email}</a><a href="/privacy/">Privacy</a></footer>
-</body>
+${extraScript ? extraScript + '\n' : ''}</body>
 </html>
 `;
 }
@@ -393,16 +485,52 @@ function writePage(rel, html, pathname, index = true) {
 }
 sitemap.push({ loc: `${SITE}/`, lastmod: !homeChanged && oldLastmod.get(`${SITE}/`) || today });
 
-function eventLd(e) {
+function performersOf(e) {
+  const seen = new Set();
+  const out = [];
+  const onFlyer = new Set(e.lineup || []);
+  for (const act of actsOf(e)) for (const seg of splitAct(act)) {
+    if (/^\s+(b2b|feat\.|x)\s+$/i.test(seg.text) || /^\s*\(/.test(seg.text)) continue;
+    const name = seg.text.trim();
+    if (!name || NOT_A_PERFORMER.test(name)) continue;
+    /* Set-time rows also hold "Doors" and "Close", so a name with no record counts only when the flyer lineup lists it. */
+    if (!seg.artist && !onFlyer.has(act)) continue;
+    if (seg.artist) {
+      if (seen.has(seg.artist)) continue;
+      seen.add(seg.artist);
+      const a = artists.find((x) => x.slug === seg.artist);
+      out.push({ '@type': 'MusicGroup', name: a.name, ...(hasArtistPage(a) ? { url: `${SITE}/artists/${seg.artist}/` } : {}) });
+    } else {
+      /* A flyer name with no artist record yet: still a performer, just without a page. */
+      const key = 'name:' + name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ '@type': 'PerformingGroup', name });
+    }
+  }
+  return out;
+}
+/* Offers come only from data: a ticket link and, when set, the tiers' prices and the on-sale time. Nothing is guessed. */
+function offersOf(e, ph) {
+  /* A leftover ticket link on a past show must not be advertised as available. */
+  if (ph === 'past') return [];
+  const availability = 'https://schema.org/' + (ph === 'sold-out' ? 'SoldOut' : 'InStock');
+  const url = e.ticketUrl || eventUrl(e);
+  const validFrom = e.onSaleFrom ? { validFrom: e.onSaleFrom } : {};
+  const priced = (e.tiers || []).filter((t) => Number.isFinite(t.price) && t.price >= 0);
+  if (priced.length) return priced.map((t) => ({ '@type': 'Offer', name: t.name, price: t.price, priceCurrency: PRICE_CURRENCY, url, availability, ...validFrom }));
+  if (e.ticketUrl) return [{ '@type': 'Offer', url, availability, ...validFrom }];
+  return [];
+}
+function eventLd(e, { context = true } = {}) {
   if (!e.start) return null;
   const ph = phase(e, now);
-  const perf = [...new Set(actsOf(e).flatMap((a) => splitAct(a).filter((s) => s.artist).map((s) => s.artist)))].map((slug) => {
-    const a = artists.find((x) => x.slug === slug);
-    return { '@type': 'MusicGroup', name: a.name, ...(hasArtistPage(a) ? { url: `${SITE}/artists/${slug}/` } : {}) };
-  });
+  const perf = performersOf(e);
+  const offers = offersOf(e, ph);
   return {
-    '@context': 'https://schema.org', '@type': 'MusicEvent', '@id': eventUrl(e) + '#event', name: e.title, url: eventUrl(e),
-    startDate: e.start, ...(e.end ? { endDate: e.end } : {}),
+    ...(context ? { '@context': 'https://schema.org' } : {}), '@type': 'MusicEvent', '@id': eventUrl(e) + '#event', name: e.title, url: eventUrl(e),
+    /* A show listed by date alone ran that one day, so its end date is its start date. Shows with a start time and no end stay without one: no times are guessed. */
+    startDate: e.start, ...(e.end ? { endDate: e.end } : /^\d{4}-\d{2}-\d{2}$/.test(e.start) ? { endDate: e.start } : {}),
     eventStatus: 'https://schema.org/' + (ph === 'cancelled' ? 'EventCancelled' : 'EventScheduled'),
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: { '@type': 'Place', name: where(e) || 'Philadelphia', address: { '@type': 'PostalAddress', addressLocality: 'Philadelphia', addressRegion: 'PA', addressCountry: 'US', ...(e.venue && e.venue.public && /^\d/.test(e.venue.name || '') ? { streetAddress: e.venue.name } : {}) } },
@@ -410,9 +538,47 @@ function eventLd(e) {
     description: e.summary,
     organizer: { '@type': 'Organization', '@id': ORG_ID, name: 'No Nonsense Collective', url: `${SITE}/` },
     ...(perf.length ? { performer: perf } : {}),
-    ...(e.ticketUrl ? { offers: { '@type': 'Offer', url: e.ticketUrl, availability: 'https://schema.org/' + (ph === 'sold-out' ? 'SoldOut' : 'InStock'), validFrom: e.onSaleFrom || undefined } } : {})
+    ...(offers.length ? { offers: offers.length === 1 ? offers[0] : offers } : {}),
+    /* Videos from the night hang off the event through subjectOf, so the page can carry VideoObject data. */
+    ...(videoLd(e).length ? { subjectOf: videoLd(e) } : {})
   };
 }
+function videoLd(e) {
+  return (e.videos || []).filter((v) => v.youtube && v.uploadDate).map((v) => ({
+    '@type': 'VideoObject', name: v.title + ' · ' + e.title,
+    description: v.title + ' from ' + e.title + ', ' + e.dateLabel.replace(/^\w{3}, /, '') + '.',
+    thumbnailUrl: 'https://i.ytimg.com/vi/' + v.youtube + '/hqdefault.jpg',
+    uploadDate: v.uploadDate,
+    embedUrl: 'https://www.youtube-nocookie.com/embed/' + v.youtube,
+    url: 'https://www.youtube.com/watch?v=' + v.youtube
+  }));
+}
+/* Click-to-load video on event pages: each poster links to YouTube, and a click swaps in the youtube-nocookie player. */
+const VIDEO_STYLE = `.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:0;padding:0;list-style:none}
+.vid{position:relative;display:block;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);text-decoration:none;overflow:hidden}
+.vid:hover,.vid:focus-visible{border-color:var(--amber)}
+.vid img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.vid-play{position:absolute;top:calc(50% - 34px);left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(7,6,12,.72);color:var(--amber);font-size:20px;padding-left:3px}
+.vid-title{display:block;padding:8px 12px 10px;font:500 12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.vid-frame{position:relative;aspect-ratio:16/9;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#000}
+.vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}`;
+const VIDEO_SCRIPT = `<script>
+(function(){
+  document.addEventListener('click',function(ev){
+    if(ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey) return;
+    var a=ev.target.closest('a.vid'); if(!a) return;
+    var id=a.getAttribute('data-video'); if(!/^[A-Za-z0-9_-]{11}$/.test(id||'')) return;
+    ev.preventDefault();
+    var box=document.createElement('div'); box.className='vid-frame';
+    var f=document.createElement('iframe');
+    f.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&cc_load_policy=1&rel=0&playsinline=1';
+    f.title=a.getAttribute('data-video-title')||'Video';
+    f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen=true;
+    box.appendChild(f); a.replaceWith(box); f.focus();
+  });
+})();
+</script>`;
+
 function eventPage(e) {
   const ph = phase(e, now);
   const og = fs.existsSync(path.join(ROOT, `media/og/${e.slug}.jpg`)) ? `${SITE}/media/og/${e.slug}.jpg` : undefined;
@@ -420,7 +586,14 @@ function eventPage(e) {
   const desc = clip(`${e.dateLabel} · ${where(e)}. ${e.summary}${acts.length ? ' Lineup: ' + acts.slice(0, 5).join(', ') + (acts.length > 5 ? ', and more.' : '.') : ''}`);
   const nights = (e.nights || []).map((n) => `<section><h3>${esc(n.label)}${n.status === 'cancelled' ? ' <span class="x">Cancelled</span>' : ''}</h3>${n.note ? `<p>${esc(n.note)}</p>` : ''}${(n.sets || []).length ? `<ol class="sets">${n.sets.map((s) => `<li><time>${esc(s[0])}</time><span>${actLinks(s[1])}</span></li>`).join('')}</ol>` : ''}</section>`).join('');
   const door = e.door || {};
-  const doorRows = [['Age', door.age], ['Re-entry', door.reentry], ['Bring', door.bring], ['Floor', door.floor]].filter((r) => r[1]).map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
+  const doorRows = [
+    ['Age', door.age || 'Unless an event lists a different minimum age, entry is 18+ and alcohol service is 21+.'],
+    ['ID', 'Bring a valid government-issued photo ID. If an event requires a name match, the ticket page will say so.'],
+    ['Re-entry', door.reentry || 'Ask door staff before leaving. Re-entry only works when the event allows it and your ticket is marked before you exit.'],
+    ['Refunds', 'If we cancel, the ticket face value is refunded to the original payment method. Missed events are not refundable. Transfers are only available when the event allows them.'],
+    ['Bring', door.bring],
+    ['Floor', door.floor]
+  ].filter((r) => r[1]).map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
   const i = events.indexOf(e);
   const near = [events[i - 1], events[i + 1]].filter(Boolean);
   const ld = eventLd(e);
@@ -432,19 +605,20 @@ function eventPage(e) {
     <p class="meta">${e.start ? `<time datetime="${esc(e.start)}">${esc(e.dateLabel)}</time>` : esc(e.dateLabel)} · ${esc(where(e))}${where(e) === 'Philadelphia' ? '' : ', Philadelphia'}</p>
     ${e.notice ? `<p class="notice">${esc(e.notice)}</p>` : ''}${ph === 'announced' ? `<p class="notice">Announced, not on sale. ${dropLine(e)} ${e.venue && e.venue.public ? 'Ask us about stairs, seating or step-free entry before the show.' : 'Stairs, seating and step-free entry are confirmed when the venue is; ask before the show if you need something specific.'}</p>` : ''}
     <p>${esc(e.summary)}${(e.presenters || []).length ? ` With ${esc(e.presenters.join(' and '))}.` : ''}</p>
-    ${ph === 'on-sale' && e.ticketUrl ? `<a class="btn" href="${esc(e.ticketUrl)}" data-umami-event="ticket-click" data-umami-event-event="${e.slug}">Tickets</a>` : ''}${ph !== 'past' && ph !== 'cancelled' ? `<a class="btn${ph === 'on-sale' && e.ticketUrl ? ' ghost' : ''}" href="/#drop" data-umami-event="drop-list-open" data-umami-event-from="event-page" data-umami-event-event="${e.slug}">${(e.lineup || []).length ? 'Get the drop' : 'Get the lineup drop'}</a>` : ''}<a class="btn ghost" href="/#event/${e.slug}">Open on the site</a>${ph !== 'past' && ph !== 'cancelled' && e.start ? `<a class="btn ghost" href="/${icsHref(e)}" download>Add to calendar</a>` : ''}
+    ${ph === 'on-sale' && e.ticketUrl ? `<a class="btn" href="${esc(e.ticketUrl)}" data-umami-event="ticket-click" data-umami-event-event="${e.slug}">Tickets</a>` : ''}${ph !== 'past' && ph !== 'cancelled' ? `<a class="btn${ph === 'on-sale' && e.ticketUrl ? ' ghost' : ''}" href="/#drop" data-umami-event="drop-list-open" data-umami-event-from="event-page" data-umami-event-event="${e.slug}">${'Join the mailing list'}</a>` : ''}<a class="btn ghost" href="/#event/${e.slug}">Open on the site</a>${ph !== 'past' && ph !== 'cancelled' && e.start ? `<a class="btn ghost" href="/${icsHref(e)}" download>Add to calendar</a>` : ''}
     ${acts.length ? `<h2>Lineup</h2><ul class="chips">${e.lineup.map((a) => `<li>${actLinks(a)}</li>`).join('')}</ul>` : ''}
     ${e.lineupNote ? `<p>${esc(e.lineupNote)}</p>` : ''}
     ${nights ? `<h2>Set times</h2>${nights}` : ''}
     ${doorRows ? `<h2>At the door</h2><dl>${doorRows}</dl>` : ''}
     ${e.production ? `<h2>Production</h2><p>${esc(e.production)}</p>` : ''}
-    ${(e.videos || []).length ? `<h2>Video</h2><ul>${e.videos.map((v) => `<li><a href="https://www.youtube.com/watch?v=${esc(v.youtube)}">${esc(v.title)}</a></li>`).join('')}</ul>` : ''}
+    ${(e.videos || []).length ? `<h2>Video</h2><ul class="vids">${e.videos.map((v) => `<li><a class="vid" href="https://www.youtube.com/watch?v=${esc(v.youtube)}" data-video="${esc(v.youtube)}" data-video-title="${esc(v.title)}"><img src="https://i.ytimg.com/vi/${esc(v.youtube)}/maxresdefault.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"><span class="vid-play" aria-hidden="true">&#9654;</span><span class="vid-title">${esc(v.title)}</span></a></li>`).join('')}</ul>` : ''}
     ${(e.audio || []).length ? `<h2>Listen</h2><ul>${e.audio.map((t) => `<li><a href="${esc(t.url)}">${esc(t.artist)}: ${esc(t.title)}</a></li>`).join('')}</ul>` : ''}
-    ${near.length ? `<h2>More No Nonsense nights</h2><ul>${near.map((n) => `<li><a href="/events/${n.slug}/">${esc(n.title)}</a> · ${esc(n.dateLabel)}</li>`).join('')}</ul>` : ''}
+    ${near.length ? `<h2>Other shows</h2><ul>${near.map((n) => `<li><a href="/events/${n.slug}/">${esc(n.title)}</a> · ${esc(n.dateLabel)}</li>`).join('')}</ul>` : ''}
   </div>
 </div>`;
   const t = `${e.title} · ${e.dateLabel.replace(/^\w{3}, /, '')}`;
-  return shell({ title: fitTitle(t), desc, pathname: `/events/${e.slug}/`, image: og, imageAlt: `${e.title} flyer`, ld: ld ? [ld] : [], trail: [['Home', '/'], ['Events', '/events/'], [e.title, `/events/${e.slug}/`]], body });
+  const hasVideo = (e.videos || []).length > 0;
+  return shell({ title: fitTitle(t), desc, pathname: `/events/${e.slug}/`, image: og, imageAlt: `${e.title} flyer`, ld: ld ? [ld] : [], trail: [['Home', '/'], ['Events', '/events/'], [e.title, `/events/${e.slug}/`]], body, ...(hasVideo ? { extraStyle: VIDEO_STYLE, extraScript: VIDEO_SCRIPT } : {}) });
 }
 for (const e of events) writePage(`events/${e.slug}/index.html`, eventPage(e), `/events/${e.slug}/`);
 
@@ -452,24 +626,29 @@ for (const e of events) writePage(`events/${e.slug}/index.html`, eventPage(e), `
 const icsStamp = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const icsText = (s) => String(s).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
 for (const e of upcoming.filter((x) => x.start)) {
-  const loc = e.venue && e.venue.public && e.venue.name ? `${e.venue.name}, Philadelphia` : 'Philadelphia (address drops at 6 PM on show day)';
+  const loc = e.venue && e.venue.public && e.venue.name ? `${e.venue.name}, Philadelphia` : ((e.venue && e.venue.area) ? e.venue.area + ', Philadelphia' : 'Philadelphia');
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//No Nonsense Collective//nononsensephilly.com//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${e.slug}@nononsensephilly.com`, `DTSTAMP:${icsStamp(e.start)}`, `DTSTART:${icsStamp(e.start)}`, `DTEND:${icsStamp(e.end || endOf(e))}`,
     `SUMMARY:${icsText(e.title + ' · No Nonsense')}`, `LOCATION:${icsText(loc)}`,
-    `DESCRIPTION:${icsText(e.summary + ' Get the drop: ' + eventUrl(e))}`, `URL:${eventUrl(e)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
+    `DESCRIPTION:${icsText(e.summary + ' Details: ' + eventUrl(e))}`, `URL:${eventUrl(e)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
   const rel = `events/${e.slug}/${e.slug}.ics`;
   if (!fs.existsSync(path.join(ROOT, rel)) || fs.readFileSync(path.join(ROOT, rel), 'utf8') !== ics) write(rel, ics);
 }
 
-const tile = (e) => `<li><a href="/events/${e.slug}/"><img src="/${flyerCard(e)}" alt="${esc(e.title)} flyer" width="720" height="900" loading="lazy" decoding="async"><b>${esc(e.title)}</b><span>${esc(e.dateLabel)} · ${esc(where(e))}${phase(e, now) === 'past' ? '' : ' · ' + esc(STATUS[phase(e, now)])}</span></a></li>`;
+/* /events/ tiles are about 160-290 px wide, so offer 360w and 540w copies of each card when they exist (media/flyers/<flyer>-card-360.webp, -540.webp). */
+const cardSrcset = (e) => {
+  const small = [360, 540].map((w) => `media/flyers/${e.flyer}-card-${w}.webp`).filter((f) => fs.existsSync(path.join(ROOT, f)));
+  return small.length ? ` srcset="${small.map((f, i) => `/${f} ${[360, 540][i]}w`).join(', ')}, /${flyerCard(e)} 720w" sizes="(max-width: 367px) calc(100vw - 32px), 250px"` : '';
+};
+const tile = (e) => `<li><a href="/events/${e.slug}/"><img src="/${flyerCard(e)}"${cardSrcset(e)} alt="${esc(e.title)} flyer" width="720" height="900" loading="lazy" decoding="async"><b>${esc(e.title)}</b><span>${esc(e.dateLabel)} · ${esc(where(e))}${phase(e, now) === 'past' ? '' : ' · ' + esc(STATUS[phase(e, now)])}</span></a></li>`;
 writePage('events/index.html', shell({
   title: 'Events · Philadelphia after hours · No Nonsense Collective',
   desc: `Every No Nonsense Collective night in Philadelphia: afterparties, club nights, and outdoor raves. ${events.length} shows with flyers, lineups, and set times.`,
   pathname: '/events/',
   ld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'No Nonsense Collective events', itemListElement: events.map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: eventUrl(e), name: e.title })) }],
   trail: [['Home', '/'], ['Events', '/events/']],
-  body: `<p class="kicker">Events</p><h1>Events we produce</h1><p class="lede">Afterparties, club nights, and outdoor raves in Philadelphia since 2024. Quiet rooms show the neighborhood only; the address drops at 6 PM on show day.</p>
-${upcoming.length ? `<h2>Up next</h2><ul class="tiles">${upcoming.map(tile).join('')}</ul>` : `<h2>Up next</h2><p class="lede">Nothing on sale right now. The next show goes to the <a href="/#contact">drop list</a> first, then <a href="${SOCIAL.instagram}">Instagram</a>.</p>`}
+  body: `<p class="kicker">Events</p><h1>Events we produce</h1><p class="lede">Afterparties, club nights, and outdoor raves in Philadelphia since 2024. Venue details are on each event page.</p>
+${upcoming.length ? `<h2>Up next</h2><ul class="tiles">${upcoming.map(tile).join('')}</ul>` : `<h2>Up next</h2><p class="lede">Nothing on sale right now. The next show goes to the <a href="/#contact">mailing list</a> first, then <a href="${SOCIAL.instagram}">Instagram</a>.</p>`}
 <h2>Archive</h2><ul class="tiles">${archive.map(tile).join('')}</ul>`
 }), '/events/');
 
@@ -484,7 +663,7 @@ function artistPage(a) {
     ...((a.links || []).length ? { sameAs: a.links.map((l) => l.url).filter((u) => !/open\.spotify\.com\/track/.test(u)) } : {}),
     ...(a.role === 'member' || a.role === 'project' ? { memberOf: { '@type': 'Organization', '@id': ORG_ID, name: 'No Nonsense Collective' } } : {}),
     ...((a.members || []).length ? { member: a.members.map((m) => ({ '@type': 'MusicGroup', name: artists.find((x) => x.slug === m).name, url: `${SITE}/artists/${m}/` })) } : {}),
-    event: shows.filter((e) => e.start).map((e) => ({ '@type': 'MusicEvent', name: e.title, startDate: e.start, url: eventUrl(e), location: { '@type': 'Place', name: where(e) || 'Philadelphia', address: { '@type': 'PostalAddress', addressLocality: 'Philadelphia', addressRegion: 'PA', addressCountry: 'US' } } }))
+    event: shows.map((e) => eventLd(e, { context: false })).filter(Boolean)
   };
   const body = `<p class="kicker">${role}</p><h1>${esc(a.name)}</h1>
 <p class="lede">${esc(a.bio || `Guest on No Nonsense Collective lineups in Philadelphia.`)}</p>
@@ -514,23 +693,77 @@ const gearRows = (gear) => gear.map((g) => `<tr><td>${g.qty ? g.qty + '×' : '�
 const owned = rentalsData.cases.flatMap((c) => c.gear.filter((g) => !(g.tags || []).includes('sourced') && !/crew|operator|technician|live vj/i.test(g.model)));
 writePage('rentals/index.html', shell({
   title: 'DJ, sound & lighting rentals in Philadelphia · No Nonsense',
-  desc: 'Rent CDJ-3000s, a DJM-A9, EV tops and subs, moving heads, haze, a laser with tech, and a generator in Philadelphia. Pickup, delivery, or full setup.',
+  desc: 'Rent CDJ-3000s, a DJM-A9, EV tops and subs, moving heads, haze, a laser with tech, and a generator in Philadelphia. Quote-only, with a No Nonsense technician on site.',
   pathname: '/rentals/',
   ld: [{
     '@context': 'https://schema.org', '@type': 'Service', '@id': `${SITE}/rentals/#service`, name: 'DJ, sound, lighting, and video rentals',
     serviceType: 'Event production equipment rental', url: `${SITE}/rentals/`,
     provider: { '@type': 'Organization', '@id': ORG_ID, name: 'No Nonsense Collective', url: `${SITE}/` },
     areaServed: { '@type': 'City', name: 'Philadelphia', containedInPlace: { '@type': 'State', name: 'Pennsylvania' } },
-    hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Rental packages', itemListElement: rentalsData.cases.map((c) => ({ '@type': 'OfferCatalog', name: c.name, itemListElement: c.gear.map((g) => ({ '@type': 'Offer', itemOffered: { '@type': 'Product', name: g.model } })) })) }
+    /* Gear is rented, not sold: each item is offered as a rental Service. A Product here would need a sale price Google can show. */
+    hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Rental packages', itemListElement: rentalsData.cases.map((c) => ({ '@type': 'OfferCatalog', name: c.name, itemListElement: [
+      ...(Number.isFinite(c.priceFrom) && c.priceFrom > 0 ? [{ '@type': 'Offer', itemOffered: { '@type': 'Service', name: c.name, serviceType: 'Equipment rental' }, priceSpecification: { '@type': 'UnitPriceSpecification', minPrice: c.priceFrom, priceCurrency: PRICE_CURRENCY, ...(c.priceUnit ? { unitText: c.priceUnit } : {}) } }] : []),
+      ...c.gear.map((g) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: g.model, serviceType: 'Equipment rental' } }))
+    ] })) }
   }],
   trail: [['Home', '/'], ['Rentals', '/rentals/']],
   body: `<p class="kicker">Production rentals · Philadelphia</p><h1>DJ, sound + lighting rentals</h1>
-<p class="lede">The gear we run our own nights on, for your room: Pioneer CDJ-3000s and a DJM-A9, EV tops and 18" subs, moving heads, haze, a laser (always with our tech), projection with live VJ, and a 3300W generator. Pickup, delivery, or delivery with setup. Nothing is reserved until you accept the written quote.</p>
+<p class="lede">The gear we run our own nights on, for your room: Pioneer CDJ-3000s and a DJM-A9, EV tops and 18" subs, moving heads, haze, a laser (always with our tech), projection with live VJ, and a 3300W generator. Rentals are quote-only. A No Nonsense technician is on site with the gear. We confirm gear, crew, delivery and price in a written quote. Nothing is reserved until you accept the written quote.</p>
 <a class="btn" href="/#rentals" data-umami-event="rentals-page-build">Build a request</a><a class="btn ghost" href="mailto:${SOCIAL.email}?subject=${encodeURIComponent('Rental request')}">Email us</a>
 ${rentalsData.zones.map((z) => `<h2>${esc(z.ref)} · ${esc(z.name)}</h2>${rentalsData.cases.filter((c) => c.zone === z.id).map((c) => `<section class="case"><h3>${esc(c.name)} <small class="tag">${esc(c.ref)}</small></h3><p>${esc(c.blurb)}</p>${priceLine(c) ? `<p><b>${esc(priceLine(c))}</b>, confirmed in a written quote.</p>` : ''}<table class="gear"><thead><tr><th>Qty</th><th>Gear</th><th>Notes</th></tr></thead><tbody>${gearRows(c.gear)}${c.addon ? gearRows([{ qty: 1, model: c.addon.gear + ' (add-on)', tags: ['tech'], note: 'Only with our laser technician. Beams stay above the crowd unless the venue holds an approved variance.' }]) : ''}</tbody></table><p><small>${c.circuits ? `Draws about ${c.circuits} × 20A circuit${c.circuits > 1 ? 's' : ''}.` : c.provides ? `Provides a ${esc(c.provides)}.` : 'No power draw of its own.'}</small></p></section>`).join('')}`).join('')}
 <h2>How it works</h2><ol><li>Build the manifest on the <a href="/#rentals">rentals screen</a>. It adds power, video path, and rider questions to your request.</li><li>We confirm exact gear, crew, delivery, and price in writing.</li><li>You accept the quote and we lock the date.</li></ol>
 <p>Full inventory: ${owned.map((g) => esc(g.model)).join(' · ')}.</p>`
 }), '/rentals/');
+
+/* ---------- Stickers: /stickers/ (not in the main nav) ---------- */
+const STICKERS = [
+  { file: '01-banner', name: 'Banner', size: '4 × 2 in', note: 'QR', w: 1000, h: 500, alt: 'Banner sticker. Black label with the slanted No Nonsense Since 2024 logo and a QR code.' },
+  { file: '02-next-drop', name: 'Ticket Stub', size: '4 × 2 in', note: 'QR · ticket die-cut', w: 1000, h: 500, alt: 'Ticket Stub sticker. Amber ticket stub with a QR code stub.' },
+  { file: '03-find-the-rave', name: 'Route Poster', size: '2.5 × 3 in', note: 'QR', w: 833, h: 1000, alt: 'Route Poster sticker. Black poster with the No Nonsense logo, a pink X on a map-style route, and a small QR code.' },
+  { file: '04-collective-label', name: 'Collective Label', size: '3.5 × 1.75 in', note: 'QR', w: 1000, h: 500, alt: 'Collective Label sticker. Paper-white label with the No Nonsense logo, No Nonsense Collective, Philadelphia after hours, and a QR code.' },
+  { file: '05-nn-icon', name: 'NN Icon', size: '2.25 in square', note: 'Contour die-cut', w: 1000, h: 1000, alt: 'NN Icon sticker. Amber NN letters over pink dashes on a black rounded square with a white contour border.' },
+  { file: '06-slant-logo', name: 'Slant Logo', size: '3.9 × 2.1 in', note: 'Contour die-cut', w: 1000, h: 526, alt: 'Slant Logo sticker. The slanted No Nonsense Since 2024 logo cut to its outline with a white border.' },
+  { file: '07-x-marks-the-drop', name: 'X Circle', size: '2.4 in circle', note: 'Circle die-cut', w: 1000, h: 1000, alt: 'X Circle sticker. Black circle with a large pink X.' },
+  { file: '08-find-the-rave', name: 'Text Cutout', size: '2.8 × 1.4 in', note: 'Contour die-cut', w: 1000, h: 488, alt: 'Text Cutout sticker. Two words, one in bone and one in amber, on black, cut to its outline with a white border.' },
+  { file: '09-after-hours-seal', name: 'After Hours Seal', size: '3 in circle', note: 'Circle', w: 1000, h: 1000, alt: 'After Hours Seal sticker. Black circle with the amber NN icon in the middle and No Nonsense Collective around the edge.' },
+  { file: '10-route-strip', name: 'Route Strip', size: '5 × 1.25 in', note: 'Strip', w: 1000, h: 250, alt: 'Route Strip sticker. Black strip with the No Nonsense logo, No Nonsense Collective, Philadelphia, after hours, nononsensephilly.com, and a dotted route ending at a pink X.' },
+  { file: '11-rig-label', name: 'Rig Label', size: '3 × 2 in', note: 'Write-in rental-case label', w: 1000, h: 667, alt: 'Rig Label sticker. Rental-case label with the No Nonsense logo and blank write-in fields for rig type (DJ, sound, light), case number and return by.' },
+  { file: '12-address-drop', name: 'Address Strip', size: '4 × 1.25 in', note: 'Strip', w: 1000, h: 313, alt: 'Address Strip sticker. Black strip with a pink X in a dashed circle.' },
+];
+const STICKER_ZIP = 'media/stickers/nononsense-sticker-pack.zip';
+const zipKb = Math.round(fs.statSync(path.join(ROOT, STICKER_ZIP)).size / 1024 / 100) / 10;
+const stickerCard = (s, i) => `<li class="sticker"><div class="well"><img src="/media/stickers/web/${s.file}.webp" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}" decoding="async"${i < 2 ? ' fetchpriority="high"' : ' loading="lazy"'}></div>
+<div class="cap"><p class="meta-line"><span class="num">${s.file.slice(0, 2)}</span><b>${esc(s.name)}</b><span class="size">${esc(s.size)}</span></p><p class="note">${esc(s.note)}</p>
+<p class="files"><a href="/media/stickers/png/${s.file}.png" download="nononsense-${s.file}.png" aria-label="Download ${esc(s.name)} ${s.file.slice(0, 2)} PNG">PNG</a><a href="/media/stickers/svg/${s.file}.svg" download="nononsense-${s.file}.svg" aria-label="Download ${esc(s.name)} ${s.file.slice(0, 2)} SVG">SVG</a></p></div></li>`;
+const STICKER_STYLE = `.stickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin:20px 0 0;padding:0;list-style:none}
+.sticker{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;background:var(--surface);overflow:hidden}
+.well{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;padding:18px;background:#0d0b14}
+.well img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.cap{padding:12px 14px 14px}
+.meta-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0}
+.num{font:500 12px/1.4 var(--mono);color:var(--rose);letter-spacing:.1em}
+.size{margin-left:auto;font:500 12px/1.4 var(--mono);color:var(--muted)}
+.note{margin:2px 0 8px;font:500 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.files{margin:0;display:flex;gap:8px}
+.files a{display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:40px;border:1px solid var(--border);border-radius:999px;color:var(--text);font:500 12px/1 var(--mono);letter-spacing:.08em;text-decoration:none}
+.files a:hover,.files a:focus-visible{border-color:var(--amber);color:var(--amber)}
+.pack-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:18px 0 0}`;
+writePage('stickers/index.html', shell({
+  title: 'Stickers · No Nonsense Collective',
+  desc: 'Twelve No Nonsense Collective die-cut stickers. Download the full-resolution PNG and SVG for every design, or the whole pack as a zip.',
+  pathname: '/stickers/',
+  image: `${SITE}/media/stickers/web/01-banner.webp`,
+  imageAlt: 'No Nonsense Collective Banner sticker with a QR code',
+  trail: [['Home', '/'], ['Stickers', '/stickers/']],
+  extraStyle: STICKER_STYLE,
+  body: `<p class="kicker">Stickers</p><h1>No Nonsense stickers</h1>
+<p class="lede">Twelve die-cut stickers. Full-resolution PNG and SVG for every design.</p>
+<div class="pack-row"><a class="btn" href="/${STICKER_ZIP}" download aria-label="Download the sticker pack, a zip of all 12 PNGs and SVGs">Download pack (zip, ${zipKb} MB)</a></div>
+<p class="note" style="margin-top:14px">Sizes include the white border. The four QR codes open nononsensephilly.com. PNGs are 800 pixels per inch.</p>
+<ul class="stickers" aria-label="Sticker sheet">
+${STICKERS.map(stickerCard).join('\n')}
+</ul>`
+}), '/stickers/');
 
 /* ---------- Privacy ---------- */
 writePage('privacy/index.html', shell({
@@ -544,15 +777,15 @@ writePage('privacy/index.html', shell({
 <ul>
 <li><b>Analytics:</b> we count visits with Umami. It sets no cookies.</li>
 <li><b>Video and music:</b> YouTube thumbnails load from YouTube. Videos and SoundCloud tracks load from their servers when you play them.</li>
-<li><b>Forms:</b> the drop list keeps your email. The contact form keeps your name, email and message. Both are stored with Upstash and sent through Resend.</li>
+<li><b>Forms:</b> the mailing list keeps your email. The contact form keeps your name, email and message. Both are stored with Upstash and sent through Resend.</li>
 <li><b>Retention:</b> kept until you ask us to delete it.</li>
 <li><b>Unsubscribe or delete your data:</b> email <a href="mailto:${SOCIAL.email}?subject=${encodeURIComponent('Privacy request')}">${SOCIAL.email}</a>.</li>
 </ul>`
 }), '/privacy/');
 
 writePage('404.html', shell({
-  title: 'Not found · No Nonsense Collective', desc: 'This page moved or never existed.', pathname: '/404.html', noindex: true,
-  body: `<p class="kicker">404</p><h1>Wrong room.</h1><p class="lede">This page moved or never existed. The address drops day of show; this one didn't.</p><a class="btn" href="/">Find the rave</a><a class="btn ghost" href="/events/">All events</a>`
+  title: 'Not found · No Nonsense Collective', desc: 'This page moved or does not exist.', pathname: '/404.html', noindex: true,
+  body: `<p class="kicker">404</p><h1>Page not found</h1><p class="lede">This page moved or does not exist.</p><a class="btn" href="/">Home</a><a class="btn ghost" href="/events/">All events</a>`
 }), '/404.html', false);
 
 write('site.webmanifest', JSON.stringify({ name: 'No Nonsense Collective', short_name: 'No Nonsense', start_url: '/', display: 'standalone', background_color: '#07060c', theme_color: '#07060c', icons: [{ src: '/media/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/media/icon-512.png', sizes: '512x512', type: 'image/png' }] }, null, 2) + '\n');

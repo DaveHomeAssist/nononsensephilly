@@ -1,0 +1,147 @@
+# No Nonsense Collective site queue (Dec 21, 2026 to Jan 4, 2027)
+
+## How to claim
+This file is the shared work queue for every agent (Grok Bot, Codex, Claude). Full protocol: `/home/box/Dave/queues/CLAIM-PROTOCOL.md` on the shared box.
+1. `git fetch origin && git pull --rebase origin main`, then pick the first `open` task whose dependencies are `done`.
+2. Set `status: claimed`, `claimed_by` (for example `grokbot:nonsensor`, `codex:mickey`, `claude:duncan`), `claimed_at` and `lease_until` (+2h, America/New_York). Commit `queue: claim Q-00X (<agent>)` and push to `main`.
+3. If the push is rejected, pull and re-read this file. If someone else claimed it, pick the next `open` task. Never force-push or overwrite an active claim.
+4. Do the work on a branch, open a change for review, merge when every check is green, and verify on https://nononsensephilly.com. Then mark `[x]` / `status: done` with proof in `notes:` and push `queue: complete Q-00X (<agent>)`.
+5. One active claim per agent. Tasks marked `blocked` stay parked until the note's blocker clears. This repo is public: keep internal details out of this file, commits and change descriptions.
+
+Status values: `open` | `claimed` | `blocked` | `done`.
+
+## Phase 1: Held items (parked)
+
+- [ ] **Q-001** — AfterJinx 2026 event details on the site (venue, status)
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Live site shows the confirmed details on home, /events/, the event page, the .ics file and structured data.
+  - `notes:` Held pending event update. Live event changes stay parked.
+
+- [ ] **Q-002** — AfterJinx 2026 price on the site matches the tier on sale
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Site price equals the tier on sale, verified live.
+  - `notes:` Held pending event update. Price edit stays on hold.
+
+- [ ] **Q-003** — AfterJinx 2026 lineup
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Confirmed lineup is live, or the page still says TBA.
+  - `notes:` Held pending event update. Only confirmed artists go on lineups.
+
+- [ ] **Q-004** — Update NNC status pages in Notion
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Notion reflects the current state.
+  - `notes:` Paused per Notion write hold.
+
+- [ ] **Q-005** — Refresh creative assets (flyer, share images, stickers, logo animation) that still carry old text
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Approved art is live.
+  - `notes:` Waiting on creative approval from Nick. Also waits on Q-001.
+
+- [ ] **Q-006** — Legend of Delta 2026: the flyer image still prints the street address (page text says "South Philly")
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` No street address visible in the flyer on /events/legend-of-delta-2026/, the events list or the homepage.
+  - `notes:` No clean replacement art in the repo. Waiting on creative approval from Nick.
+
+- [ ] **Q-007** — Linktree and legacy site links point to nononsensephilly.com
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Linktree links to the site with current wording; the old park-rave-005 Pages site carries a canonical and a link to nononsensephilly.com.
+  - `notes:` Linktree needs its account holder. The legacy site lives in another repo. External changes stay parked.
+
+## Phase 2: Site backlog that can ship now
+
+- [x] **Q-008** — Embed click-to-load YouTube video and add VideoObject markup on /events/aftertronics-2026/ and /events/rooftop-nonsense-2025/
+  - `status:` `done`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-21T23:48:27-05:00`
+  - `lease_until:` `2026-12-22T01:48:27-05:00`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/nononsensephilly/pull/52`
+  - `done_when:` Both event pages play each video in place after a click (youtube-nocookie, nothing loaded from YouTube before the click), keep a plain YouTube link when JavaScript is off, carry valid VideoObject entries, all checks green, verified live.
+  - `notes:` Done Dec 21, 2026 by grokbot:nonsensor. Merged in #52 (`b38f1ac`), checks green. Live: /events/aftertronics-2026/ shows 5 click-to-load posters and 5 VideoObject entries, /events/rooftop-nonsense-2025/ shows 2 and 2, both HTTP 200. Browser check on the live pages at 390 and 1440 px: no player before click, click and Enter load the youtube-nocookie player, no-JS link works, axe clean.
+
+- [x] **Q-009** — Responsive flyer images (srcset) on /events/
+  - `status:` `done`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-22T00:00:57-05:00`
+  - `lease_until:` `2026-12-22T02:00:57-05:00`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/nononsensephilly/pull/53`
+  - `done_when:` /events/ tiles offer smaller WebP variants through `srcset`/`sizes`, mobile transfer drops measurably, all checks green, verified live.
+  - `notes:` Done Dec 22, 2026 by grokbot:nonsensor. Merged in #53 (`bb069d2`), checks green. Added 360w and 540w card copies; /events/ tiles (and the same tiles on artist pages) carry srcset. Live /events/ HTTP 200 with 14 srcset tiles. Flyer bytes on live /events/: 390 px DPR 2 went from 1,508 to 1,061 KiB, 1440 px DPR 1 from 1,508 to 609 KiB. DPR 3 phones and one-column widths up to 367 px still get the 720w card so nothing looks soft. The Cloudflare caching half stays deferred.
+
+- [x] **Q-010** — Event data status cleanup: legend-of-delta-2026 and build warnings
+  - `status:` `done`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-22T00:16:18-05:00`
+  - `lease_until:` `2026-12-22T02:16:18-05:00`
+  - `branch_or_pr:` `none`
+  - `done_when:` Recorded whether the `on-sale` status on legend-of-delta-2026 needs a change (the data readme says past is worked out from the end time), and any build warning that can be fixed without unconfirmed external data is fixed.
+  - `notes:` Done Dec 22, 2026 by grokbot:nonsensor. Audit only, no code or data change needed. (1) legend-of-delta-2026 keeps `status: on-sale`: the data readme says past is worked out from the end time, and the live page and /events/ already show it as Past with no Tickets button and no InStock offer. (2) The only build warning is lineup names with no artist record (Planet, Snotbug, TBA); adding artist records needs confirmed details, so it stays listed. (3) All 14 records: start, end and dateLabel agree (weekday, month, day), JSON-LD startDate/endDate/name match the data, canonicals are correct, every flyer, extra flyer and image exists, video IDs and uploadDate are set, all events are in sitemap.xml. (4) 1,825 internal links and assets across 57 pages resolve; the only unmatched ones are script templates and hash routes the homepage handles in script. (5) Leftover: events/legend-of-delta-2026/legend-of-delta-2026.ics is still served (HTTP 200) but no page links to it since the show is past. Removing it is a deletion, so it is left in place.
+
+- [x] **Q-011** — Verify the contact and rental request handoff (/api/request) on a phone-size screen
+  - `status:` `done`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-22T00:17:12-05:00`
+  - `lease_until:` `2026-12-22T02:17:12-05:00`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/nononsensephilly/pull/54`
+  - `done_when:` Result recorded: the form works at mobile width, or the gap is listed. No real requests sent to the crew inbox (mock the POST).
+  - `notes:` Done Dec 22, 2026 by grokbot:nonsensor. Tested the live homepage contact form and the rentals manifest handoff at 375x667 and 390x844 with every POST to the request API intercepted in the browser, so nothing reached the crew inbox. Passed: no horizontal overflow; inputs, selects and textarea are 16px (no iOS zoom); fields are 46-48px tall, the submit button 44px, the remember-me label 40px; every field has a label; empty submit shows inline errors, sets aria-invalid and moves focus to the first bad field; bad email is caught; Tab order follows the form; visible 2px focus outline; axe WCAG 2 A/AA/2.1 AA clean; rental "Continue to request" opens contact with subject Rentals & Production and the manifest in the message; success moves focus to the confirmation. Copy: rentals say quote-only with a technician on site, no rental prices, public email only. Fixed one bug: after a successful send the confirmation showed an empty "Copy request" box, because `.copy-box{display:grid}` overrode `hidden`. Merged in #54 (`099bd7a`), checks green. Live re-test at both widths, contact and rental, success and API-failure paths: the copy box stays hidden after a successful send and still shows the request text when the API fails.
+
+- [ ] **Q-012** — Complete missing event records (set times, production notes, media) where details are confirmed
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Confirmed details are added; nothing invented.
+  - `notes:` Needs details from the crew. Depends on Q-010 listing the gaps.
+
+- [ ] **Q-013** — YouTube metadata and thumbnail drafts (titles, descriptions, branded thumbnails)
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Drafts ready for upload.
+  - `notes:` Upgrade 14. Publishing needs YouTube Studio access; drafts only.
+
+## Phase 3: After the next show (Dec 30 to Jan 4)
+
+- [ ] **Q-014** — Move the next show to past on the site after it ends
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Live site shows the show as past, no ticket buttons, archive entry correct.
+  - `notes:` Held pending event update. Not before Dec 31.
+
+## Done
+
+- [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.

@@ -1,15 +1,15 @@
 {
-  "_readme": "One record per show. tools/build.mjs turns this into the Events cards, the Home next-show line, /events/<slug>/ pages, share images, and sitemap.xml. status: announced | on-sale | sold-out | cancelled. Past is worked out from the end time, so you never need to set it. venue.public=false keeps the street off the site: only the area shows until the day-of drop (scores-api /api/drop) reveals it.",
+  "_readme": "One record per show. tools/build.mjs turns this into the Events cards, the Home next-show line, /events/<slug>/ pages, share images, and sitemap.xml. status: announced | on-sale | sold-out | cancelled. Past is worked out from the end time, so you never need to set it. venue.public=false keeps the street off the site: only the area shows until the day-of address release (scores-api /api/drop) reveals it.",
   "events": [
     {
       "slug": "afterjinx-2026",
       "title": "AfterJinx 2026",
       "category": "afterparty",
-      "status": "announced",
-      "start": "2026-12-30T23:55:00-05:00",
+      "status": "on-sale",
+      "start": "2026-12-30T23:45:00-05:00",
       "end": "2026-12-31T06:00:00-05:00",
       "dateLabel": "Wed, Dec 30, 2026",
-      "summary": "HiJinx Night 1 unofficial afters. Doors 11:55 PM, music until 6 AM.",
+      "summary": "HiJinx Night 1 unofficial afters. Doors 11:45 PM, music until 6 AM. Tickets $30.",
       "presenters": [],
       "venue": {
         "name": "The Arts Loft",
@@ -17,6 +17,9 @@
         "public": true
       },
       "flyer": "afterjinx-2026",
+      "doors": "11:45 PM",
+      "ticketUrl": "https://posh.vip/e/afterjinx-2026",
+      "tiers": [{ "name": "General Admission", "price": 30 }],
       "door": {
         "age": "21+"
       },
@@ -25,7 +28,7 @@
           "label": "HiJinx Night 1 · Wed Dec 30",
           "sets": [
             [
-              "11:55",
+              "11:45",
               "Doors"
             ],
             [
@@ -86,10 +89,10 @@
       "start": "2026-11-13T22:00:00-05:00",
       "end": "2026-11-14T03:00:00-05:00",
       "dateLabel": "Fri, Nov 13, 2026",
-      "summary": "ZeldaRave VS DeltaRave. DeltaRave returns, with a twist: worlds unite for the first ever Zelda x Deltarune rave. Collision of the dark worlds: a multi-genre video game EDM night. All cosplay welcome; Undertale, Deltarune and Zelda cosplay encouraged. Limited free RSVP, then from $10; $20 day of. See you soon, travelers.",
+      "summary": "Zelda x Deltarune rave: a multi-genre video game EDM night. Cosplay welcome. Limited free RSVP, then from $10; $20 day of.",
       "presenters": [],
       "venue": {
-        "name": "2437 S 24th St",
+        "name": "South Philly",
         "area": "South Philly",
         "public": true
       },
@@ -234,7 +237,7 @@
       "start": "2026-05-15T23:45:00-04:00",
       "end": "2026-05-16T05:00:00-04:00",
       "dateLabel": "Fri, May 15, 2026",
-      "summary": "Advanced after-hours with Unpopular Opinion. 11:45 PM to 5 AM.",
+      "summary": "After-hours with Unpopular Opinion. 11:45 PM to 5 AM.",
       "presenters": [
         "Unpopular Opinion"
       ],
@@ -350,23 +353,28 @@
       "videos": [
         {
           "youtube": "CTwXR94xCoQ",
-          "title": "Figmvnt visuals, part 1"
+          "title": "Figmvnt visuals, part 1",
+          "uploadDate": "2026-03-07"
         },
         {
           "youtube": "ofaY-b8rMy4",
-          "title": "Figmvnt visuals, part 2"
+          "title": "Figmvnt visuals, part 2",
+          "uploadDate": "2026-03-07"
         },
         {
           "youtube": "dXDAtTCNQUw",
-          "title": "Figmvnt visuals, part 3"
+          "title": "Figmvnt visuals, part 3",
+          "uploadDate": "2026-03-07"
         },
         {
           "youtube": "Amp6U_WoPZ8",
-          "title": "Visuals: Orem"
+          "title": "Visuals: Orem",
+          "uploadDate": "2026-03-07"
         },
         {
           "youtube": "iB39ObrtEZE",
-          "title": "Visuals: Quackz"
+          "title": "Visuals: Quackz",
+          "uploadDate": "2026-03-06"
         }
       ]
     },
@@ -413,7 +421,7 @@
       "summary": "Two nights of unofficial HIJINX Festival afterparties, midnight to 8 AM.",
       "presenters": [],
       "venue": {
-        "name": "905 N Broad St",
+        "name": "North Broad",
         "area": "North Broad",
         "public": true
       },
@@ -568,7 +576,7 @@
       "summary": "A South Park-themed after party. 11:45 PM to 6:45 AM.",
       "presenters": [],
       "venue": {
-        "name": "905 N Broad St",
+        "name": "North Broad",
         "area": "North Broad",
         "public": true
       },
@@ -707,11 +715,13 @@
       "videos": [
         {
           "youtube": "v5LKsgSmvn4",
-          "title": "Live stream, part 1"
+          "title": "Live stream, part 1",
+          "uploadDate": "2025-06-07"
         },
         {
           "youtube": "T9SorIa2Yi4",
-          "title": "Live stream, part 2"
+          "title": "Live stream, part 2",
+          "uploadDate": "2025-06-07"
         }
       ]
     }

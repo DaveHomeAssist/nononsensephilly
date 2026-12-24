@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Drop admin · No Nonsense</title>
+<title>Day-of address · No Nonsense</title>
 <style>
 :root{color-scheme:dark;--bg:#07060c;--surface:#14121c;--text:#f4efe6;--muted:#c8c0d4;--amber:#ffb23e;--rose:#ff4f8b;--border:#322c3e}
 *{box-sizing:border-box}
@@ -27,14 +27,14 @@ small{color:var(--muted)}
 </head>
 <body>
 <main>
-  <h1>Day-of drop</h1>
+  <h1>Day-of address</h1>
   <p class="lede">The address is stored on the server and only shown on nononsensephilly.com after the reveal time. Nothing here is public.</p>
   <fieldset>
     <legend>Access</legend>
     <label for="tok">Admin token</label>
     <input id="tok" type="password" autocomplete="off" spellcheck="false">
     <small>Kept in this tab only. It's the DROP_ADMIN_TOKEN value in Vercel.</small>
-    <div class="btns"><button type="button" id="load">Load current drop</button></div>
+    <div class="btns"><button type="button" id="load">Load current address</button></div>
   </fieldset>
   <form id="f">
     <fieldset>
@@ -59,7 +59,7 @@ small{color:var(--muted)}
       <label for="truck">Truck path</label><input id="truck" maxlength="200">
       <label for="power">Power</label><input id="power" maxlength="200">
     </fieldset>
-    <div class="btns"><button class="go" type="submit">Save drop</button><button class="danger" type="button" id="clear">Clear drop</button></div>
+    <div class="btns"><button class="go" type="submit">Save address</button><button class="danger" type="button" id="clear">Clear address</button></div>
   </form>
   <div id="status" role="status" aria-live="polite">Enter the token, then load or save.</div>
 </main>
@@ -74,7 +74,7 @@ small{color:var(--muted)}
   }
   function local(iso){ var d=new Date(iso), p=function(n){ return (n<10?'0':'')+n; }; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
   function show(d){
-    if(!d.active){ st.textContent='No drop is set.'; return; }
+    if(!d.active){ st.textContent='No address is set.'; return; }
     st.textContent=(d.revealed?'LIVE: the address is public now.':'Waiting: reveals '+new Date(d.revealAt).toLocaleString()+'.')+'\n'+d.venue+' · '+d.address+'\nExpires '+new Date(d.expiresAt).toLocaleString()+'.';
   }
   $('load').addEventListener('click',function(){
@@ -98,7 +98,7 @@ small{color:var(--muted)}
       .then(show).catch(function(e){ st.textContent='Error: '+e.message; });
   });
   $('clear').addEventListener('click',function(){
-    if(!confirm('Clear the drop? The address disappears from the site.')) return;
+    if(!confirm('Clear the address? It disappears from the site.')) return;
     call('DELETE').then(show).catch(function(e){ st.textContent='Error: '+e.message; });
   });
 })();

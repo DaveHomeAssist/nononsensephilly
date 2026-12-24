@@ -51,7 +51,7 @@ export function body(req) {
   catch { throw Object.assign(new Error('invalid JSON'), { status: 400 }); }
 }
 
-/** Admin check for exports, with the same one-wrong-guess-per-5-seconds throttle as the drop. */
+/** Admin check for exports, with the same one-wrong-guess-per-5-seconds throttle as the address release. */
 export async function adminGate(req, res) {
   if (isAdmin(req)) return true;
   if (!(await firstIn(`nn:admin:fail:${clientIp(req)}`, 5))) { res.status(429).json({ error: 'slow down' }); return false; }

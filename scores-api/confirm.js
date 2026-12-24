@@ -21,7 +21,7 @@
       const response = await fetch('/api/confirm-signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }), signal: AbortSignal.timeout(45000) });
       const result = await response.json();
       if (!response.ok || !result.confirmed) throw new Error(result.error || 'Confirmation failed. Please try again.');
-      status.textContent = 'You’re confirmed. Watch your inbox for the next drop.';
+      status.textContent = 'You’re confirmed. Announcements will arrive by email.';
       button.textContent = 'Signup confirmed';
     } catch (error) {
       status.textContent = error.name === 'TimeoutError' ? 'That took too long. Please try again shortly.' : error.message;

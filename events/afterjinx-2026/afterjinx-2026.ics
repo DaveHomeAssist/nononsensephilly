@@ -5,12 +5,12 @@ CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
 UID:afterjinx-2026@nononsensephilly.com
-DTSTAMP:20261231T045500Z
-DTSTART:20261231T045500Z
+DTSTAMP:20261231T044500Z
+DTSTART:20261231T044500Z
 DTEND:20261231T110000Z
 SUMMARY:AfterJinx 2026 · No Nonsense
 LOCATION:The Arts Loft\, Philadelphia
-DESCRIPTION:HiJinx Night 1 unofficial afters. Doors 11:55 PM\, music until 6 AM. Get the drop: https://nononsensephilly.com/events/afterjinx-2026/
+DESCRIPTION:HiJinx Night 1 unofficial afters. Doors 11:45 PM\, music until 6 AM. Tickets $30. Details: https://nononsensephilly.com/events/afterjinx-2026/
 URL:https://nononsensephilly.com/events/afterjinx-2026/
 END:VEVENT
 END:VCALENDAR
