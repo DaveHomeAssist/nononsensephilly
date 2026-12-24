@@ -40,13 +40,13 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `notes:` Held pending event update. Only confirmed artists go on lineups.
 
 - [ ] **Q-004** — Update NNC status pages in Notion
-  - `status:` `blocked`
+  - `status:` `open`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Notion reflects the current state.
-  - `notes:` Paused per Notion write hold.
+  - `notes:` Unblocked Dec 24: there is no Notion write hold. Dave never asked for one.
 
 - [ ] **Q-005** — Refresh creative assets (flyer, share images, stickers, logo animation) that still carry old text
   - `status:` `blocked`
