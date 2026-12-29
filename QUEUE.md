@@ -14,14 +14,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
 
 ## Phase 1: Held items (parked)
 
-- [ ] **Q-001** — AfterJinx 2026 event details on the site (venue, status)
-  - `status:` `claimed`
+- [x] **Q-001** — AfterJinx 2026 event details on the site (venue, status)
+  - `status:` `done`
   - `claimed_by:` `codex:mickey`
   - `claimed_at:` `2026-12-28T23:48:51-05:00`
   - `lease_until:` `2026-12-29T01:48:51-05:00`
   - `branch_or_pr:` `codex/event-location`
   - `done_when:` Live site shows the confirmed details on home, /events/, the event page, the .ics file and structured data.
-  - `notes:` Confirmed venue update only. Other holds unchanged.
+  - `notes:` 2026-12-28. Verified Revolution Field House, arrival instructions and calendar live. On sale unchanged. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/e7e261ba88eb3569781175599b223bfd842d090b).
 
 - [ ] **Q-002** — AfterJinx 2026 price on the site matches the tier on sale
   - `status:` `blocked`
