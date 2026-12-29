@@ -3316,6 +3316,7 @@ function dress(i,x,z,h,guest){
    .replace("badge(x,y-12,t.text||String(i+1),i===selected?'#ffce6f':'white')",()=>`
   if(!$('itemLabels')?.checked)return
   const label=t.text&&!t.roomSet?(t.text.length>32?'Note '+(i+1):t.text):String(i+1)
+  if(x<0||y<0||x>w||y>h)return
   stacks.push({x,y,label,sel:i===selected})`)
    .replace("if(measuring.length===2){", `;(()=>{
   const phone=w<520,font=phone?13:12,pad=phone?14:16
@@ -3345,11 +3346,13 @@ function dress(i,x,z,h,guest){
    if(!chosen){
     let best=null,score=Infinity
     for(const [dx,dy] of offsets){
-     const cand=boxOf(Math.min(w-8,Math.max(8,group.x+dx)),Math.min(h-10,Math.max(10,group.y+dy)),str)
+     const cand=boxOf(group.x+dx,group.y+dy,str)
+     if(cand.x-cand.w/2<2||cand.x+cand.w/2>w-2||cand.y<8||cand.y>h-8)continue
      const n=placed.filter(p=>hits(cand,p)).length
      if(n<score){score=n;best=cand}
     }
-    chosen=best||boxOf(group.x,group.y-12,str)
+    if(!best)continue
+    chosen=best
    }
    if(Math.hypot(chosen.x-group.x,chosen.y-(group.y-12))>6){
     g.strokeStyle=col;g.lineWidth=1;g.beginPath();g.moveTo(group.x,group.y);g.lineTo(chosen.x,chosen.y+8);g.stroke()
