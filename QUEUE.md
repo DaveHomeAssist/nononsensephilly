@@ -173,6 +173,15 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify tools and saved layouts on the live map.
   - `notes:` 2026-12-28. Verified live tools, presets, placement, exports and reload. [Release commit](https://github.com/DaveHomeAssist/nononsensephilly/commit/4f948dcf8c36cbebc0ab071d69eeb6ba46cd7ddf).
 
+- [ ] **Q-018** — Staff venue map: playable front-of-house run level for the next show
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:foh`
+  - `claimed_at:` `2026-12-28T21:31:32-05:00`
+  - `lease_until:` `2026-12-28T23:31:32-05:00`
+  - `branch_or_pr:` `grokbot/venue-run`
+  - `done_when:` /staff/venue/run/ is live: all three rooms, load-in to doors to set to strike, pass or fail objectives, unresolved items shown as warnings, JSON export and printable overhead, working on phone and desktop; /staff/ carries noindex; checks green.
+  - `notes:` Builds on Q-016 and Q-017; the existing map stays as is.
+
 ## Done
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
