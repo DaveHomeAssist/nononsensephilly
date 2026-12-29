@@ -3509,10 +3509,10 @@ function installOverheadClearance(){
  const ceiling=4.374821, trussTop=13*0.3048
  const gap=ceiling-trussTop
  const feet=Math.floor(gap/0.3048), inches=Math.round((gap/0.3048-feet)*12)
- tag.textContent='Truss 13\'0" · ceiling 14\'4" · clearance '+feet+"' "+inches+'" · obstructions estimated'
+ tag.textContent=m.clientWidth<520?'1\'4" clearance':('Truss 13\'0" · ceiling 14\'4" · clearance '+feet+"' "+inches+'" · obstructions estimated')
  const place=()=>{
   const rect=m.getBoundingClientRect()
-  tag.style.left=(rect.left+8)+'px'
+  tag.style.left=(m.clientWidth<520?rect.right-96:rect.left+8)+'px'
   tag.style.top=(rect.bottom-28)+'px'
   tag.hidden=inspecting||!!audienceView?.camera
   group.visible=architecture.checked&&!inspecting
@@ -3587,12 +3587,25 @@ function installEstimatedWalls(){
  })
  const place=()=>{
   const rect=m.getBoundingClientRect()
+  if(m.clientWidth<520){
+   let legend=document.getElementById('estimatedLegend')
+   if(!legend){
+    legend=document.createElement('span')
+    legend.id='estimatedLegend'
+    legend.textContent='estimated walls'
+    legend.style.cssText='position:fixed;pointer-events:none;background:#5a3b12eb;color:#ffe7c2;border-radius:4px;padding:2px 5px;font:bold 11px system-ui;z-index:3'
+    document.body.append(legend)
+   }
+   legend.style.left=(rect.right-112)+'px'
+   legend.style.top=(rect.top+64)+'px'
+   legend.hidden=!architecture.checked||inspecting
+  }
   for(const {el,mark} of layerTags){
    const p=new T.Vector3(mark.x,.2,mark.z).project(c)
    el.style.left=(rect.left+(1+p.x)*rect.width/2)+'px'
    el.style.top=(rect.top+(1-p.y)*rect.height/2)+'px'
    el.style.transform='translate(-50%,-120%)'
-   el.hidden=!architecture.checked||inspecting||Math.abs(p.x)>1||Math.abs(p.y)>1
+   el.hidden=m.clientWidth<520||!architecture.checked||inspecting||Math.abs(p.x)>1||Math.abs(p.y)>1
   }
  }
  const previous=draw
