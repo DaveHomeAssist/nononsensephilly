@@ -263,7 +263,7 @@ function evaluate(){
   let pa=0,lx=0;const cells=[];for(const [x,z] of pts){const p=tops.some(t=>cone(t,x,z,16,50)),l=lights.some(t=>roleOf(t.id)==='ambient'?Math.hypot(t.x-x,t.z-z)<3:cone(t,x,z,t.id==='lasercube-2w'?12:9.5,70));pa+=p;lx+=l;cells.push([x,z,p,l])}
   cov[room]={pa:pts.length?pa/pts.length:0,lx:pts.length?lx/pts.length:0,cells,n:pts.length}}
  // booths
- function booth(room){const on=inRoom(room).filter(i=>onTable(i.id)&&i.y>0);const st=on.some(i=>roleOf(i.id)==='standalone');const decks=on.filter(i=>i.id==='cdj-3000').length,mix=on.some(i=>i.id==='djm-a9');return {ok:st||(decks>=2&&mix),txt:st?'standalone unit on a table':decks+' decks, '+(mix?'mixer':'no mixer')+' on a table'}}
+ function booth(room){const on=inRoom(room).filter(i=>onTable(i.id)&&i.y>0&&tableUnder(i));const st=on.some(i=>roleOf(i.id)==='standalone');const decks=on.filter(i=>i.id==='cdj-3000').length,mix=on.some(i=>i.id==='djm-a9');return {ok:st||(decks>=2&&mix),txt:st?'standalone unit on a table':decks+' decks, '+(mix?'mixer':'no mixer')+' on a table'}}
  const subOK=room=>{const subs=inRoom(room).filter(i=>roleOf(i.id)==='sub');return subs.length>0&&subs.every(s=>!flags[s.uid]||!flags[s.uid].some(f=>f.includes('amp')))};
  const roomCables=room=>cables.filter(c=>c.from.room===room);
  const cableOK=room=>roomCables(room).every(c=>!c.hits.length);
@@ -366,8 +366,13 @@ canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;p
 function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(drag&&drag.it&&drag.moved)refresh();if(pointers.size===0)drag=null}
 canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY<0?1.12:1/1.12)},{passive:false});
-function rotateSel(step){if(!selected||S.phase!=='load')return;const old=selected.angle;selected.angle=((selected.angle+step)%360+360)%360;const why=hardConflict(selected);if(why){selected.angle=old;toast(why);return}
- if(selected.id==='table')for(const o of S.items)if(onTable(o.id)&&o.y>0&&inside(selected,o.x,o.z))o.angle=((o.angle+step)%360+360)%360;
+function rotateSel(step){if(!selected||S.phase!=='load')return;const t=selected,old=t.angle,norm=v=>((v%360)+360)%360;
+ const riders=t.id==='table'?S.items.filter(o=>o!==t&&!o.packed&&onTable(o.id)&&o.y>0&&inside(grow(t,.01),o.x,o.z)):[];
+ const saved=riders.map(o=>[o.x,o.z,o.angle,o.room]);
+ t.angle=norm(old+step);const a=step*Math.PI/180;
+ for(const o of riders){const dx=o.x-t.x,dz=o.z-t.z;o.x=t.x+dx*Math.cos(a)+dz*Math.sin(a);o.z=t.z-dx*Math.sin(a)+dz*Math.cos(a);o.angle=norm(o.angle+step);o.room=roomOf(o.x,o.z)}
+ const why=hardConflict(t)||riders.map(o=>hardConflict(o)||(inside(grow(t,.01),o.x,o.z)?'':'Gear would leave the table')).find(Boolean)||'';
+ if(why){t.angle=old;riders.forEach((o,i)=>{[o.x,o.z,o.angle,o.room]=saved[i]});toast(why);return}
  syncGear();refresh()}
 function removeSel(){if(!selected||S.phase!=='load')return;const t=selected;S.items=S.items.filter(i=>i!==t&&!(t.id==='table'&&onTable(i.id)&&i.y>0&&inside(t,i.x,i.z)));select(null);syncGear();refresh()}
 window.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
@@ -502,6 +507,7 @@ function download(name,text,type){const a=document.createElement('a');a.href=URL
 function importData(text){const v=JSON.parse(text);if(v.schema!=='nnc-venue-run/1'||!Array.isArray(v.items)||v.items.length>160)throw Error('Not a FOH run file');
  const items=[];for(const o of v.items){if(!def(o.id))throw Error('Unknown item '+o.id);for(const k of ['x','z','angle'])if(!Number.isFinite(o[k]))throw Error('Bad coordinate');const it=newItem(o.id,o.x,o.z,((o.angle%360)+360)%360);it.y=Number.isFinite(o.y)?o.y:0;items.push(it)}
  if(v.ring&&Number.isInteger(v.ring.sizeFt)&&v.ring.sizeFt>=12&&v.ring.sizeFt<=24)S.ring.size=v.ring.sizeFt;$('ringSize').value=S.ring.size;$('ringOut').textContent=S.ring.size+' ft';
+ if(Number.isFinite(v.planningHeadcount))S.headcount=Math.min(400,Math.max(50,Math.round(v.planningHeadcount/10)*10));$('headcount').value=S.headcount;$('headOut').textContent=S.headcount;
  S.items=items;S.layoutName=String(v.layoutName||'Imported').slice(0,60);$('layoutName').value=S.layoutName;buildVenue();resetRun(true);toast('Imported '+items.length+' items')}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function overheadSVG(){const ev=evaluate(),k=22,x0=-6.6,z0=-19.2,W=(25.6-x0)*k,H=(15.6-z0)*k,X=x=>((x-x0)*k).toFixed(1),Z=z=>((z-z0)*k).toFixed(1);
@@ -574,7 +580,7 @@ buildVenue();setPhase('load');syncGear();resize();fit(true);refresh();requestAni
 
 // Test and automation hook (read-mostly). Used by tests/venue-run.mjs.
 window.__fohRun={state:S,evaluate,exportData,overheadSVG,layouts:Object.keys(LAYOUTS),
- load(name){loadPlan(LAYOUTS[name],'03 FOH Run Plan')},place:(id,x,z,a)=>!!tryPlace(id,x,z,a||0),openDoors:()=>openDoors(),
+ load(name){loadPlan(LAYOUTS[name],'03 FOH Run Plan')},rotate(uid,step){const it=S.items.find(i=>i.uid===uid);if(it){select(it);rotateSel(step)}},importText:t=>importData(t),place:(id,x,z,a)=>!!tryPlace(id,x,z,a||0),openDoors:()=>openDoors(),
  skip(){$('goBtn').click()},
  screenOf(x,z,y=0){const v=new T.Vector3(x,y,z).project(cam),r=canvas.getBoundingClientRect();return {x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}},setClock(m){S.clock=m},manifest,unresolved};
 })();

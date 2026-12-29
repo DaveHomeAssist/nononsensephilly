@@ -92,6 +92,9 @@ try {
     await page.keyboard.press('Escape');
     const ev = await page.evaluate(() => window.__fohRun.evaluate().obj.filter((o) => !o.pass).map((o) => o.id + ': ' + o.detail));
     assert.deepEqual(ev, [], name + ': suggested layout passes every check');
+    // Rotating a loaded DJ table carries its gear with it and keeps the booth valid.
+    const rot = await page.evaluate(() => { const R = window.__fohRun, t = R.state.items.find((i) => i.id === 'table' && i.room === 'main'); const ride = () => R.state.items.filter((i) => i.y > 0 && i.room === 'main').map((i) => [+i.x.toFixed(3), +i.z.toFixed(3), i.angle]); const a = ride(); R.rotate(t.uid, 90); const b = ride(); const okMid = R.evaluate().obj.find((o) => o.id === 'main-booth').pass; R.rotate(t.uid, -90); return { moved: JSON.stringify(a) !== JSON.stringify(b), back: JSON.stringify(ride()) === JSON.stringify(a), okMid, angle: t.angle }; });
+    assert.ok(rot.back && rot.angle === 180, name + ': table rotation round-trips ' + JSON.stringify(rot));
     if (SHOTS) {
       const objTab = page.locator('.tabs [data-tab=obj]');
       if (mobile) await objTab.click();
@@ -111,6 +114,9 @@ try {
     assert.ok(data.objectives.every((o) => o.pass));
     assert.ok(data.unresolved.some((u) => /Bathrooms/.test(u.item)) && data.unresolved.some((u) => /Capacity/.test(u.item)));
     assert.ok(new Set(data.items.map((i) => i.room)).size === 3, 'gear in all three rooms');
+    // Import restores the plan's headcount.
+    const head = await page.evaluate((txt) => { const v = JSON.parse(txt); v.planningHeadcount = 320; window.__fohRun.importText(JSON.stringify(v)); return window.__fohRun.state.headcount; }, JSON.stringify(data));
+    assert.equal(head, 320, 'import restores planning headcount');
 
     // Printable overhead.
     await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
