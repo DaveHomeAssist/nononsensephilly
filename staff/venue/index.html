@@ -3332,6 +3332,17 @@ function dress(i,x,z,h,guest){
    .replace("t.anchor?'Ring':'Floor'", "t.anchor?'Ring':t.y>0?'Elevated':'Floor'")
    .replace('1.31;e=plan','-1.18;e=plan')
    .replace('Drag to orbit · Shift-drag to pan · Select a card to place','Drag to orbit · Arrows to pan · Scroll to zoom · Pick gear, then click the floor')
+   .replace('window.onresize=draw\nnew ResizeObserver(draw).observe(m)',()=>`window.onresize=draw
+new ResizeObserver(draw).observe(m)
+r.domElement.addEventListener('webglcontextlost',ev=>ev.preventDefault())
+r.domElement.addEventListener('webglcontextrestored',()=>{
+ s.traverse(o=>{
+  const mats=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]
+  for(const mat of mats){mat.needsUpdate=true;if(mat.map)mat.map.needsUpdate=true}
+  if(o.geometry&&o.geometry.attributes)for(const key of Object.keys(o.geometry.attributes))o.geometry.attributes[key].needsUpdate=true
+ })
+ draw()
+})`)
    .replace('</body></html>',()=>'<script>;('+installSiteFixes.toString()+')()<\/script></body></html>')
    .replace('<body>',()=>'<body><script>document.body.classList.add("light")<\/script>'+bridge)
 }
