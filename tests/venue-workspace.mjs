@@ -17,7 +17,8 @@ try{
     await p.goto(url)
     await p.frameLocator('iframe').locator('#venueMap').waitFor()
     const f=p.frames()[1]
-    await f.click('.lzOpen');await f.click('#lzPlace')
+    await f.click('[data-section=lights]');await f.click('#lzPlace')
+    await f.click('#laserMore summary')
     await f.selectOption('#lz-pattern','tunnel')
     await f.waitForFunction(()=>document.getElementById('draftBadge').textContent==='Saved here')
     const original=await f.evaluate(()=>current)
@@ -36,7 +37,7 @@ try{
     }
     await run.click('[data-tab=files]');await run.locator('#layoutName').fill('Rehearsal only')
     await run.click('#returnLaser')
-    await f.locator('#laserPanel.open').waitFor()
+    await f.locator('#laserMore[open] #lz-pattern').waitFor()
     assert.equal(await f.evaluate(()=>current),original)
     await f.click('#venueMap');await f.click('#venueRun')
     await run.click('#returnMap')
