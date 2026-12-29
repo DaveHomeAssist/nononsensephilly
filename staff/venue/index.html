@@ -3371,7 +3371,7 @@ function dress(i,x,z,h,guest){
    .replace('function printPlan(){','function printPlan(keyCanvas){')
    .replace('out.height=layer.height+104','out.height=layer.height+104+(keyCanvas?.height||0)')
    .replace('out.toBlob(blob=>download', 'if(keyCanvas){g.resetTransform();g.drawImage(keyCanvas,0,layer.height+104)};out.toBlob(blob=>download')
-   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\n'+fitVenueRenderer.toString()+';'+mergeBufferGeometries.toString()+';'+mergeStaticMeshes.toString()+';'+installDrawBudget.toString()+';installDrawBudget()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n'+installEstimatedWalls.toString()+';installEstimatedWalls()\n'+installFieldOpening.toString()+';installFieldOpening()\n'+installOverheadClearance.toString()+';installOverheadClearance()\nfor(const t of items)if(t.obj&&!["minibeam-600","mbt-disco","lasercube-2w"].includes(t.id))mergeStaticMeshes(t.obj)\n<\/script>')
+   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\n'+fitVenueRenderer.toString()+';'+mergeBufferGeometries.toString()+';'+mergeStaticMeshes.toString()+';'+installDrawBudget.toString()+';installDrawBudget()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n'+installEstimatedWalls.toString()+';installEstimatedWalls()\n'+installFieldOpening.toString()+';installFieldOpening()\n'+installOverheadClearance.toString()+';installOverheadClearance()\nfor(const t of items)if(t.obj&&!["minibeam-600","mbt-disco","lasercube-2w"].includes(t.id))mergeStaticMeshes(t.obj)\n'+installPinchZoom.toString()+';installPinchZoom()\n<\/script>')
    .replace("'Zones','Notes']","'Zones','Notes','Rigging','Bar','Security']")
    .replace("'#edcb4f']","'#edcb4f','#8ad4d8','#efac67','#d2de38']")
    .replace("const categoryOf=id=>","const categoryOf=id=>['orderbar','pickupbar','stockbar','icebox','barcrew','barline','bar','rollingbar'].includes(id)?'Bar':['security','checkin'].includes(id)?'Security':['tripod','ladder','stand','truss'].includes(id)?'Rigging':['mbt-disco','minibeam-600'].includes(id)?'Lighting':")
@@ -3393,10 +3393,37 @@ r.domElement.addEventListener('webglcontextrestored',()=>{
  draw()
 })`)
    .replace('<!doctype html>',()=>`<!doctype html><script>window.__venueHostDpr=${hostDpr}<\/script>`)
+   .replace('m.onpointerdown=ev=>{\n if(drag)return','m.onpointerdown=ev=>{\n if(drag||window.__venuePinch)return')
+   .replace('m.onpointermove=ev=>{\n if(!drag){','m.onpointermove=ev=>{\n if(window.__venuePinch)return\n if(!drag){')
    .replace('let w=m.clientWidth,h=m.clientHeight;r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(w,h)','let w=m.clientWidth,h=m.clientHeight;fitVenueRenderer(w,h)')
    .replace('r.setPixelRatio(Math.min(devicePixelRatio,2))','r.setPixelRatio(Math.min(window.__venueHostDpr||devicePixelRatio||1,2))')
    .replace('</body></html>',()=>'<script>;('+installSiteFixes.toString()+')()<\/script></body></html>')
    .replace('<body>',()=>'<body><script>document.body.classList.add("light")<\/script>'+bridge)
+}
+// Two-finger pinch zooms. One finger still orbits or pans.
+function installPinchZoom(){
+ const points=new Map()
+ let pinch=null
+ m.addEventListener('pointerdown',ev=>{
+  points.set(ev.pointerId,{x:ev.clientX,y:ev.clientY})
+  if(points.size===2){
+   const [a,b]=[...points.values()]
+   pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z}
+   window.__venuePinch=true
+   drag=null
+  }
+ },true)
+ m.addEventListener('pointermove',ev=>{
+  if(!points.has(ev.pointerId))return
+  points.set(ev.pointerId,{x:ev.clientX,y:ev.clientY})
+  if(!pinch||points.size!==2)return
+  const [a,b]=[...points.values()]
+  z=Math.min(160,Math.max(.5,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(1,pinch.d)))
+  draw()
+ },true)
+ const end=ev=>{points.delete(ev.pointerId); if(points.size<2){pinch=null; window.__venuePinch=false}}
+ m.addEventListener('pointerup',end,true)
+ m.addEventListener('pointercancel',end,true)
 }
 // Merge static gear meshes by material, and resize the canvas only when its size changes.
 function fitVenueRenderer(w,h){
