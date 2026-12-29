@@ -977,6 +977,189 @@ function installLighting(){
   }
  }
 
+ // Room 2 is a visual layer. It has no hardware output, inventory or venue geometry writes.
+ const night=(()=>{
+  let enabled=false,built=false,guests=[],mix=null,order=null,pickup=null
+  const original=presetState,load=loadSetup
+  presetState=()=>enabled?{...original(),roomNight:true}:original()
+  loadSetup=v=>{load(v);enabled=v?.roomNight===true}
+  const group=(parent,name)=>{const o=new T.Group();o.name=name;parent.add(o);return o}
+  const motion=group(s,'Room 2 night'),people=group(motion,'Room 2 guests')
+  const effects=group(motion,'Room 2 effects'),field=group(effects,'Field uplights'),booth=group(effects,'Second DJ lighting')
+  const barGlow=group(effects,'Bar lights'),shadows=group(motion,'Guest shadows')
+  const lamps=group(s,'Room 2 fill'),parts=[],fans=[],meters=[]
+  const audienceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+  const mint=0x22e5ff,rose=0xff33aa,purple=0x7539ff,gold=0xff9f51
+  function gradient(){
+   const el=document.createElement('canvas');el.width=el.height=128
+   const g=el.getContext('2d'),p=g.createRadialGradient(64,64,0,64,64,64)
+   for(const [u,a] of [[0,1],[.13,.72],[.44,.29],[.8,.056],[1,0]])p.addColorStop(u,'rgba(255,255,255,'+a+')')
+   g.fillStyle=p;g.fillRect(0,0,128,128);return new T.CanvasTexture(el)
+  }
+  let soft
+  function glow(parent,x,y,z,w,d,tint,alpha,face=false,shade=false){
+   const opts={map:soft,color:tint,transparent:true,opacity:alpha,depthWrite:false,blending:shade?T.NormalBlending:T.AdditiveBlending}
+   const o=face?new T.Sprite(new T.SpriteMaterial(opts)):new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({...opts,side:T.DoubleSide}))
+   if(!face)o.rotation.x=-Math.PI/2
+   o.position.set(x,y,z);o.scale.set(w,d,1);parent.add(o);return o
+  }
+  function bright(parent,x,y,z,w,h,d,color){
+   const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color}))
+   o.position.set(x,y,z);parent.add(o);return o
+  }
+  function lamp(parent,color,level,range){
+   const l=new T.PointLight(color,level,range,1.55);parent.add(l);return l
+  }
+  // Feather the shaft edges and fade near the ceiling, keeping the field behind the net.
+  function fan(parent,x,y,z,color,size,depth){
+   const shaft=new T.Mesh(new T.CylinderGeometry(size,.045,1,24,1,true).translate(0,.5,0),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+    uniforms:{tint:{value:new T.Color(color)},intensity:{value:depth}},
+    vertexShader:`varying vec3 n,v; varying float h;
+     void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;h=uv.y;gl_Position=projectionMatrix*p;}`,
+    fragmentShader:`varying vec3 n,v; varying float h;uniform vec3 tint;uniform float intensity;
+     void main(){float edge=abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(tint,intensity*edge*(1.-.86*h));}`
+   }))
+   shaft.position.set(x,y,z);parent.add(shaft)
+   const pool=glow(parent,x,4.073,z,2*size,2*size,color,.67)
+   glow(parent,x,y,z,.72,.72,color,.58,true)
+   const up=new T.Vector3(0,1,0),dir=new T.Vector3()
+   const aim=(a,b)=>{
+    dir.set(a,4.073-y,b);shaft.scale.y=dir.length()
+    shaft.quaternion.setFromUnitVectors(up,dir.normalize())
+    pool.position.set(x+a,4.073,z+b)
+   }
+   return {shaft,pool,aim}
+  }
+  let djLamp,orderLamp,danceLamp
+  const shade=[]
+  function build(){
+   built=true;soft=gradient()
+   for(const [geo,luminous] of [[new T.SphereGeometry(1,10,7),false],[new T.CylinderGeometry(1,1,1,10),false],[new T.CylinderGeometry(1,1,1,12),true]]){
+    const material=luminous?new T.MeshBasicMaterial():new T.MeshLambertMaterial({flatShading:true,emissive:0x0b0713})
+    const batch=new T.InstancedMesh(geo,material,600)
+    batch.frustumCulled=false;batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    parts.push(batch);people.add(batch)
+   }
+   for(let i=0;i<14;i++)shade.push(glow(shadows,0,.028,0,1.05,.69,0x03020e,.9,false,true))
+   djLamp=lamp(lamps,0x38bbff,4.2,4.3)
+   orderLamp=lamp(lamps,0xffb477,3.8,4.9)
+   danceLamp=lamp(lamps,0xff3199,2.7,4.2)
+   for(const [i,x] of [5.5,8.12,10.89,13.57].entries()){
+    const color=[purple,mint,rose,purple][i]
+    bright(field,x,.095,-3.15,.22,.15,.22,0x131828)
+    bright(field,x,.176,-3.15,.18,.02,.18,color)
+    glow(field,x,.026,-3.15,2.6,2.5,color,.64)
+    const f=fan(field,x,.19,-3.15,color,.69,.41);f.aim((i%2?1:-1)*.64,.32)
+    glow(field,x,1.12,-3.14,1.4,2.8,color,.22,true)
+   }
+   for(const sign of [-1,1]){
+    const c=sign<0?rose:mint
+    bright(booth,sign*.805,.036,0,.16,.072,.16,0x111426)
+    bright(booth,sign*.805,.077,0,.12,.01,.12,c)
+    fans.push(fan(booth,sign*.805,.09,0,c,.43,.51))
+    glow(booth,sign*.78,-.876,-.42,2.3,2.3,c,.43)
+   }
+   bright(booth,0,-.23,-.396,1.63,.354,.027,0x0b0920)
+   bright(booth,0,-.037,-.398,1.79,.016,.027,mint)
+   for(let i=0;i<32;i++){
+    const color=new T.Color(rose).lerp(new T.Color(mint),i/31)
+    meters.push(bright(booth,(i-15.5)*.048,-.25,-.415,.034,.1,.009,color))
+   }
+   for(const x of [-.94,.94]){
+    bright(barGlow,x,1,-.387,1.79,.018,.024,gold)
+    glow(barGlow,x,.017,-.58,2,1.25,gold,.38)
+   }
+   glow(barGlow,0,1.58,.89,3.5,1.32,gold,.25,true)
+  }
+  const point=(obj,x,z)=>{
+   const a=obj.angle*rad
+   return [obj.x+x*Math.cos(a)+z*Math.sin(a),obj.z+z*Math.cos(a)-x*Math.sin(a)]
+  }
+  function seat(label,index,base,x,z,h,turn,kind){
+   const [X,Z]=point(base,x,z)
+   if(X<4.55||X>14.27||Z< -11.65||Z> -4.77)return
+   if(guests.some(g=>Math.hypot(g.x-X,g.z-Z)<.65))return
+   if(items.some(t=>t.id!=='note'&&t.y<1.94&&LaserSim.inside(t,X,Z,kind==='dance'?.37:.26)))return
+   const camera=audienceView.remember()
+   if(camera&&Math.hypot(camera.x-X,camera.z-Z)<.86)return
+   guests.push({label,index,x:X,z:Z,h,theta:base.angle*rad+turn,kind})
+  }
+  const grassDay=grass.material.color.clone()
+  function sync(){
+   const crowd=$('lzCrowd').checked
+   const eye=audienceView.camera
+   const inside=!!eye&&audienceView.remember()?.x>4.04&&!audienceView.tour
+   const show=enabled&&!inspecting&&!audienceView.tour
+   const lit=show&&inside&&!black&&toggles.Lighting.checked
+   const dusk=show&&inside&&!houseLights
+   const activeScene=show&&(inside||!eye)
+   motion.visible=activeScene;lamps.visible=effects.visible=lit
+   grass.material.color.copy(grassDay).multiplyScalar(dusk?.105:1)
+   if(dusk){
+    for(const [o,v] of ambient)o.intensity=v*.105
+    diffuse.emissiveIntensity=.003
+   }
+   if($('nightGo'))$('nightGo').textContent=enabled?'View Room 2 night':'Room 2 night · save copy'
+   if(!activeScene)return
+   if(!built)build()
+   field.visible=restricted.checked
+   order=items.find(t=>t.id==='orderbar'&&t.obj.visible)
+   pickup=items.find(t=>t.id==='pickupbar'&&t.obj.visible)
+   mix=items.find(t=>t.id==='table'&&t.roomSet&&t.obj.visible&&t.x>4.13&&t.x<14.74&&t.z< -4.3)
+   booth.visible=djLamp.visible=danceLamp.visible=!!mix
+   barGlow.visible=orderLamp.visible=!!order&&!!pickup
+   guests=[]
+   if(mix){
+    booth.position.set(mix.x,mix.y+mix.h,mix.z);booth.rotation.y=mix.angle*rad
+    const [x,q]=point(mix,0,-.54),[u,v]=point(mix,.2,-3.2)
+    djLamp.position.set(x,2.26,q);danceLamp.position.set(u,2.48,v)
+    seat('DJ',81,mix,0,.812,1.77,Math.PI,'dj')
+    for(const [i,[px,pz,h,turn]] of [[-1.76,-2.45,1.61,1.23],[-1.13,-3.14,1.7,-1.17],[.59,-2.63,1.62,-.32],[1.46,-2.68,1.8,-1.18],[-.73,-4.06,1.59,.63],[.74,-3.58,1.72,-.62]].entries()){
+     seat('Dancer',[12,50,7,16,41,8][i],mix,px,pz,h,turn,'dance')
+    }
+   }
+   if(order&&pickup){
+    const x=(order.x+pickup.x)/2,q=(order.z+pickup.z)/2
+    barGlow.position.set(x,0,q);barGlow.rotation.y=order.angle*rad-Math.PI
+    orderLamp.position.set(x,2.43,q-.62)
+    for(const [i,[px,pz,h,a]] of [[-.44,.89,1.72,.37],[-.03,1.76,1.77,.26],[.36,2.56,1.60,-.36]].entries())seat('In line',[34,64,24][i],order,px,pz,h,Math.PI+a,'queue')
+    seat('Pickup',31,pickup,.29,1.03,1.73,Math.PI+.23,'queue')
+   }
+   people.visible=shadows.visible=crowd
+   people.userData.roles=guests.map(g=>g.label)
+   shade.forEach((p,i)=>{p.visible=!!guests[i];if(guests[i])p.position.set(guests[i].x,.026,guests[i].z)})
+
+  }
+  function move(t){
+   if(!built||!motion.visible)return
+   if(audienceMotion.matches)t=0
+   if(people.visible){
+    parts.forEach(p=>p.count=0)
+    for(const g of guests)window.festivalGuest(g.index,g.x,g.z,g.h,{...g,t,parts})
+    for(const p of parts){p.instanceMatrix.needsUpdate=true;if(p.instanceColor)p.instanceColor.needsUpdate=true}
+   }
+   if(!effects.visible||!booth.visible)return
+   fans.forEach((f,i)=>{
+    f.aim((i?1:-1)*(.87+Math.sin(t*1.06+i*.55)*1.19),-.72+.59*Math.cos(t*1.47+i))
+    f.shaft.visible=$('lzHaze').checked
+   })
+   meters.forEach((o,i)=>{
+    o.scale.y=.035+.235*Math.pow(.5+.5*Math.sin(i*.64+t*5+Math.cos(t*3.3-i*.31)*1.2),2)
+    o.position.y=-.37+o.scale.y*.5
+   })
+  }
+  return {sync,move,motion,lamps,get enabled(){return enabled},start(){
+   if(black)blackout(false)
+   $('lzCrowd').checked=true;$('lzHaze').checked=true
+   $('lzHouse').checked=houseLights=false
+   $('fxHouse').setAttribute('aria-pressed','false')
+   $('barView').click()
+   play(true);draw()
+  }}
+ })()
+ window.roomNight=night
+
  const oldSync=syncGear
  syncGear=()=>{
   dirty=true;oldSync();syncRoom();dressRoom();window.deskSync?.()
@@ -985,6 +1168,7 @@ function installLighting(){
    ambient.forEach(([lamp,intensity])=>lamp.intensity=intensity*.29)
    m.style.background='#08121e'
   }
+  night.sync();night.move(time)
   updateLight()
   if(audienceView.tour)groupFX.visible=receivers.visible=ledGroup.visible=false
  }
@@ -1035,11 +1219,11 @@ function installLighting(){
   try{
    if(dirty){
     for(const t of items)if(isLight(t))hide(t.obj)
-    hide(receivers);hide(groupFX);hide(laserScene.beam);hide(ledGroup)
+    hide(night.motion);hide(receivers);hide(groupFX);hide(laserScene.beam);hide(ledGroup)
     r.setRenderTarget(still);r.render(s,cam);r.setRenderTarget(null)
     restore();dirty=false
    }
-   for(const obj of s.children)if(obj!==gearLayer&&obj!==groupFX&&obj!==receivers&&obj!==laserScene.beam&&obj!==ledGroup&&!obj.isLight)hide(obj)
+   for(const obj of s.children)if(obj!==night.motion&&obj!==night.lamps&&obj!==gearLayer&&obj!==groupFX&&obj!==receivers&&obj!==laserScene.beam&&obj!==ledGroup&&!obj.isLight)hide(obj)
    for(const t of items)if(!isLight(t))hide(t.obj)
    r.render(plate,flatCamera);r.autoClear=false;r.render(s,cam)
   }finally{
@@ -1051,7 +1235,7 @@ function installLighting(){
   if(!playing)return
   if(!audienceView.tour&&!document.hidden&&now-last>40){
    const dt=Math.min(.1,(now-last)*.001);time+=dt;last=now;laserScene.advance(dt)
-   updateLight();drawMotion()
+   night.move(time);updateLight();drawMotion()
   }
   if(playing)animation=requestAnimationFrame(tick)
  }
@@ -2487,6 +2671,8 @@ function installSets(){
  document.head.append(styles)
  pane.innerHTML=`
   <div class="labelRow"><b>Room 2</b><span>Setup comparison</span></div>
+  <button id="nightGo" class="setChoice">Room 2 night · save copy</button>
+  <small>Bar line, dancing, booth lights and four field uplights. Use Crowd, House and Play in the 3D view. Visual effects only.</small>
   <label class="choice">A<select id="setA" aria-label="Setup A"></select></label>
   <label class="choice">B<select id="setB" aria-label="Setup B"></select></label>
   <div class="pair"><button id="viewA">Preview A</button><button id="viewB">Preview B</button></div>
@@ -2509,6 +2695,7 @@ function installSets(){
  }
  function propose(key){
   const plan=decode(data())
+  if(plan.setup)delete plan.setup.roomNight
   plan.items=plan.items.filter(t=>!t.roomSet)
   const list=plan.items,base=platform(plan.ring)
   function add(id,x,z,angle,text,y=0){
@@ -2633,13 +2820,22 @@ function installSets(){
  for(const side of ['A','B']){
   picker(side).onchange=$('view'+side).onclick=()=>{$('setResult').textContent='';preview(side)}
  }
- $('useSet').onclick=()=>{
+ $('useSet').onclick=()=>openCopy(false)
+ $('nightGo').onclick=()=>{
+  if(pending||drag){$('setResult').textContent='Finish the current edit first.';return}
+  if(roomNight.enabled)return roomNight.start()
+  openCopy(true)
+ }
+ function openCopy(nightMode){
   const info=$('setResult')
   if(pending||drag){info.textContent='Finish the current edit first.';return}
   if(titleBox.disabled||$('draftBadge').textContent==='Unsaved'){info.textContent='Autosave is unavailable. Export your backup first.';return}
   try{
-   const key=picker(which).value,plan=candidate(key)
-   if(last!==current||displayed!==JSON.stringify(plan)){refresh();info.textContent='Map changed. Review the refreshed preview.';return}
+   const key=nightMode?'night':picker(which).value
+   const furnished=items.some(t=>t.roomSet&&t.id==='table')&&items.some(t=>t.id==='orderbar')
+   const plan=nightMode?(furnished?data():propose('dj')):candidate(key)
+   if(nightMode)plan.setup={...plan.setup,roomNight:true}
+   if(!nightMode&&(last!==current||displayed!==JSON.stringify(plan))){refresh();info.textContent='Map changed. Review the refreshed preview.';return}
    const copies=storedNames.slice()
    function save(label,raw){
     let name=label,n=1
@@ -2647,7 +2843,7 @@ function installSets(){
     copies.push([name,raw]);return name
    }
    const old=save('Before Room 2 setup',JSON.stringify(data()))
-   const name=save(key.startsWith('saved:')?title(which)+' · copy':'AfterJinx • '+title(which),displayed)
+   const name=save(nightMode?'AfterJinx • Room 2 night':key.startsWith('saved:')?title(which)+' · copy':'AfterJinx • '+title(which),JSON.stringify(plan))
    localStorage.setItem(namesKey,JSON.stringify(copies));storedNames=copies;updateNames();saved.selectedIndex=copies.length-1
    const zoom=z,centre=focus.clone(),eye=audienceView.remember()
    applyLayout(plan);record()
@@ -2656,14 +2852,15 @@ function installSets(){
    }
    z=zoom;focus.copy(centre)
    if(eye)audienceView.returnTo(eye);else draw()
+   if(nightMode)roomNight.start()
    info.textContent='Opened '+name+'. Previous draft in “'+old+'”. Check the save indicator.'
   }catch(err){info.textContent=err.message}
  }
  for(const [id,view] of [['barView','bar'],['doorView','door']]){
   $(id).onclick=()=>{
-   const [x,y,q,u,v,w]=views[view]
+   const [x,y,q,u,v,w]=views[view],party=view==='bar'&&roomNight.enabled
    cancelPick();inspecting=false;drawer()
-   audienceView.returnTo({lights:true,x,z:q,yaw:Math.atan2(x-u,q-w),pitch:Math.atan2(v-y,Math.hypot(x-u,q-w))})
+   audienceView.returnTo({lights:true,roomParty:party,x:party?x+.18:x,z:party?q-.52:q,yaw:Math.atan2(x-u,q-w),pitch:party?-.155:Math.atan2(v-y,Math.hypot(x-u,q-w))})
   }
  }
  function floor(ctx,plan,detail){
@@ -2990,11 +3187,49 @@ async function boot(){
   frame.onload=()=>frame.contentWindow.postMessage(null,'*',[channel.port2])
   // Keep the simulator's global Space shortcut off focused disclosure and layer controls.
   const panelLaser=laserExtras
+   .replace('eyeCam.fov=eye?.dj?', 'eyeCam.fov=eye?.roomParty?Math.max(57,Math.min(108,2*Math.atan(.854/eyeCam.aspect)*180/Math.PI)):eye?.dj?')
+   .replace('eyeCam.position.set(eye.x,eye.dj?', 'eyeCam.position.set(eye.x,eye.roomParty?2.16:eye.dj?')
+   // The second room shares wardrobe and body proportions with the main crowd.
+   .replace('function dress(i,x,z,h){',`window.festivalGuest=dress
+function dress(i,x,z,h,guest){
+ const [round,tubePart,neon]=guest?.parts||batches
+ const beat=guest?guest.t*(5.4+i%3*.23)+i*1.573:0
+ const dancing=guest?.kind==='dance',dj=guest?.kind==='dj'
+ const sway=dancing?.092*Math.sin(beat*.5):0
+ const dip=dancing?.064*(.5+.5*Math.cos(beat)):dj?.026*(1+Math.sin(beat)):0`)
+   .replace('theta=Math.atan2(-1.81-x,8.8-z)', 'theta=guest?guest.theta+(dancing?.17*Math.sin(beat*.5):0):Math.atan2(-1.81-x,8.8-z)')
+   .replace('world=([a,b,d])=>new T.Vector3',`world=([a,b,d])=>{
+  const weight=Math.min(1,Math.max(0,(b-.11)/.8))
+  a+=sway*weight
+  if(b>.35&&b<.62)d+=dip*1.32
+  b-=dip*weight
+  return new T.Vector3`)
+   .replace('z+(-a*S+d*C)*scale)', 'z+(-a*S+d*C)*scale)}')
+   .replace('const raise=rand()<.18?', 'const raise=guest?(dancing?(i%3?1:-1):0):rand()<.18?')
+   .replace('  oval(...from,', `  if(dancing){
+   const p=beat*.5+k
+   elbow[0]+=k*.07*Math.sin(p);elbow[1]+=.096*Math.sin(p);elbow[2]+=.097*Math.cos(p)
+   wrist[0]+=k*.16*Math.sin(p);wrist[1]+=.14*Math.sin(p);wrist[2]+=.18*Math.cos(p)
+   if(!raised){wrist[1]+= .38;wrist[2]+=.14}
+  }
+  if(dj){elbow[2]=.14;wrist[1]=1.01+.045*Math.sin(beat+k);wrist[2]=.41}
+  oval(...from,`)
+   .replace(' const look=rand()', ` if(dj)for(const k of [-1,1])oval(k*.122,1.59,0,.04,.067,.066,0x202538)
+ const look=rand()`)
    .replace("eye={lights:true,tour:view,x:-1.81", "eye=view==='room'?{lights:true,tour:view,x:12.4,z:-12.82,yaw:-2.73,pitch:-.07}:view==='bath'?{lights:true,tour:view,x:16.12,z:-11.7,yaw:-2.22,pitch:-.08}:{lights:true,tour:view,x:-1.81")
    .replace("kind:glass?'glass':'wall',label:glass?", "kind:['FieldPartition','Partition1'].includes(part.name)?'unknown':glass?'glass':'wall',label:['FieldPartition','Partition1'].includes(part.name)?'Unverified opening':glass?")
    .replace('stopModel.visible=hasTarget()', 'stopModel.visible=toggles.Lighting.checked&&hasTarget()')
    .replace("const typing=ev.target.matches?.(", "const typing=ev.target.closest?.('.fold,#setsPane,[data-section=sets],#layersPane,[data-section=layers],#layers')||ev.target.matches?.(")
   frame.srcdoc=new TextDecoder().decode(bytes)
+   // History rebuilds the scene, but only explicit layout loads should recenter the map.
+   .replace('function applyLayout(v,index=-1){','function applyLayout(v,index=-1,keepView=false){')
+   .replace('cancelPick();inspecting=false;focus.set(0,0,0);z=1',`cancelPick()
+ if(!keepView){inspecting=false;focus.set(0,0,0);z=1}
+ else if(inspecting){
+  if(items[selected]&&built[selected]?.id===items[selected].id)index=selected
+  else inspecting=false
+ }`)
+   .replace('applyLayout(from.at(-1))','applyLayout(from.at(-1),-1,true)')
    .replace('Door widths estimated. ','')
    .replace('Ring · estimate','Ring')
    .replace('RING ≈','RING')
