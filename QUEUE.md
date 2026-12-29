@@ -15,13 +15,13 @@ Status values: `open` | `claimed` | `blocked` | `done`.
 ## Phase 1: Held items (parked)
 
 - [ ] **Q-001** — AfterJinx 2026 event details on the site (venue, status)
-  - `status:` `blocked`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `codex:mickey`
+  - `claimed_at:` `2026-12-28T23:48:51-05:00`
+  - `lease_until:` `2026-12-29T01:48:51-05:00`
+  - `branch_or_pr:` `codex/event-location`
   - `done_when:` Live site shows the confirmed details on home, /events/, the event page, the .ics file and structured data.
-  - `notes:` Held pending event update. Live event changes stay parked.
+  - `notes:` Confirmed venue update only. Other holds unchanged.
 
 - [ ] **Q-002** — AfterJinx 2026 price on the site matches the tier on sale
   - `status:` `blocked`
