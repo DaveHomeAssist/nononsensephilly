@@ -112,7 +112,7 @@ function adapter(){
   }
   port.postMessage('ready');flush()
  })
- return {navigate:()=>port.postMessage({switchStudy:true}),run:plan=>port.postMessage({run:plan}),getItem:k=>values.get(k)??null,setItem(k,v){
+ return {navigate:()=>port.postMessage({switchStudy:true}),saveFold:(id,closed)=>port?.postMessage({fold:{id,closed}}),run:plan=>port.postMessage({run:plan}),getItem:k=>values.get(k)??null,setItem(k,v){
   values.set(k,v);dirty=true
   if(!scheduled){scheduled=true;queueMicrotask(flush)}
  }}
@@ -1023,8 +1023,8 @@ function installLighting(){
    ctx.fillStyle='#081624ef';ctx.beginPath();ctx.roundRect(X-w/2,Y-11,w,22,4);ctx.fill()
    ctx.fillStyle=clr;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,X,Y)
   }
-  const v=laserScene.path(),blue='#71fff5',gold='#ffd27c',ice='#e9f4ff'
-  const ball=items.find(o=>o.id===BALL)
+  const v=toggles.Lighting.checked&&laserScene.path(),blue='#71fff5',gold='#ffd27c',ice='#e9f4ff'
+  const ball=items.find(o=>o.id===BALL&&o.obj.visible)
   if(v&&v.stopMargin>0&&(v.gap==null||v.gap>0)){
    const xy=[v.src,v.ends[0],v.ends[1]].map(p=>project(...p))
    ctx.beginPath();for(const p of xy)ctx.lineTo(...p);ctx.closePath()
@@ -1040,12 +1040,13 @@ function installLighting(){
    label([-.64,0,-.8],(mobile?'≥ ':'Floor ≥ ')+(Math.floor(v.low/ft*100)/100).toFixed(2)+' ft',blue,0,mobile?-65:-121)
   }
   for(const t of items){
+   if(!t.obj.visible)continue
    if(t.id==='prime-4')label([t.x,t.y+t.h,t.z],'DJ',ice,-22,0)
    if(t.id==='staff')label([t.x,0,t.z],'FOH',ice,0,48)
   }
   if(ball)label([ball.x,ball.y+.2,ball.z],'Ball ≈',gold,17,-40)
-  if(!mobile)for(const head of items.filter(o=>o.id===HEAD))label([head.x,head.y+.33,head.z],'MiniBeam',ice,-40)
-  label([1.6,0,-4],'Dance floor',ice)
+  if(!mobile)for(const head of items.filter(o=>o.id===HEAD&&o.obj.visible))label([head.x,head.y+.33,head.z],'MiniBeam',ice,-40)
+  if(toggles.Notes.checked)label([1.6,0,-4],'Dance floor',ice)
   ctx.restore()
  }
 
@@ -1071,8 +1072,9 @@ function installLighting(){
   root.innerHTML=`
    <div id="transport"><div id="playBtns"></div><div id="cams"></div>
    <div id="showOptions"></div>
-   <div id="studioNav"><button data-section="layout">Layout</button><button data-section="lights">Lights</button><button data-section="rig">Rig & bass</button></div></div>
+   <div id="studioNav"><button data-section="layout">Layout</button><button data-section="lights">Lights</button><button data-section="rig">Rig & bass</button><button data-section="layers">Layers</button></div></div>
    <div id="deskScroll">
+    <section id="layersPane" hidden aria-label="Equipment layers"></section>
     <section id="layoutPane"></section>
     <section id="lightsPane">
      <div class="labelRow"><b>LaserCube</b><span id="laserState">Off</span></div>
@@ -1125,7 +1127,7 @@ function installLighting(){
   }
   $('frontBall').onclick=()=>changeBall(true)
   $('midBall').onclick=()=>changeBall(false)
-  const names=['lights','rig','layout']
+  const names=['lights','rig','layout','layers']
   window.showDesk=which=>{
    if(audienceView.tour)follow.click()
    const pane=which==='laser'?'lights':which
@@ -1133,7 +1135,11 @@ function installLighting(){
     $(name+'Pane').hidden=name!==pane
     root.querySelector('[data-section="'+name+'"]').setAttribute('aria-pressed',String(name===pane))
    }
-   if(which==='laser')$('laserMore').open=true
+   if(which==='laser'){
+    if($('fold-laser')?.getAttribute('aria-expanded')==='false')$('fold-laser').click()
+    $('laserMore').open=true
+   }
+   if(pane==='layers')window.deskSync?.()
    $('deskScroll').scrollTop=0
    root.dataset.current=pane;draw()
    if(pane==='layout'&&audienceView.camera)resetView(true)
@@ -1214,7 +1220,7 @@ function installLighting(){
 #desk #standSlot .fxPair{margin:6px 0}
 #desk .fxPair{gap:4px}
 #desk #railList{font-weight:650}
-body.tour #desk :is(#transport,#layoutPane,#lightsPane,#rigPane){display:none!important}
+body.tour #desk :is(#transport,#layersPane,#layoutPane,#lightsPane,#rigPane){display:none!important}
 body.eye #eyeBar{top:auto;bottom:14px;left:240px;gap:4px}
 #eyeBar button{background:#111c2ada;color:white;border:1px solid #ffffff45;min-height:34px;min-width:34px}
 @media(min-width:1041px){body{grid-template-columns:228px minmax(0,1fr) 335px!important}#mapNav{max-width:calc(100vw - 586px)}}
@@ -1905,15 +1911,16 @@ function installTables(){
  // Use the same numbering in the downloadable crew plan.
  const originalPrint=printPlan
  printPlan=()=>{
-  if(!items.length)return originalPrint()
-  const columns=Math.max(1,Math.floor(layer.width/560)),rows=Math.ceil(items.length/columns)
+  const shown=items.map((t,i)=>({t,i})).filter(({t})=>toggles[categoryOf(t.id)].checked)
+  if(!shown.length)return originalPrint()
+  const columns=Math.max(1,Math.floor(layer.width/560)),rows=Math.ceil(shown.length/columns)
   const canvas=document.createElement('canvas')
   canvas.width=layer.width;canvas.height=64+rows*46
   const ctx=canvas.getContext('2d'),width=canvas.width/columns
   ctx.fillStyle='#132333';ctx.fillRect(0,0,canvas.width,canvas.height)
-  ctx.fillStyle='#8ef0db';ctx.font='bold 24px system-ui';ctx.fillText('LEGEND',22,36)
-  items.forEach((t,i)=>{
-   const x=Math.floor(i/rows)*width+22,y=82+(i%rows)*46,b=support(t)
+  ctx.fillStyle='#8ef0db';ctx.font='bold 24px system-ui';ctx.fillText(shown.length===items.length?'LEGEND':'LEGEND · '+shown.length+' of '+items.length+' shown',22,36,canvas.width-44)
+  shown.forEach(({t,i},n)=>{
+   const x=Math.floor(n/rows)*width+22,y=82+(n%rows)*46,b=support(t)
    ctx.fillStyle='#8ef0db';ctx.font='bold 22px system-ui';ctx.fillText('#'+(i+1),x,y)
    ctx.fillStyle='white';ctx.font='21px system-ui'
    ctx.fillText((t.text||nameOf(t.id))+(b?' · on #'+(items.indexOf(b)+1):''),x+68,y,width-105)
@@ -1940,6 +1947,190 @@ function installTables(){
  `
  document.head.append(css)
  document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!legend.hidden)close.click()})
+ refresh()
+}
+
+// Store only disclosure preferences, outside the layout and its undo history.
+const foldKey='nnc:folds:v1:'+slot
+const validFold=id=>typeof id==='string'&&/^[a-z-]{1,48}$/.test(id)
+function closedSections(){
+ try{
+  const ids=JSON.parse(localStorage.getItem(foldKey))
+  if(Array.isArray(ids))return ids.filter(validFold)
+ }catch{}
+ return []
+}
+function rememberSection({id,closed}){
+ if(!validFold(id)||typeof closed!=='boolean')return
+ const ids=new Set(closedSections())
+ if(closed)ids.add(id);else ids.delete(id)
+ try{localStorage.setItem(foldKey,JSON.stringify([...ids]))}catch{}
+}
+function installSections(closed){
+ const skin=document.createElement('style')
+ skin.textContent=`
+ body :is(#desk,#panel,#library) .foldedPart{display:none!important}
+ #desk #deskScroll .foldTitle,#library .foldTitle,#panel .foldTitle{margin:0;padding:0;letter-spacing:normal;width:100%}
+ #desk #deskScroll button.fold,#library button.fold,#panel button.fold{
+  display:flex;align-items:center;gap:8px;min-height:36px;margin:0;padding:4px 6px;
+  width:100%;background:transparent;color:var(--fg);border:0;font-size:13px;
+  text-align:left;font-weight:700;letter-spacing:normal;text-transform:none;line-height:1.35}
+ #desk #deskScroll button.fold:hover,#library button.fold:hover,#panel button.fold:hover{background:var(--fill)}
+ #desk #deskScroll button.fold::before,#library button.fold::before,#panel button.fold::before{
+  content:'';width:7px;height:7px;flex:none;margin:0 4px 0 1px;border:solid var(--accent);
+  border-width:0 2px 2px 0;transform:rotate(-45deg)}
+ #desk #deskScroll button.fold[aria-expanded=true]::before,#library button.fold[aria-expanded=true]::before,#panel button.fold[aria-expanded=true]::before{transform:translateY(-2px) rotate(45deg)}
+ button.fold :is(#count,#total,#laserState,.standCount,.deptCount){margin-left:auto;white-space:nowrap;color:var(--accent);font-variant-numeric:tabular-nums}
+ #desk #deskScroll .fold:focus-visible,#library .fold:focus-visible,#panel .fold:focus-visible,#layersPane button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+ #desk #deskScroll #toolbox .toolGroup{margin:0;padding:0;border-top:1px solid var(--edge)}
+ #desk #deskScroll #presets .fold::before{content:''}
+ #desk #deskScroll .labelRow .fold{font-size:14px}
+ #deskScroll{overflow-anchor:none}
+ #desk #studioNav{grid-template-columns:1fr 1fr 1.22fr 1fr}
+ #desk #studioNav button{padding-inline:1px;white-space:nowrap}
+ #desk #studioNav .filtered::after{content:' •';color:var(--accent)}
+ #layersPane{margin:0;border:0}
+ #layersPane .layerActions{display:flex;align-items:center;gap:5px}
+ #desk #layersPane .layerActions button{white-space:nowrap;flex:none;padding-inline:5px}
+ #desk #layerTotal{width:auto;min-width:0;overflow-wrap:anywhere;margin-right:auto;font-size:12px;letter-spacing:normal;font-variant-numeric:tabular-nums}
+ #layersPane .layerHelp{display:block;margin:7px 0 10px}
+ #layersPane .department{border-top:1px solid var(--edge);padding:3px 0}
+ #layersPane .deptBar{display:grid;grid-template-columns:minmax(0,1fr) 36px 48px;align-items:center;gap:4px}
+ #layersPane .deptBar label{display:grid;place-items:center;margin:0;height:36px;cursor:pointer}
+ #layersPane .deptBar input{width:17px;height:17px;cursor:pointer}
+ #desk #layersPane .deptBar .only{padding:3px}
+ #layersPane .deptItems{display:grid;gap:3px;padding:1px 0 6px 16px}
+ #layersPane .deptItems:empty{display:none}
+ #desk #layersPane .gearRow{display:flex;width:100%;align-items:center;text-align:left;gap:8px;overflow-wrap:anywhere;line-height:1.35;font-weight:500}
+ #layersPane .gearRow b{font-variant-numeric:tabular-nums;min-width:28px;text-align:center}
+ #layersPane .gearRow[aria-pressed=true] b{color:white}
+ #layersPane .muted .gearRow{opacity:.68;background:transparent}
+ #layersPane .muted .deptCount{color:var(--fg)}
+ @media(max-width:1040px){#desk #deskScroll button.fold,#layersPane .deptBar label,#desk #layersPane button{min-height:40px}}
+ @media(max-width:1040px) and (max-height:495px){#desk #studioNav button{font-size:10px}}
+ `
+ document.head.append(skin)
+ // Preserve each control's own hidden state, including conditional mount tools.
+ function fold(id,heading,parts){
+  const button=document.createElement('button')
+  button.type='button';button.className='fold';button.id='fold-'+id
+  if(heading.id){
+   const title=document.createElement('span')
+   title.id=heading.id;heading.removeAttribute('id')
+   title.append(...heading.childNodes);button.append(title)
+  }else button.append(...heading.childNodes)
+  heading.classList.add('foldTitle');heading.append(button)
+  button.setAttribute('aria-controls',parts.map((part,i)=>part.id||=button.id+'-'+i).join(' '))
+  function set(shut){
+   button.setAttribute('aria-expanded',String(!shut))
+   for(const part of parts)part.classList.toggle('foldedPart',shut)
+  }
+  set(closed.includes(id))
+  button.onclick=()=>{
+   const shut=button.getAttribute('aria-expanded')==='true'
+   set(shut);localStorage.saveFold(id,shut)
+  }
+  return button
+ }
+ const group=(id,heading)=>fold(id,heading,[...heading.parentElement.children].filter(el=>el!==heading))
+ const find=selector=>document.querySelector(selector)
+ for(const [control,id] of [['orbitBtn','navigate'],['snap','floor'],['targetName','selection'],['rigSlot','rigging']])
+  group(id,$(control).closest('.toolGroup').querySelector('h4'))
+ group('presets',find('#presets strong'))
+ group('stand',find('#toolbox .rigHeading'))
+ fold('catalog',find('#library h3'),[$('search'),$('category'),$('cards'),find('#library>small')])
+ fold('inspector',find('#panel .scroll h3'),[$('placed'),$('edit')])
+ const [laser,movers]=$('lightsPane').querySelectorAll('.labelRow')
+ const children=[...$('lightsPane').children]
+ fold('laser',laser,children.slice(1,children.indexOf(movers)))
+ fold('movers',movers,[$('moverSlot')])
+ for(const [i,h] of [...$('laserPanel').querySelectorAll('.scroll h4')].entries())
+  group(['aim','checks','numbers'][i],h)
+ group('fixture',$('fxTitle'))
+ const bass=document.createElement('h4')
+ bass.textContent='Subwoofers';$('bassCount').before(bass)
+ fold('bass',bass,[$('bassCount'),$('bassStudy')])
+ fold('truss',find('#rigPane>.labelRow'),[find('#standSlot .heightControl'),$('placement'),$('railList')])
+ const mirror=document.createElement('h4')
+ mirror.textContent='Reflections & ball position';$('mirrorStudy').before(mirror)
+ fold('mirror',mirror,[$('mirrorStudy'),$('ballChoice')])
+
+ const tab=find('[data-section=layers]'),pane=$('layersPane')
+ pane.innerHTML=`<div class="layerActions"><strong id="layerTotal"></strong><button id="foldLists">Fold all</button><button id="showGear">Show all</button><button id="hideGear">Hide all</button></div>
+ <small class="layerHelp">Only isolates one department. Tap a number to focus. Hidden gear still counts in placement checks.</small>`
+ const rows=new Map()
+ const visible=type=>toggles[type].checked
+ function clearHidden(){
+  if(pending?.item&&!visible(categoryOf(pending.item.id)))cancelPick()
+  if(items[selected]&&!visible(categoryOf(items[selected].id))){
+   if(inspecting)resetView(true)
+   selectItem(-1)
+  }
+ }
+ function display(accept){
+  for(const type of types)toggles[type].checked=accept(type)
+  clearHidden();draw()
+ }
+ $('showGear').onclick=()=>display(()=>true)
+ $('hideGear').onclick=()=>display(()=>false)
+ $('layers').addEventListener('input',clearHidden)
+ const allFolded=()=>!pane.querySelector('.fold[aria-expanded=true]')
+ const updateLabel=()=>$('foldLists').textContent=allFolded()?'Expand all':'Fold all'
+ $('foldLists').onclick=()=>{
+  const match=allFolded()?'false':'true'
+  for(const b of pane.querySelectorAll('.fold[aria-expanded="'+match+'"]'))b.click()
+ }
+ const alone=type=>visible(type)&&types.every(k=>k===type||!visible(k))
+ for(const type of ['DJ','Audio','Lighting','Rigging','Props','Zones','Notes']){
+  const id=type.toLowerCase()
+  const box=document.createElement('div');box.className='department';box.dataset.dept=type
+  box.innerHTML=`<div class="deptBar"><div><span></span><b class="deptCount"></b></div><label><input type="checkbox"></label><button class="only">Only</button></div><div class="deptItems"></div>`
+  const heading=box.querySelector('.deptBar>div'),check=box.querySelector('input'),only=box.querySelector('.only')
+  const list=box.lastElementChild,count=box.querySelector('b')
+  heading.firstChild.textContent=type
+  check.setAttribute('aria-label','Show '+type);check.parentElement.title='Show or hide '+type
+  check.oninput=ev=>{ev.stopPropagation();display(k=>k===type?check.checked:visible(k))}
+  only.setAttribute('aria-label','Only show '+type)
+  only.onclick=()=>{const restore=alone(type);display(k=>restore||k===type)}
+  fold('dept-'+id,heading,[list]).addEventListener('click',updateLabel)
+  pane.append(box);rows.set(type,{box,check,only,list,count})
+ }
+ updateLabel()
+ let signature
+ function refresh(){
+  const key=JSON.stringify([types.map(visible),selected,items.map(t=>[t.id,t.text])])
+  if(signature===key)return
+  signature=key
+  const shown=items.filter(t=>visible(categoryOf(t.id))).length
+  $('layerTotal').textContent=shown+' / '+items.length+' shown'
+  tab.classList.toggle('filtered',types.some(k=>!visible(k)))
+  for(const [type,row] of rows){
+   const on=visible(type)
+   row.check.checked=on;row.box.classList.toggle('muted',!on)
+   row.only.setAttribute('aria-pressed',String(alone(type)))
+   row.only.title=alone(type)?'Show all departments':'Show only '+type
+   let n=0
+   items.forEach((t,i)=>{
+    if(categoryOf(t.id)!==type)return
+    let b=row.list.children[n++]
+    if(!b){
+     b=document.createElement('button');b.className='gearRow'
+     b.append(document.createElement('b'),document.createElement('span'))
+     b.onclick=()=>{const j=Number(b.dataset.index);cancelPick();toggles[type].checked=true;selectItem(j);locate()}
+     row.list.append(b)
+    }
+    b.dataset.index=i
+    const name=nameOf(t.id),text=t.text&&t.text!==name?t.text+' · '+name:name
+    b.firstChild.textContent='#'+(i+1);b.lastChild.textContent=text
+    b.title='Focus #'+(i+1)+' · '+text
+    b.setAttribute('aria-pressed',String(i===selected))
+   })
+   while(row.list.children.length>n)row.list.lastChild.remove()
+   row.count.textContent=(on?'':'Hidden · ')+n
+  }
+ }
+ const sync=window.deskSync
+ window.deskSync=()=>{sync();refresh()}
  refresh()
 }
 
@@ -2113,6 +2304,7 @@ async function boot(){
     location.assign(isStudy?'./':'?study=overhead')
     return
    }
+   if(ev.data?.fold)return rememberSection(ev.data.fold)
    if(ev.data?.run)return openRun(ev.data.run)
    if(ev.data!=='ready')return save(ev)
    if(location.hash==='#laser')channel.port1.postMessage({mode:'laser'})
@@ -2122,6 +2314,10 @@ async function boot(){
    report()
   }
   frame.onload=()=>frame.contentWindow.postMessage(null,'*',[channel.port2])
+  // Keep the simulator's global Space shortcut off focused disclosure and layer controls.
+  const panelLaser=laserExtras
+   .replace('stopModel.visible=hasTarget()', 'stopModel.visible=toggles.Lighting.checked&&hasTarget()')
+   .replace("const typing=ev.target.matches?.(", "const typing=ev.target.closest?.('.fold,#layersPane,[data-section=layers],#layers')||ev.target.matches?.(")
   frame.srcdoc=new TextDecoder().decode(bytes)
    .replace('50*Math.cos(a));c.position.x','50*Math.cos(a)*(e>1.55?Math.cos(e):1));c.position.x')
    .replace('Saved locally · export to share','Check autosave status above')
@@ -2186,8 +2382,10 @@ async function boot(){
    .replace('function printPlan(){','function printPlan(keyCanvas){')
    .replace('out.height=layer.height+104','out.height=layer.height+104+(keyCanvas?.height||0)')
    .replace('out.toBlob(blob=>download', 'if(keyCanvas){g.resetTransform();g.drawImage(keyCanvas,0,layer.height+104)};out.toBlob(blob=>download')
-   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+laserExtras+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n<\/script>')
-   .replace("const categoryOf=id=>","const categoryOf=id=>['mbt-disco','minibeam-600'].includes(id)?'Lighting':")
+   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n<\/script>')
+   .replace("'Zones','Notes']","'Zones','Notes','Rigging']")
+   .replace("'#edcb4f']","'#edcb4f','#8ad4d8']")
+   .replace("const categoryOf=id=>","const categoryOf=id=>['tripod','ladder','stand','truss'].includes(id)?'Rigging':['mbt-disco','minibeam-600'].includes(id)?'Lighting':")
    .replace("edit.hidden=!t","$('edit').hidden=!t")
    .replace("No matched models for the inflatable stage, MBT disco ball or generic booth monitors.","MBT ball size is provisional. Inflatable stage and generic booth monitors are unmodeled.")
    .replace("const hit=ring.checked&&t.id!=='zone'","const hit=t.id!=='mbt-disco'&&ring.checked&&t.id!=='zone'")
