@@ -236,6 +236,15 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify Room 2 setups, comparison, local saves and view exports on desktop and phone.
   - `notes:` 2026-12-29. Verified Room 2 bar, fill speaker and second DJ options, security, comparison, snapshots, undo, reload and dimensioned PNG downloads on live desktop and mobile layouts. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/14f1641276a08d765b2af0bd294e5cc7e9da4a58).
 
+- [ ] **Q-026** — Room 2 night scene
+  - `status:` `claimed`
+  - `claimed_by:` `codex:mickey`
+  - `claimed_at:` `2026-12-29T01:48:04-05:00`
+  - `lease_until:` `2026-12-29T03:48:04-05:00`
+  - `branch_or_pr:` `codex/venue-night`
+  - `done_when:` Verify the bar queue, dancers, DJ lights, field lighting and snapshot preservation.
+  - `notes:` In progress.
+
 ## Done
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
