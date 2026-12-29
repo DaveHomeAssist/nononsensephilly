@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>No Nonsense | Venue Map</title>
-<style>body{overflow:hidden;margin:0;background:#101923;color:#8ef0db;font:13px system-ui;display:flex;flex-direction:column;height:100dvh}iframe{width:100%;flex:1;border:0;min-height:0}#state{text-align:center;padding:4px}</style>
+<style>body{overflow:hidden;margin:0;background:#e2eaf0;color:#142938;font:13px system-ui;display:flex;flex-direction:column;height:100dvh}iframe{width:100%;flex:1;border:0;min-height:0}#state{text-align:center;padding:4px}</style>
 <iframe title="3D venue map" sandbox="allow-scripts allow-downloads allow-modals"></iframe>
 <div role="status" id="state">Loading venue…</div>
 <script>
@@ -19,23 +19,44 @@ function openRun(plan){
   rehearsal.title='Show rehearsal'
   rehearsal.style.cssText='position:fixed;inset:0;width:100%;height:100%;background:#101923;z-index:10'
   rehearsal.onload=()=>{
-   if(!rehearsal.contentWindow.resumeVenueRun){
-    returnToVenue('map')
-    rehearsal.remove();rehearsal=null
-    alert('Rehearsal unavailable. Your map remains open.')
-    return
-   }
+   // An error page in the frame is cross-origin, so reading it throws.
+   let ready=false
+   try{ready=typeof rehearsal.contentWindow.resumeVenueRun==='function'}catch{}
+   if(!ready)return runUnavailable()
    rehearsal.contentWindow.resumeVenueRun(stagePlan)
   }
   rehearsal.src='/staff/venue/run/'
   document.body.append(rehearsal)
  }else{
   rehearsal.hidden=false
-  rehearsal.contentWindow.resumeVenueRun(plan)
+  try{rehearsal.contentWindow.resumeVenueRun(plan)}catch{return runUnavailable()}
  }
  frame.inert=true
  rehearsal.focus()
 }
+function runUnavailable(){
+ returnToVenue('map')
+ rehearsal.remove();rehearsal=null
+ let note=document.getElementById('runNotice')
+ if(!note){
+  note=document.createElement('div')
+  note.id='runNotice';note.setAttribute('role','status')
+  note.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:10px 14px;border-radius:8px;background:#142938;color:#f1f6fb;font:14px system-ui;z-index:11;box-shadow:0 4px 20px #0005'
+  document.body.append(note)
+ }
+ note.textContent='Rehearsal unavailable right now. Your map is still open.'
+ clearTimeout(note.timer);note.timer=setTimeout(()=>note.remove(),8000)
+}
+// Browser Back steps through map views instead of leaving the tool.
+function trackView(view){
+ if(history.state?.venueView===view)return
+ if(!history.state?.venueView)history.replaceState({...history.state,venueView:view},'')
+ else history.pushState({venueView:view},'')
+}
+window.addEventListener('popstate',ev=>{
+ const view=ev.state?.venueView
+ if(view&&channel)channel.port1.postMessage({view})
+})
 function returnToVenue(mode){
  rehearsal.hidden=true
  frame.inert=false
@@ -102,6 +123,7 @@ function adapter(){
   window.removeEventListener('message',init)
   port=e.ports[0]
   port.onmessage=({data})=>{
+   if(data?.view)return window.applyVenueView?.(data.view)
    if(data?.mode){
    if(data.mode==='laser')window.showDesk?.('laser');else document.getElementById('venueMap').click()
    return
@@ -112,7 +134,7 @@ function adapter(){
   }
   port.postMessage('ready');flush()
  })
- return {navigate:()=>port.postMessage({switchStudy:true}),saveFold:(id,closed)=>port?.postMessage({fold:{id,closed}}),run:plan=>port.postMessage({run:plan}),getItem:k=>values.get(k)??null,setItem(k,v){
+ return {navigate:()=>port.postMessage({switchStudy:true}),saveFold:(id,closed)=>port?.postMessage({fold:{id,closed}}),run:plan=>port.postMessage({run:plan}),view:v=>port?.postMessage({view:v}),getItem:k=>values.get(k)??null,setItem(k,v){
   values.set(k,v);dirty=true
   if(!scheduled){scheduled=true;queueMicrotask(flush)}
  }}
@@ -1668,7 +1690,7 @@ body.eye #eyeBar{top:auto;bottom:14px;left:240px;gap:4px}
    saved.selectedIndex=match<0?saved.options.length-1:match
   }
   active=true;refresh();if(window.fohStudy){
-    $('lzCrowd').checked=true;audienceView.enter();play(true);showDesk('lights')
+    $('lzCrowd').checked=true;resetView(true);showDesk('lights')
     if(fresh&&laserScene.path()){ $('lzArm').click();$('lzOn').click() }
    }else{resetView(false);showDesk('layout')}
  }
@@ -3177,6 +3199,7 @@ async function boot(){
    }
    if(ev.data?.fold)return rememberSection(ev.data.fold)
    if(ev.data?.run)return openRun(ev.data.run)
+   if(ev.data?.view)return trackView(ev.data.view)
    if(ev.data!=='ready')return save(ev)
    if(location.hash==='#laser')channel.port1.postMessage({mode:'laser'})
    state.hidden=!failed
@@ -3230,7 +3253,7 @@ function dress(i,x,z,h,guest){
   else inspecting=false
  }`)
    .replace('applyLayout(from.at(-1))','applyLayout(from.at(-1),-1,true)')
-   .replace('Door widths estimated. ','')
+   .replace('Door widths estimated. ','Entrance door matches the scan; other door widths estimated. ')
    .replace('Ring · estimate','Ring')
    .replace('RING ≈','RING')
    .replace("n+' · estimate'","n+' placed'")
@@ -3309,7 +3332,45 @@ function dress(i,x,z,h,guest){
    .replace("t.anchor?'Ring':'Floor'", "t.anchor?'Ring':t.y>0?'Elevated':'Floor'")
    .replace('1.31;e=plan','-1.18;e=plan')
    .replace('Drag to orbit · Shift-drag to pan · Select a card to place','Drag to orbit · Arrows to pan · Scroll to zoom · Pick gear, then click the floor')
-   .replace('<body>',()=>'<body>'+bridge)
+   .replace('</body></html>',()=>'<script>;('+installSiteFixes.toString()+')()<\/script></body></html>')
+   .replace('<body>',()=>'<body><script>document.body.classList.add("light")<\/script>'+bridge)
+}
+// Escape closes drawers, the canvas is focusable and labelled, touch targets are 44 px, and views go in history.
+function installSiteFixes(){
+ const canvas=document.querySelector('main canvas')
+ if(canvas){
+  canvas.tabIndex=0
+  canvas.setAttribute('role','application')
+  canvas.setAttribute('aria-roledescription','venue map')
+  canvas.setAttribute('aria-label','3D venue map. Drag to orbit, arrow keys to pan, scroll or + and − to zoom.')
+ }
+ document.addEventListener('keydown',ev=>{
+  if(ev.key!=='Escape')return
+  if(['library','panel','toolbox'].some(id=>document.getElementById(id)?.classList.contains('open')))drawer()
+ })
+ const style=document.createElement('style')
+ style.textContent='@media (pointer:coarse){button,select,summary{min-height:44px!important;min-width:44px!important}label:has(>input[type=checkbox]),label:has(>input[type=radio]){min-height:44px!important;display:inline-flex;align-items:center}@media (max-width:1040px){header{gap:2px!important;padding-left:4px!important;padding-right:4px!important}header button{padding-left:5px!important;padding-right:5px!important}}}'
+ document.head.append(style)
+ let last
+ const viewNow=()=>{
+  const b=document.body.classList
+  if(b.contains('eye'))return b.contains('djCam')?'dj':document.getElementById('fxCrowd')?.getAttribute('aria-pressed')==='true'?'crowd':null
+  return inspecting?null:e>1.5?'plan':'3d'
+ }
+ const report=()=>setTimeout(()=>{
+  const v=viewNow()
+  if(v&&v!==last){last=v;localStorage.view?.(v)}
+ },60)
+ window.applyVenueView=v=>{
+  last=v
+  if(v==='crowd')return document.getElementById('fxCrowd')?.click()
+  if(v==='dj')return document.getElementById('fxDJ')?.click()
+  if(document.body.classList.contains('eye'))document.getElementById('eyeOut')?.click()
+  resetView(v==='plan')
+ }
+ document.addEventListener('click',ev=>{if(ev.target.closest?.('button'))report()},true)
+ document.addEventListener('keyup',report)
+ setTimeout(report,800)
 }
 boot().catch(()=>state.textContent='Map could not load. Refresh to retry.')
 window.addEventListener('beforeunload',e=>{
