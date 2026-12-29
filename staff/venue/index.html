@@ -3382,7 +3382,7 @@ function dress(i,x,z,h,guest){
    .replace('function printPlan(){','function printPlan(keyCanvas){')
    .replace('out.height=layer.height+104','out.height=layer.height+104+(keyCanvas?.height||0)')
    .replace('out.toBlob(blob=>download', 'if(keyCanvas){g.resetTransform();g.drawImage(keyCanvas,0,layer.height+104)};out.toBlob(blob=>download')
-   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\n'+fitVenueRenderer.toString()+';'+mergeBufferGeometries.toString()+';'+mergeStaticMeshes.toString()+';'+installDrawBudget.toString()+';installDrawBudget()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n'+installConfirmedFieldWall.toString()+';installConfirmedFieldWall()\n'+installOverheadClearance.toString()+';installOverheadClearance()\nfor(const t of items)if(t.obj&&!["minibeam-600","mbt-disco","lasercube-2w"].includes(t.id))mergeStaticMeshes(t.obj)\n'+installPinchZoom.toString()+';installPinchZoom()\n<\/script>')
+   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\n'+fitVenueRenderer.toString()+';'+mergeBufferGeometries.toString()+';'+mergeStaticMeshes.toString()+';'+installDrawBudget.toString()+';installDrawBudget()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\nfor(const t of items)if(t.obj&&!["minibeam-600","mbt-disco","lasercube-2w"].includes(t.id))mergeStaticMeshes(t.obj)\n'+installPinchZoom.toString()+';installPinchZoom()\n<\/script>')
    .replace("'Zones','Notes']","'Zones','Notes','Rigging','Bar','Security']")
    .replace("'#edcb4f']","'#edcb4f','#8ad4d8','#efac67','#d2de38']")
    .replace("const categoryOf=id=>","const categoryOf=id=>['orderbar','pickupbar','stockbar','icebox','barcrew','barline','bar','rollingbar'].includes(id)?'Bar':['security','checkin'].includes(id)?'Security':['tripod','ladder','stand','truss'].includes(id)?'Rigging':['mbt-disco','minibeam-600'].includes(id)?'Lighting':")
@@ -3500,107 +3500,6 @@ function installDrawBudget(){
  const original=createObject
  createObject=t=>wrap(original(t),t.id)
  for(const t of items)if(t.obj)wrap(t.obj,t.id)
-}
-// Draw the same nine estimated ceiling boxes the laser model already uses. Do not add new positions.
-function installOverheadClearance(){
- const drops=[[-1.77,1.5,.58,.38,.76],[-3.93,10.41,.2,3.7,.85],[-1.32,10.4,.21,1.46,.49],[-1.43,-6.38,.24,.38,.92],...[0,1,2,3,4].map(i=>[-1.05,4.8-2.1*i,.1,.1,.47])]
- const group=new T.Group();group.name='Estimated ceiling obstructions';s.add(group)
- for(const [x,z,w,d,drop] of drops){
-  const mesh=new T.Mesh(new T.BoxGeometry(w,drop,d),new T.MeshBasicMaterial({color:0xffb15a,transparent:true,opacity:.55,depthWrite:false}))
-  mesh.position.set(x,4.37482-drop/2,z)
-  mesh.name='Overhead obstruction · estimated'
-  const edge=new T.LineSegments(new T.EdgesGeometry(mesh.geometry),new T.LineBasicMaterial({color:0xffe0b0}))
-  mesh.add(edge)
-  group.add(mesh)
- }
- const tag=document.createElement('span')
- tag.id='trussClearance'
- tag.style.cssText='position:fixed;pointer-events:none;background:#102030eb;color:#ffe7c2;border-radius:4px;padding:3px 6px;font:bold 12px system-ui;z-index:3'
- document.body.append(tag)
- const ceiling=4.374821, trussTop=13*0.3048
- const gap=ceiling-trussTop
- const feet=Math.floor(gap/0.3048), inches=Math.round((gap/0.3048-feet)*12)
- tag.textContent=m.clientWidth<520?'1\'4" clearance':('Truss 13\'0" · ceiling 14\'4" · clearance '+feet+"' "+inches+'" · obstructions estimated')
- const place=()=>{
-  const rect=m.getBoundingClientRect()
-  tag.style.left=(m.clientWidth<520?rect.right-96:rect.left+8)+'px'
-  tag.style.top=(rect.bottom-28)+'px'
-  tag.hidden=inspecting||!!audienceView?.camera
-  group.visible=architecture.checked&&!inspecting
- }
- const previous=draw
- draw=()=>{previous();place()}
- const readout=document.getElementById('fxReadout')
- if(readout&&!readout.dataset.clearance){
-  readout.dataset.clearance='1'
-  const note=document.createElement('small')
-  note.id='rigClearance'
-  note.textContent='Ladder top 13\'0" under the 14\'4" ceiling leaves 1\'4". The 9 ceiling boxes are estimates.'
-  readout.after(note)
- }
- place()
-}
-// These walls were missing from the scan. Dave confirmed them on site.
-function installConfirmedFieldWall(){
- const names=['FieldReturn','CornerEast','OuterEnd_est','CornerWest','CornerFront']
- const marks=[]
- for(const name of names){
-  const wall=walls.getObjectByName(name)
-  if(!wall)continue
-  wall.scale.set(1,1,1)
-  wall.geometry.computeBoundingBox()
-  const box=wall.geometry.boundingBox
-  marks.push({name,x:(box.min.x+box.max.x)/2,z:(box.min.z+box.max.z)/2})
- }
- const tags=marks.map(mark=>{
-  const el=document.createElement('span')
-  el.dataset.confirmed=mark.name
-  el.textContent='wall confirmed on site · not in scan'
-  el.style.cssText='position:fixed;pointer-events:none;background:#102030eb;color:#d7ecff;border-radius:4px;padding:2px 5px;font:bold 11px system-ui;white-space:nowrap;z-index:3'
-  document.body.append(el)
-  return {el,mark}
- })
- const place=()=>{
-  const rect=m.getBoundingClientRect()
-  const phone=m.clientWidth<520
-  let legend=document.getElementById('confirmedLegend')
-  if(phone&&!legend){
-   legend=document.createElement('span')
-   legend.id='confirmedLegend'
-   legend.textContent='walls confirmed on site · not in scan'
-   legend.style.cssText='position:fixed;pointer-events:none;background:#102030eb;color:#d7ecff;border-radius:4px;padding:2px 5px;font:bold 11px system-ui;z-index:3'
-   document.body.append(legend)
-  }
-  if(legend){
-   legend.style.left=(rect.right-legend.offsetWidth-8)+'px'
-   legend.style.top=(rect.top+36)+'px'
-   legend.hidden=!phone||!architecture.checked||inspecting
-  }
-  const placed=[]
-  for(const {el,mark} of tags){
-   const p=new T.Vector3(mark.x,.2,mark.z).project(c)
-   const off=phone||!architecture.checked||inspecting||Math.abs(p.x)>1||Math.abs(p.y)>1
-   el.hidden=off
-   if(off)continue
-   const width=el.offsetWidth, height=el.offsetHeight
-   let left=rect.left+(1+p.x)*rect.width/2-width/2
-   let top=rect.top+(1-p.y)*rect.height/2-height-4
-   left=Math.min(rect.right-width-4,Math.max(rect.left+4,left))
-   top=Math.min(rect.bottom-height-4,Math.max(rect.top+4,top))
-   for(const prev of placed){
-    if(left<prev.left+prev.width+4&&left+width+4>prev.left&&top<prev.top+prev.height+4&&top+height+4>prev.top){
-     top=Math.min(rect.bottom-height-4,prev.top+prev.height+4)
-    }
-   }
-   el.style.left=left+'px'
-   el.style.top=top+'px'
-   el.style.transform='none'
-   placed.push({left,top,width,height})
-  }
- }
- const previous=draw
- draw=()=>{previous();place()}
- place()
 }
 // Escape closes drawers, the canvas is focusable and labelled, touch targets are 44 px, and views go in history.
 function installSiteFixes(){
