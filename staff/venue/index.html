@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>No Nonsense | Venue Map</title>
@@ -85,6 +86,87 @@ async function derive(bytes,name){
   return await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-512',salt:enc.encode(name),info:enc.encode(location.origin)},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
 }
 
+// Keep the map mounted while switching between layout and simulation.
+function venueControls(){
+ const head=document.querySelector('header'),brand=head.querySelector('strong')
+ const laser=head.querySelector('.lzOpen'),nav=document.querySelector('nav')
+ const modes=document.createElement('div')
+ modes.id='venueModes'
+ modes.setAttribute('role','group')
+ modes.setAttribute('aria-label','Venue workspace')
+ modes.innerHTML='<strong>NO NONSENSE</strong><button id="venueMap">Map</button><button id="quickBackup" title="Download this layout as JSON">Backup</button>'
+ brand.replaceWith(modes)
+ const map=$('venueMap'),backup=$('quickBackup')
+ modes.insertBefore(laser,backup)
+ const badge=document.createElement('span')
+ badge.id='draftBadge'
+ modes.insertBefore(badge,backup)
+ function savedState(){
+  const text=$('saveIndicator').textContent
+  badge.title=text
+  badge.textContent=/unsaved|unavailable/i.test(text)?'Unsaved':text.startsWith('Saving')?'Saving…':text.startsWith('Saved')?'Saved here':text.startsWith('Recovered')?'Restored':'Local draft'
+ }
+ new MutationObserver(savedState).observe($('saveIndicator'),{childList:true})
+ savedState()
+ nav.querySelector('.lzOpen').remove()
+ const phone=matchMedia('(max-width:1040px)')
+ function arrange(){
+  if(phone.matches)nav.prepend(map,laser)
+  else{modes.insertBefore(map,backup);modes.insertBefore(laser,backup)}
+ }
+ phone.addEventListener('change',arrange)
+ arrange()
+ const closeLaser=()=>{
+  if(document.body.classList.contains('eye'))$('eyeOut').click()
+  $('lzClose').click()
+ }
+ function showMap(){
+  closeLaser()
+  drawer()
+  if(inspecting)resetView(false)
+  draw()
+ }
+ map.onclick=showMap
+ laser.addEventListener('click',()=>{if(pending)cancelPick()},true)
+ $('lzClose').addEventListener('click',()=>{if(document.body.classList.contains('eye'))$('eyeOut').click()})
+
+ nav.querySelector('button[onclick="drawer()"]').remove()
+ backup.onclick=()=>{downloadJSON();status('Layout JSON requested · check downloads')}
+ const refresh=()=>{
+  const active=document.body.classList.contains('lz')||document.body.classList.contains('eye')
+  map.setAttribute('aria-pressed',String(!active))
+  laser.setAttribute('aria-pressed',String(active))
+ }
+ new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['class']})
+ refresh()
+ $('panelToggle').onclick=()=>{
+  const wasOpen=$('panel').classList.contains('open')
+  closeLaser()
+  drawer(wasOpen?undefined:'panel')
+ }
+ const style=document.createElement('style')
+ style.textContent=`
+ #venueModes{display:flex;align-items:center;gap:4px;margin-right:auto}
+ #venueModes strong{margin-right:10px;width:auto}
+ #venueModes .lzOpen{display:inline-block!important}
+ nav button[aria-pressed=true],#venueModes button[aria-pressed=true]{background:#14554f;color:white;border-color:#50c9b4}
+ #draftBadge{font-size:11px;padding:0 4px;font-weight:600}
+ #quickBackup{margin-left:2px}
+ @media(min-width:1041px) and (max-width:1160px){#venueModes strong{display:none}}
+ @media(max-width:360px){body header button{font-size:11px!important;padding:4px 2px!important}body header{gap:2px!important}nav button{font-size:11px!important;padding:6px 2px!important}}
+ @media(max-width:1040px){
+ #venueModes{width:100%}
+ #venueModes strong{margin-right:auto;font-size:11px}
+ #quickBackup{margin:0}
+ header{padding:3px 7px;gap:2px 5px;justify-content:space-between}
+ header button{font-size:12px;padding:5px}
+ }
+ @media(max-width:440px){#venueModes strong{font-size:0;letter-spacing:0}#venueModes strong::before{content:"NNC";font-size:12px;letter-spacing:.1em}}
+ `
+ document.head.append(style)
+ resizeDrawers()
+ draw()
+}
 const mapUI=`
 <style>
 header,footer{background:#111e29;border-color:#314755}
@@ -211,7 +293,7 @@ async function boot(){
    .replace("if(upload.files[0])loadText(await upload.files[0].text())}finally",()=>"if(upload.files[0])loadText(await upload.files[0].text())}catch{status('File unavailable \u00b7 layout unchanged')}finally")
    .replace("try{storedNames=JSON.parse(localStorage.getItem(namesKey)||'[]');updateNames();raw=",()=>"try{\n const names=JSON.parse(localStorage.getItem(namesKey)||'[]')\n if(!Array.isArray(names)||names.some(pair=>!Array.isArray(pair)||typeof pair[0]!=='string'||typeof pair[1]!=='string'))throw Error()\n storedNames=names;updateNames()\n }catch{titleBox.disabled=true;status('Snapshot list unreadable \u00b7 original preserved')}\n try{raw=")
    .replace("const label=titleBox.value.trim()",()=>"if(titleBox.disabled)return status('Snapshot list unavailable \u00b7 export JSON');const label=titleBox.value.trim()")
-   .replace('startup()\n\n<\/script>',()=> extras+'\n'+laserExtras+'\nstartup()\n'+mapCode+'\n<\/script>')
+   .replace('startup()\n\n<\/script>',()=> extras+'\n'+laserExtras+'\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\n<\/script>')
    .replace('1.31;e=plan','-1.18;e=plan')
    .replace('Drag to orbit · Shift-drag to pan · Select a card to place','Drag to orbit · Arrows to pan · Scroll to zoom · Pick gear, then click the floor')
    .replace('<body>',()=>'<body>'+bridge)
