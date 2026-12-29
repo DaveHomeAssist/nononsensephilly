@@ -209,14 +209,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify the integrated lighting simulation, camera views and layout preservation on the live site.
   - `notes:` 2026-12-29. Verified desktop and phone lighting previews, festival crowd, autosave isolation, and both moving heads tracking one mirror ball. Simulation only. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/6fca11cbd0b6519002f7b9193e2028b3cb4871fd).
 
-- [ ] **Q-023** — Collapsible venue planner sections
-  - `status:` `claimed`
+- [x] **Q-023** — Collapsible venue planner sections
+  - `status:` `done`
   - `claimed_by:` `codex:mickey`
   - `claimed_at:` `2026-12-29T00:53:46-05:00`
   - `lease_until:` `2026-12-29T02:53:46-05:00`
   - `branch_or_pr:` `codex/venue-panels`
   - `done_when:` Verify collapsible sections and independent display preferences on desktop and phone without changing layouts.
-  - `notes:` In progress.
+  - `notes:` 2026-12-29. Verified collapsible controls, numbered department lists, visibility, focus, and draft preservation on desktop and mobile layouts. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/28ac87c56f34d0c83d101ff2dbb878e9b4bec7ab).
 
 ## Done
 
