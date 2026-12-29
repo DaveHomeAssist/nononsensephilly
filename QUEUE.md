@@ -255,14 +255,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` The staff map redraws after a WebGL restore, renders at the host pixel ratio, keeps plan labels readable on a phone, marks estimated walls, shows the field half-wall and truss clearance, and cuts draw calls without changing scanned walls, door or floor. Checks green.
   - `notes:` In progress. Now group first, then Next.
 
-- [ ] **Q-028** — Staff venue map: site fixes (study opens in Plan, Run failure notice, Escape and canvas access, labels, phone touch targets, Back steps through views)
-  - `status:` `claimed`
+- [x] **Q-028** — Staff venue map: site fixes (study opens in Plan, Run failure notice, Escape and canvas access, labels, phone touch targets, Back steps through views)
+  - `status:` `done`
   - `claimed_by:` `grokbot:nonsensor`
   - `claimed_at:` `2026-12-29T02:10:00-05:00`
   - `lease_until:` `2026-12-29T04:10:00-05:00`
-  - `branch_or_pr:` `nonsensor/venue-site-fixes`
+  - `branch_or_pr:` [#57](https://github.com/DaveHomeAssist/nononsensephilly/pull/57)
   - `done_when:` ?study=overhead opens in Plan; a failed Run load keeps the map with an inline notice; Escape closes the Inspector and phone drawers; the canvas is focusable and labelled with no dark flash on load; door and Room 2 labels match the scan; phone controls are at least 44 px on touch screens; Back steps through views. Verified live at desktop and 390×844. Checks green.
-  - `notes:` In progress. Leaves 3D rendering (Q-027) and the three.js split alone.
+  - `notes:` 2026-12-29. Verified live at 1440×900 and 390×844: the overhead study opens in Plan, a blocked Run keeps the map with an inline notice, Escape closes the Inspector and phone drawer, the canvas is focusable and labelled with no dark flash, the door and Room 2 labels match the scan, no phone control is under 44 px, and Back steps Crowd, 3D, Plan. No console errors. The three.js split is deferred until Q-027 lands. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/ed9d495b2bdec614affed80ed616ca6da3ad2c10).
 
 ## Done
 
