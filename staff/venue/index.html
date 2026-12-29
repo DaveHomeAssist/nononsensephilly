@@ -3364,7 +3364,7 @@ function dress(i,x,z,h,guest){
    .replace('function printPlan(){','function printPlan(keyCanvas){')
    .replace('out.height=layer.height+104','out.height=layer.height+104+(keyCanvas?.height||0)')
    .replace('out.toBlob(blob=>download', 'if(keyCanvas){g.resetTransform();g.drawImage(keyCanvas,0,layer.height+104)};out.toBlob(blob=>download')
-   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n'+installEstimatedWalls.toString()+';installEstimatedWalls()\n<\/script>')
+   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n'+installEstimatedWalls.toString()+';installEstimatedWalls()\n'+installFieldOpening.toString()+';installFieldOpening()\n<\/script>')
    .replace("'Zones','Notes']","'Zones','Notes','Rigging','Bar','Security']")
    .replace("'#edcb4f']","'#edcb4f','#8ad4d8','#efac67','#d2de38']")
    .replace("const categoryOf=id=>","const categoryOf=id=>['orderbar','pickupbar','stockbar','icebox','barcrew','barline','bar','rollingbar'].includes(id)?'Bar':['security','checkin'].includes(id)?'Security':['tripod','ladder','stand','truss'].includes(id)?'Rigging':['mbt-disco','minibeam-600'].includes(id)?'Lighting':")
@@ -3389,6 +3389,34 @@ r.domElement.addEventListener('webglcontextrestored',()=>{
    .replace('r.setPixelRatio(Math.min(devicePixelRatio,2))','r.setPixelRatio(Math.min(window.__venueHostDpr||devicePixelRatio||1,2))')
    .replace('</body></html>',()=>'<script>;('+installSiteFixes.toString()+')()<\/script></body></html>')
    .replace('<body>',()=>'<body><script>document.body.classList.add("light")<\/script>'+bridge)
+}
+// FieldReturn fills an unscanned 20 ft gap. Video shows a half-wall with netting; height is unmeasured.
+function installFieldOpening(){
+ const wall=walls.getObjectByName('FieldReturn')
+ if(!wall)return
+ const half=1.02
+ wall.geometry.computeBoundingBox()
+ const box=wall.geometry.boundingBox
+ const height=Math.max(.01,box.max.y-box.min.y)
+ wall.scale.y=half/height
+ wall.position.y=box.min.y*(1-wall.scale.y)
+ wall.name='FieldReturn'
+ const z0=box.min.z,z1=box.max.z,x=(box.min.x+box.max.x)/2
+ const net=new T.Mesh(new T.PlaneGeometry(z1-z0,Math.max(.2,height-half)),new T.MeshBasicMaterial({color:0x1b2430,transparent:true,opacity:.38,side:T.DoubleSide,depthWrite:false}))
+ net.position.set(x,half+(height-half)/2,(z0+z1)/2)
+ net.rotation.y=Math.PI/2
+ net.name='Field netting · estimated'
+ s.add(net)
+ if(typeof wallSolids!=='undefined'){
+  const solid=wallSolids.find(part=>Math.abs(part.x-x)<.08&&Math.abs(part.z-(z0+z1)/2)<.2)
+  if(solid){solid.y1=half;solid.label='Half-wall · estimated'}
+ }
+ const previous=draw
+ draw=()=>{
+  previous()
+  net.visible=architecture.checked&&!inspecting
+  wall.visible=architecture.checked
+ }
 }
 // Estimated scan-gap walls stay in place, but they read as estimates.
 function installEstimatedWalls(){
