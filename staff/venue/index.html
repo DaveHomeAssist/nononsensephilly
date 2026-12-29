@@ -3364,7 +3364,7 @@ function dress(i,x,z,h,guest){
    .replace('function printPlan(){','function printPlan(keyCanvas){')
    .replace('out.height=layer.height+104','out.height=layer.height+104+(keyCanvas?.height||0)')
    .replace('out.toBlob(blob=>download', 'if(keyCanvas){g.resetTransform();g.drawImage(keyCanvas,0,layer.height+104)};out.toBlob(blob=>download')
-   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n'+installEstimatedWalls.toString()+';installEstimatedWalls()\n'+installFieldOpening.toString()+';installFieldOpening()\n'+installOverheadClearance.toString()+';installOverheadClearance()\n<\/script>')
+   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\n'+fitVenueRenderer.toString()+';'+mergeBufferGeometries.toString()+';'+mergeStaticMeshes.toString()+';'+installDrawBudget.toString()+';installDrawBudget()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n'+installEstimatedWalls.toString()+';installEstimatedWalls()\n'+installFieldOpening.toString()+';installFieldOpening()\n'+installOverheadClearance.toString()+';installOverheadClearance()\nfor(const t of items)if(t.obj&&!["minibeam-600","mbt-disco","lasercube-2w"].includes(t.id))mergeStaticMeshes(t.obj)\n<\/script>')
    .replace("'Zones','Notes']","'Zones','Notes','Rigging','Bar','Security']")
    .replace("'#edcb4f']","'#edcb4f','#8ad4d8','#efac67','#d2de38']")
    .replace("const categoryOf=id=>","const categoryOf=id=>['orderbar','pickupbar','stockbar','icebox','barcrew','barline','bar','rollingbar'].includes(id)?'Bar':['security','checkin'].includes(id)?'Security':['tripod','ladder','stand','truss'].includes(id)?'Rigging':['mbt-disco','minibeam-600'].includes(id)?'Lighting':")
@@ -3386,9 +3386,75 @@ r.domElement.addEventListener('webglcontextrestored',()=>{
  draw()
 })`)
    .replace('<!doctype html>',()=>`<!doctype html><script>window.__venueHostDpr=${hostDpr}<\/script>`)
+   .replace('let w=m.clientWidth,h=m.clientHeight;r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(w,h)','let w=m.clientWidth,h=m.clientHeight;fitVenueRenderer(w,h)')
    .replace('r.setPixelRatio(Math.min(devicePixelRatio,2))','r.setPixelRatio(Math.min(window.__venueHostDpr||devicePixelRatio||1,2))')
    .replace('</body></html>',()=>'<script>;('+installSiteFixes.toString()+')()<\/script></body></html>')
    .replace('<body>',()=>'<body><script>document.body.classList.add("light")<\/script>'+bridge)
+}
+// Merge static gear meshes by material, and resize the canvas only when its size changes.
+function fitVenueRenderer(w,h){
+ const dpr=Math.min(window.__venueHostDpr||devicePixelRatio||1,2)
+ if(fitVenueRenderer.w===w&&fitVenueRenderer.h===h&&fitVenueRenderer.dpr===dpr)return
+ fitVenueRenderer.w=w;fitVenueRenderer.h=h;fitVenueRenderer.dpr=dpr
+ r.setPixelRatio(dpr)
+ r.setSize(w,h)
+}
+function mergeStaticMeshes(root){
+ root.updateMatrixWorld(true)
+ const inv=new T.Matrix4().copy(root.matrixWorld).invert()
+ const buckets=new Map(), drop=[]
+ root.traverse(obj=>{
+  if(!obj.isMesh||obj.isInstancedMesh||Array.isArray(obj.material)||!obj.geometry?.attributes?.position)return
+  if(obj.material?.transparent&&obj.material.opacity<1)return
+  for(let node=obj;node&&node!==root;node=node.parent)if(node.name)return
+  const geo=obj.geometry.index?obj.geometry.toNonIndexed():obj.geometry.clone()
+  geo.applyMatrix4(obj.matrixWorld)
+  geo.applyMatrix4(inv)
+  const mat=obj.material
+  const key=[mat.type,mat.color?.getHexString?.()||'',mat.map?.uuid||'',mat.roughness,mat.metalness,mat.transparent?1:0,mat.opacity,mat.side,mat.emissive?.getHexString?.()||'',obj.renderOrder].join('|')
+  if(!buckets.has(key))buckets.set(key,{material:mat,renderOrder:obj.renderOrder,geos:[]})
+  buckets.get(key).geos.push(geo)
+  drop.push(obj)
+ })
+ if(drop.length<2)return
+ for(const obj of drop)obj.parent?.remove(obj)
+ for(const bucket of buckets.values()){
+  if(!bucket.geos.length)continue
+  const merged=bucket.geos.length===1?bucket.geos[0]:mergeBufferGeometries(bucket.geos)
+  if(!merged)continue
+  const mesh=new T.Mesh(merged,bucket.material)
+  mesh.renderOrder=bucket.renderOrder
+  root.add(mesh)
+ }
+}
+function mergeBufferGeometries(geos){
+ let count=0
+ for(const g of geos)count+=g.attributes.position.count
+ const pos=new Float32Array(count*3), nor=new Float32Array(count*3), uv=new Float32Array(count*2)
+ let vo=0
+ for(const g of geos){
+  pos.set(g.attributes.position.array, vo*3)
+  if(g.attributes.normal)nor.set(g.attributes.normal.array, vo*3)
+  if(g.attributes.uv)uv.set(g.attributes.uv.array, vo*2)
+  vo+=g.attributes.position.count
+ }
+ const out=new T.BufferGeometry()
+ out.setAttribute('position',new T.BufferAttribute(pos,3))
+ out.setAttribute('normal',new T.BufferAttribute(nor,3))
+ out.setAttribute('uv',new T.BufferAttribute(uv,2))
+ return out
+}
+function installDrawBudget(){
+ const made=new WeakSet()
+ const wrap=(obj,id)=>{
+  if(!obj||made.has(obj))return obj
+  if(id!=='minibeam-600'&&id!=='mbt-disco'&&id!=='lasercube-2w')mergeStaticMeshes(obj)
+  made.add(obj)
+  return obj
+ }
+ const original=createObject
+ createObject=t=>wrap(original(t),t.id)
+ for(const t of items)if(t.obj)wrap(t.obj,t.id)
 }
 // Draw the same nine estimated ceiling boxes the laser model already uses. Do not add new positions.
 function installOverheadClearance(){
