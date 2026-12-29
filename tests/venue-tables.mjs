@@ -11,7 +11,7 @@ try{
   const errors=[]
   page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
   page.setDefaultTimeout(6000)
-  await page.route('**/*',r=>r.request().url()!==url?r.abort():process.argv[2]==='live'?r.continue():r.fulfill({body:html,contentType:'text/html'}))
+  await page.route('**/*',r=>{if(r.request().url().startsWith('https://nononsensephilly.com/staff/venue/vendor/'))return process.argv.includes('live')?r.continue():r.fulfill({path:'.'+new URL(r.request().url()).pathname,contentType:'text/javascript'});return r.request().url()!==url?r.abort():process.argv[2]==='live'?r.continue():r.fulfill({body:html,contentType:'text/html'})})
   assert((await (await page.goto(url)).body()).equals(html))
   const open=async()=>{
    await page.frameLocator('iframe').locator('#legendToggle').waitFor()

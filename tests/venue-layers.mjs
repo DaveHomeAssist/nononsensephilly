@@ -15,6 +15,7 @@ try{
   const errors=[]
   p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
   await p.route('**/*',r=>{
+   if(r.request().url().startsWith('https://nononsensephilly.com/staff/venue/vendor/'))return process.argv.includes('live')?r.continue():r.fulfill({path:'.'+new URL(r.request().url()).pathname,contentType:'text/javascript'})
    if(r.request().method()!=='GET'||![url,base].includes(r.request().url())){
     errors.push('Unexpected request');return r.abort()
    }

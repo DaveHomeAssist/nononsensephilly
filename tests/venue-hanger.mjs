@@ -12,6 +12,7 @@ try{
   p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
   p.setDefaultTimeout(20000)
   await p.route('**/*',r=>{
+   if(r.request().url().startsWith('https://nononsensephilly.com/staff/venue/vendor/'))return process.argv.includes('live')?r.continue():r.fulfill({path:'.'+new URL(r.request().url()).pathname,contentType:'text/javascript'})
    if(r.request().url()!==url||r.request().method()!=='GET'){errors.push('unexpected request');return r.abort()}
    return live?r.continue():r.fulfill({body:html,contentType:'text/html'})
   })

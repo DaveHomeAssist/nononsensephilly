@@ -12,6 +12,7 @@ try {
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/*',r=>{
+   if(r.request().url().startsWith('https://nononsensephilly.com/staff/venue/vendor/'))return process.argv.includes('live')?r.continue():r.fulfill({path:'.'+new URL(r.request().url()).pathname,contentType:'text/javascript'})
    if(![base,study].includes(r.request().url())||r.request().method()!=='GET'){
     errors.push('Unexpected network request')
     return r.abort()
