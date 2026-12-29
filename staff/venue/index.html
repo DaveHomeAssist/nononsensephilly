@@ -33,6 +33,8 @@ function openRun(plan){
  }
  frame.inert=true
  rehearsal.focus()
+ // Back closes Run first.
+ if(history.state?.venueView!=='run')history.pushState({venueView:'run'},'')
 }
 function runUnavailable(){
  returnToVenue('map')
@@ -53,15 +55,21 @@ function trackView(view){
  if(!history.state?.venueView)history.replaceState({...history.state,venueView:view},'')
  else history.pushState({venueView:view},'')
 }
+let skipPop=false
 window.addEventListener('popstate',ev=>{
+ if(skipPop){skipPop=false;return}
+ if(rehearsal&&!rehearsal.hidden)return returnToVenue('keep',true)
  const view=ev.state?.venueView
+ // Forward onto the Run entry shows the existing rehearsal again.
+ if(view==='run'){if(rehearsal){rehearsal.hidden=false;frame.inert=true;rehearsal.focus()};return}
  if(view&&channel)channel.port1.postMessage({view})
 })
-function returnToVenue(mode){
+function returnToVenue(mode,fromBack){
  rehearsal.hidden=true
  frame.inert=false
- channel.port1.postMessage({mode})
+ if(mode!=='keep')channel.port1.postMessage({mode})
  frame.focus()
+ if(!fromBack&&history.state?.venueView==='run'){skipPop=true;history.back()}
 }
 const expected='d5a20a5274534112e5611dc9473f63dd548ee76f4e26ee40413f2baabe924f6c'
 const state=document.querySelector('#state'), enc=new TextEncoder()
