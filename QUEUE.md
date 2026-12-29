@@ -218,6 +218,15 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify collapsible sections and independent display preferences on desktop and phone without changing layouts.
   - `notes:` 2026-12-29. Verified collapsible controls, numbered department lists, visibility, focus, and draft preservation on desktop and mobile layouts. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/28ac87c56f34d0c83d101ff2dbb878e9b4bec7ab).
 
+- [ ] **Q-024** — Mirror ball support in the venue planner
+  - `status:` `claimed`
+  - `claimed_by:` `codex:mickey`
+  - `claimed_at:` `2026-12-29T01:05:59-05:00`
+  - `lease_until:` `2026-12-29T03:05:59-05:00`
+  - `branch_or_pr:` `codex/venue-hanger`
+  - `done_when:` Verify a visible linked mirror ball below the ladder truss in the lighting study, preserving previous drafts.
+  - `notes:` In progress.
+
 ## Done
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
