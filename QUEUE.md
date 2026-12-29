@@ -278,9 +278,9 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `claimed_by:` `grokbot:scaler`
   - `claimed_at:` `2026-12-29T05:58:00-05:00`
   - `lease_until:` `2026-12-29T07:58:00-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` [#67](https://github.com/DaveHomeAssist/nononsensephilly/pull/67)
   - `done_when:` The venue map has no confirmed-wall labels, no phone chip, no drawn ceiling obstruction boxes, and no truss or clearance readout that we added. Dave's own labels and the wall geometry stay. Invisible rendering fixes and the laser model internals stay. Checks green.
-  - `notes:` Claimed. Dave wants nothing on the map that he did not ask for.
+  - `notes:` PR open, not merged. Added labels, ceiling boxes, and the clearance readout are removed. Dave's labels and the laser solids stay.
 
 - [x] **Q-028** — Staff venue map: site fixes (study opens in Plan, Run failure notice, Escape and canvas access, labels, phone touch targets, Back steps through views)
   - `status:` `done`
