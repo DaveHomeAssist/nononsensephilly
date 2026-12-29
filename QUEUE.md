@@ -345,14 +345,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Item numbers show on the flat plan and exported sheet without overlapping, and stay off in 3D except the selected item, typed notes and an opt-in switch. Room and exit names stay inside the map and clear of the buttons. Checks green on desktop and phone.
   - `notes:` 2026-12-29. Pages deploy succeeded. New tests/venue-tags.mjs checks overlaps, edges, exits, resize, notes, walk views and the exported sheet at 1440, 1040, 390 and 320 px; every other venue test passes. The live page was not opened from the build container. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/93766290fc99f081e253e379f5444baff238f1d2).
 
-- [ ] **Q-038** — Staff venue map: place a planned beam stop on My map
-  - `status:` `claimed`
+- [x] **Q-038** — Staff venue map: place a planned beam stop on My map
+  - `status:` `done`
   - `claimed_by:` `claude:cloud`
   - `claimed_at:` `2026-12-29T11:15:00-05:00`
   - `lease_until:` `2026-12-29T13:15:00-05:00`
   - `branch_or_pr:` `claude/project-thread-rvii12`
   - `done_when:` A beam stop can be placed, moved, sized and removed on My map and saves with the layout. Find a clear tilt can pass when the beams land on it, and the result reads as planned, not cleared to run. Existing drafts and backups still open, and the light study is unchanged. Checks green on desktop and phone.
-  - `notes:` In progress. Simulation only. Touches staff/venue/index.html and tests.
+  - `notes:` 2026-12-29. Pages deploy and site-check succeeded. New tests/venue-stop.mjs covers placing, fitting, editing, undo, reload, bad files and the study on desktop and phone; the other nine map tests pass, and drafts saved by the previous page open unchanged. The live page was not opened from the build container. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/5c6ad65428bef3281f1cadb8313ab59c52d822a0).
 
 ## Done
 
