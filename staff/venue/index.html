@@ -3049,7 +3049,7 @@ function venueControls(){
  modes.id='venueModes'
  modes.setAttribute('role','group')
  modes.setAttribute('aria-label','Venue workspace')
- modes.innerHTML='<strong>NO NONSENSE</strong><button id="venueMap">Map</button><button id="quickBackup" title="Download this layout as JSON">Backup</button>'
+ modes.innerHTML='<strong>NO NONSENSE</strong><button id="venueMap">Map</button><button id="quickBackup" title="Download this layout and its named snapshots. My map and Light study are backed up separately.">Backup</button>'
  brand.replaceWith(modes)
  const map=$('venueMap'),backup=$('quickBackup')
  const swap=document.createElement('button')
@@ -3103,7 +3103,48 @@ function venueControls(){
  $('lzClose').addEventListener('click',()=>{if(document.body.classList.contains('eye'))$('eyeOut').click()})
 
  nav.querySelector('button[onclick="drawer()"]').remove()
- backup.onclick=()=>{downloadJSON();status('Layout JSON requested · check downloads')}
+ // A backup is a normal version 2 layout file with the named snapshots added,
+ // so older files still open here and older copies of this page can open new files.
+ const plural=n=>n+' snapshot'+(n===1?'':'s')
+ downloadJSON=()=>{
+  const layout=exportLayout(),skip=titleBox.disabled
+  if(!skip)layout.snapshots=storedNames.map(([name,layout])=>({name,layout}))
+  download('layout.json',new Blob([JSON.stringify(layout,null,2)],{type:'application/json'}))
+  status(skip?'Backup requested · current layout only. Snapshots unavailable':'Backup requested · layout and '+plural(storedNames.length)+' · check downloads')
+ }
+ backup.onclick=()=>downloadJSON()
+ // Check the whole file first. Snapshots are added beside existing ones and never replace them.
+ function importBackup(text){
+  const file=JSON.parse(text)
+  decode(file)
+  const list=file.snapshots??[]
+  if(!Array.isArray(list)||list.some(s=>typeof s?.name!=='string'||!s.name||s.name.length>200||typeof s.layout!=='string'))throw Error('Invalid snapshots')
+  if(!list.length){applyLayout(file);record();return status('Loaded · check flagged positions')}
+  const copies=storedNames.slice()
+  let restored=0,unreadable=0
+  for(const {name,layout} of list){
+   try{decode(layout)}catch{unreadable++;continue}
+   let label=name,n=1,match
+   while((match=copies.find(([other])=>other===label))&&match[1]!==layout)label=name+' ('+(++n)+')'
+   if(!match)copies.push([label,layout])
+   restored++
+  }
+  if(!titleBox.disabled&&copies.length>storedNames.length){
+   localStorage.setItem(namesKey,JSON.stringify(copies))
+   storedNames=copies;updateNames();saved.selectedIndex=copies.length-1
+  }
+  applyLayout(file);record()
+  status('Loaded · '+(titleBox.disabled?'snapshots not restored, storage unavailable':plural(restored)+' restored'+(unreadable?' · '+unreadable+' unreadable':''))+' · check flagged positions')
+ }
+ upload.onchange=async()=>{
+  try{
+   const file=upload.files[0]
+   if(!file)return
+   let text
+   try{text=await file.text()}catch{return status('File unavailable · layout unchanged')}
+   try{importBackup(text)}catch(err){status('Import rejected · '+err.message)}
+  }finally{upload.value=''}
+ }
  const refresh=()=>{
   const active=document.body.classList.contains('lz')||(document.body.classList.contains('eye')&&!document.body.classList.contains('lighting'))
   map.setAttribute('aria-pressed','false')
@@ -3392,8 +3433,9 @@ function dress(i,x,z,h,guest){
    .replace("t.anchor?'Ring':'Floor'", "t.anchor?'Ring':t.y>0?'Elevated':'Floor'")
    .replace('1.31;e=plan','-1.18;e=plan')
    .replace('Drag to orbit · Shift-drag to pan · Select a card to place','Drag to orbit · Arrows to pan · Scroll to zoom · Pick gear, then click the floor')
-   .replace('window.onresize=draw\nnew ResizeObserver(draw).observe(m)',()=>`window.onresize=draw
-new ResizeObserver(draw).observe(m)
+   .replace('window.onresize=draw\nnew ResizeObserver(draw).observe(m)',()=>`// Look draw up on each resize. Later code wraps it to keep tags out of walk views.
+window.onresize=()=>draw()
+new ResizeObserver(()=>draw()).observe(m)
 r.domElement.addEventListener('webglcontextlost',ev=>ev.preventDefault())
 r.domElement.addEventListener('webglcontextrestored',()=>{
  s.traverse(o=>{
@@ -3616,7 +3658,7 @@ function installSiteFixes(){
   if(['library','panel','toolbox'].some(id=>document.getElementById(id)?.classList.contains('open')))drawer()
  })
  const style=document.createElement('style')
- style.textContent='@media (pointer:coarse){button,select,summary{min-height:44px!important;min-width:44px!important}label:has(>input[type=checkbox]),label:has(>input[type=radio]){min-height:44px!important;display:inline-flex;align-items:center}@media (max-width:1040px){header{gap:2px!important;padding-left:4px!important;padding-right:4px!important}header button{padding-left:5px!important;padding-right:5px!important}}}'
+ style.textContent='@media (pointer:coarse){button,select,summary{min-height:44px!important;min-width:44px!important}#cards button{min-height:auto!important}label:has(>input[type=checkbox]),label:has(>input[type=radio]){min-height:44px!important;display:inline-flex;align-items:center}@media (max-width:1040px){header{gap:2px!important;padding-left:4px!important;padding-right:4px!important}header button{padding-left:5px!important;padding-right:5px!important}}}'
  document.head.append(style)
  let last
  const viewNow=()=>{
