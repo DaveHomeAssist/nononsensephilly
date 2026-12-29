@@ -19,7 +19,7 @@ jobs:
 
       - name: Script syntax
         run: |
-          for f in find.js tools/build.mjs scores-api/api/*.js scores-api/lib/*.js; do
+          for f in find.js tools/build.mjs tools/build-venue-run.mjs staff/venue/run/run.js scores-api/api/*.js scores-api/lib/*.js; do
             node --check "$f"
           done
 
@@ -76,3 +76,5 @@ jobs:
           node --test tests/signup-consent.mjs
           node tests/confirmation-page.mjs
           node tests/home.mjs
+          node tools/build-venue-run.mjs --check
+          node tests/venue-run.mjs

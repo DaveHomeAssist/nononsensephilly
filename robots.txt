@@ -3,5 +3,6 @@ Allow: /
 Disallow: /tools/
 Disallow: /scores-api/
 Disallow: /docs/
+Disallow: /staff/
 
 Sitemap: https://nononsensephilly.com/sitemap.xml

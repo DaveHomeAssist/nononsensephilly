@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0e1117">
+<title>No Nonsense | FOH Run · AfterJinx 2026</title>
+<link rel="stylesheet" href="run.css">
+</head>
+<body>
+<div class="app" id="app">
+ <header class="hud">
+  <div class="brand"><b>NO NONSENSE</b><span>/ FOH RUN</span></div>
+  <div class="show"><b>AfterJinx 2026</b><span>Wed Dec 30 · doors 11:45 PM (public listing) · planning venue, Dec 28 scan</span></div>
+  <div class="phase" id="phase" data-phase="load">LOAD-IN</div>
+  <div class="clock"><span id="clock">7:45 PM</span><small id="countdown">4:00 to doors</small></div>
+  <div class="score"><small>SCORE</small><b id="score">0</b></div>
+  <div class="mode"><button id="modeBtn" type="button" aria-pressed="false" title="Plan mode pauses the clock and never fails the run">Run mode</button><button id="pauseBtn" type="button">Pause</button></div>
+ </header>
+
+ <main class="stage" id="stage">
+  <canvas id="view" aria-label="3D venue: main room, Room 2 and Room 3" tabindex="0"></canvas>
+  <div class="viewtools" role="toolbar" aria-label="View">
+   <button type="button" id="viewBtn">Plan</button>
+   <button type="button" id="rotL" aria-label="Rotate view left">⟲</button>
+   <button type="button" id="rotR" aria-label="Rotate view right">⟳</button>
+   <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
+   <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+   <button type="button" id="fitBtn">Fit</button>
+   <select id="focusSel" aria-label="Focus room"><option value="all">All rooms</option><option value="main">Main room</option><option value="r2">Room 2</option><option value="r3">Room 3</option></select>
+  </div>
+  <div class="layers" role="group" aria-label="Layers">
+   <label><input type="checkbox" id="lyrCover" checked> Coverage</label>
+   <label><input type="checkbox" id="lyrCable" checked> Cables</label>
+   <label><input type="checkbox" id="lyrFlow" checked> Walkways</label>
+   <label><input type="checkbox" id="lyrWarn" checked> Unresolved</label>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="hint" id="hint">Pick gear, then tap the floor. Drag to move. Keep the cyan walkways clear.</div>
+ </main>
+
+ <nav class="tabs" role="tablist" aria-label="Panels">
+  <button type="button" role="tab" data-tab="gear" aria-selected="true">Gear</button>
+  <button type="button" role="tab" data-tab="obj" aria-selected="false">Objectives <span id="objCount"></span></button>
+  <button type="button" role="tab" data-tab="warn" aria-selected="false">Unresolved <span id="warnCount"></span></button>
+  <button type="button" role="tab" data-tab="files" aria-selected="false">Plan files</button>
+ </nav>
+
+ <aside class="panel tray" id="tab-gear" role="tabpanel" aria-label="Gear">
+  <div class="panel-head"><b>Gear</b><small>Public NNC packages · counts placed / listed</small></div>
+  <div class="cards" id="cards"></div>
+  <p class="fine">3D models are the GearLab data-sheet reconstructions. Footprints use catalog W × D. Event allocation is unconfirmed.</p>
+ </aside>
+
+ <aside class="panel side" id="tab-obj" role="tabpanel" aria-label="Objectives" hidden>
+  <div class="panel-head"><b>Objectives</b><small>Every check must pass before doors</small></div>
+  <div id="objectives"></div>
+ </aside>
+
+ <aside class="panel side" id="tab-warn" role="tabpanel" aria-label="Unresolved" hidden>
+  <div class="panel-head"><b>Unresolved</b><small>Shown as warnings, not facts</small></div>
+  <ul class="warnings" id="warnings"></ul>
+ </aside>
+
+ <aside class="panel side" id="tab-files" role="tabpanel" aria-label="Plan files" hidden>
+  <div class="panel-head"><b>Plan files</b><small>Saved in this browser only</small></div>
+  <label class="field">Layout<select id="layoutSel"></select></label>
+  <button type="button" id="loadLayout">Load layout</button>
+  <label class="field">Layout name<input id="layoutName" maxlength="60" value="03 FOH Run Plan"></label>
+  <label class="field">Ring size <output id="ringOut">18 ft</output><input type="range" id="ringSize" min="12" max="24" step="1" value="18"></label>
+  <label class="field">Planning headcount <output id="headOut">130</output><input type="range" id="headcount" min="50" max="400" step="10" value="130"></label>
+  <p class="fine">Headcount drives the guest-flow sim only. It is not an approved capacity.</p>
+  <div class="row"><button type="button" id="exportBtn">Export JSON</button><button type="button" id="importBtn">Import JSON</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+  <div class="row"><button type="button" id="printBtn">Print overhead</button><button type="button" id="clearBtn">Clear gear</button></div>
+  <p class="fine"><a href="/staff/venue/">Open the free-form venue map</a>. JSON from this run also carries a planner block in the venue map's v2 layout format.</p>
+ </aside>
+
+ <footer class="actions">
+  <div class="sel" id="selBox"><span id="selName">Nothing selected</span><small id="selInfo"></small></div>
+  <div class="selbtns">
+   <button type="button" id="rotItemL" disabled aria-label="Rotate item left 15 degrees">↶ 15°</button>
+   <button type="button" id="rotItemR" disabled aria-label="Rotate item right 15 degrees">↷ 15°</button>
+   <button type="button" id="delItem" disabled>Remove</button>
+  </div>
+  <button type="button" class="go" id="goBtn">Open doors</button>
+ </footer>
+</div>
+
+<section class="result" id="result" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+ <div class="card">
+  <h2 id="resultTitle">Result</h2>
+  <p id="resultText"></p>
+  <ul id="resultList"></ul>
+  <div class="row"><button type="button" id="resultPrimary">Continue</button><button type="button" id="resultSecondary">Keep planning</button></div>
+ </div>
+</section>
+
+<section class="print" id="print" aria-hidden="true"></section>
+
+<script src="/gear/vendor/three.global.min.js"></script>
+<script src="/gear/assets/bench-core.js"></script>
+<script src="/gear/assets/nnc-product.js"></script>
+<script src="gear-models.js"></script>
+<script src="run.js"></script>
+</body>
+</html>
