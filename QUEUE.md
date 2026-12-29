@@ -245,6 +245,16 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify the bar queue, dancers, DJ lights, field lighting and snapshot preservation.
   - `notes:` In progress.
 
+
+- [ ] **Q-027** — Staff venue map: 3D and rendering fixes
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:scaler`
+  - `claimed_at:` `2026-12-29T02:05:00-05:00`
+  - `lease_until:` `2026-12-29T04:05:00-05:00`
+  - `branch_or_pr:` `none`
+  - `done_when:` The staff map redraws after a WebGL restore, renders at the host pixel ratio, keeps plan labels readable on a phone, marks estimated walls, shows the field half-wall and truss clearance, and cuts draw calls without changing scanned walls, door or floor. Checks green.
+  - `notes:` In progress. Now group first, then Next.
+
 ## Done
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
