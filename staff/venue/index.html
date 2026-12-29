@@ -3364,7 +3364,7 @@ function dress(i,x,z,h,guest){
    .replace('function printPlan(){','function printPlan(keyCanvas){')
    .replace('out.height=layer.height+104','out.height=layer.height+104+(keyCanvas?.height||0)')
    .replace('out.toBlob(blob=>download', 'if(keyCanvas){g.resetTransform();g.drawImage(keyCanvas,0,layer.height+104)};out.toBlob(blob=>download')
-   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n'+installEstimatedWalls.toString()+';installEstimatedWalls()\n'+installFieldOpening.toString()+';installFieldOpening()\n<\/script>')
+   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n'+installEstimatedWalls.toString()+';installEstimatedWalls()\n'+installFieldOpening.toString()+';installFieldOpening()\n'+installOverheadClearance.toString()+';installOverheadClearance()\n<\/script>')
    .replace("'Zones','Notes']","'Zones','Notes','Rigging','Bar','Security']")
    .replace("'#edcb4f']","'#edcb4f','#8ad4d8','#efac67','#d2de38']")
    .replace("const categoryOf=id=>","const categoryOf=id=>['orderbar','pickupbar','stockbar','icebox','barcrew','barline','bar','rollingbar'].includes(id)?'Bar':['security','checkin'].includes(id)?'Security':['tripod','ladder','stand','truss'].includes(id)?'Rigging':['mbt-disco','minibeam-600'].includes(id)?'Lighting':")
@@ -3389,6 +3389,45 @@ r.domElement.addEventListener('webglcontextrestored',()=>{
    .replace('r.setPixelRatio(Math.min(devicePixelRatio,2))','r.setPixelRatio(Math.min(window.__venueHostDpr||devicePixelRatio||1,2))')
    .replace('</body></html>',()=>'<script>;('+installSiteFixes.toString()+')()<\/script></body></html>')
    .replace('<body>',()=>'<body><script>document.body.classList.add("light")<\/script>'+bridge)
+}
+// Draw the same nine estimated ceiling boxes the laser model already uses. Do not add new positions.
+function installOverheadClearance(){
+ const drops=[[-1.77,1.5,.58,.38,.76],[-3.93,10.41,.2,3.7,.85],[-1.32,10.4,.21,1.46,.49],[-1.43,-6.38,.24,.38,.92],...[0,1,2,3,4].map(i=>[-1.05,4.8-2.1*i,.1,.1,.47])]
+ const group=new T.Group();group.name='Estimated ceiling obstructions';s.add(group)
+ for(const [x,z,w,d,drop] of drops){
+  const mesh=new T.Mesh(new T.BoxGeometry(w,drop,d),new T.MeshBasicMaterial({color:0xffb15a,transparent:true,opacity:.55,depthWrite:false}))
+  mesh.position.set(x,4.37482-drop/2,z)
+  mesh.name='Overhead obstruction · estimated'
+  const edge=new T.LineSegments(new T.EdgesGeometry(mesh.geometry),new T.LineBasicMaterial({color:0xffe0b0}))
+  mesh.add(edge)
+  group.add(mesh)
+ }
+ const tag=document.createElement('span')
+ tag.id='trussClearance'
+ tag.style.cssText='position:fixed;pointer-events:none;background:#102030eb;color:#ffe7c2;border-radius:4px;padding:3px 6px;font:bold 12px system-ui;z-index:3'
+ document.body.append(tag)
+ const ceiling=4.374821, trussTop=13*0.3048
+ const gap=ceiling-trussTop
+ const feet=Math.floor(gap/0.3048), inches=Math.round((gap/0.3048-feet)*12)
+ tag.textContent='Truss 13\'0" · ceiling 14\'4" · clearance '+feet+"' "+inches+'" · obstructions estimated'
+ const place=()=>{
+  const rect=m.getBoundingClientRect()
+  tag.style.left=(rect.left+8)+'px'
+  tag.style.top=(rect.bottom-28)+'px'
+  tag.hidden=inspecting||!!audienceView?.camera
+  group.visible=architecture.checked&&!inspecting
+ }
+ const previous=draw
+ draw=()=>{previous();place()}
+ const readout=document.getElementById('fxReadout')
+ if(readout&&!readout.dataset.clearance){
+  readout.dataset.clearance='1'
+  const note=document.createElement('small')
+  note.id='rigClearance'
+  note.textContent='Ladder top 13\'0" under the 14\'4" ceiling leaves 1\'4". The 9 ceiling boxes are estimates.'
+  readout.after(note)
+ }
+ place()
 }
 // FieldReturn fills an unscanned 20 ft gap. Video shows a half-wall with netting; height is unmeasured.
 function installFieldOpening(){
