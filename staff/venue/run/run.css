@@ -91,3 +91,15 @@ a{color:var(--cyan)}
  .print .pb{page-break-before:always}
  .print .warn{color:#8a5300}
 }
+
+.brand{display:flex;align-items:center;gap:4px}
+.brand b{margin-right:6px}
+.brand a,.brand span{border:1px solid var(--border-strong);padding:6px 9px;border-radius:6px;font-weight:650;color:var(--ink);margin:0;text-decoration:none;letter-spacing:0}
+.brand span{background:#14554f;border-color:#50c9b4;color:white}
+.brand a:hover{border-color:#50c9b4}
+#copyInfo:not([hidden])~*{display:none}
+#copyInfo button{padding:3px 6px;min-height:28px}
+#copyInfo small{color:#dbe6f1}
+@media(max-width:540px){.brand b{display:none}.brand a,.brand span{padding:4px 6px}.hud{gap:5px}}
+
+@media(max-width:540px){.hud{display:grid;grid-template-columns:1fr auto;gap:4px}.show{grid-column:1/-1}.score{grid-row:1;grid-column:2;align-self:center}.show{grid-column:1}.score small{font-size:9px}.score b{font-size:13px}.clock{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.clock small{font-size:10px}.mode button{font-size:11px;min-height:28px;padding:4px}.brand a,.brand span{font-size:12px}}

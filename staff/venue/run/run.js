@@ -83,7 +83,15 @@ const GEAR={
  'lasercube-2w':{cat:'Lighting',qty:null,role:'light',tech:true},
  'tl60':{cat:'Lighting',qty:null,role:'ambient',battery:true},
  'sm58':{cat:'DJ',qty:null,role:'mic',unpowered:true}};
-const PROPS={ // footprints in ft like the venue map's props (W, H, D)
+const PROPS={
+ tripod:{name:'Tripod',ft:[4,6,4],cat:'Site',est:true,color:0x2b3445},
+ ladder:{name:'Ladder truss',ft:[5,1,.2],cat:'Site',est:true,color:0x9cacc0},
+ rollingbar:{name:'Rolling counter',ft:[6,3.5,2.5],cat:'Site',est:true,color:0xaf7845},
+ stand:{name:'Stand',ft:[3,6,3],cat:'Site',est:true,color:0x385577},
+ rack:{name:'Rack',ft:[2,3,2],cat:'Site',est:true,color:0x385577},
+ truss:{name:'Truss',ft:[8,1,1],cat:'Site',est:true,color:0x9cacc0},
+ staff:{name:'Staff table',ft:[4,2.5,2],cat:'Site',est:true,color:0x2b3445},
+ generic:{name:'Footprint',ft:[2,2,2],cat:'Site',est:true,color:0x547283}, // footprints in ft like the venue map's props (W, H, D)
  table:{name:'DJ table',ft:[6,3,2.5],cat:'Site',qty:3,est:true,color:0x2b3445},
  checkin:{name:'Check-in station',ft:[5,3,2],cat:'Site',qty:2,est:true,color:0x1f6f8b},
  distro:{name:'Power distro · drop unresolved',ft:[1.5,1,1],cat:'Site',qty:6,est:true,color:0xd97706},
@@ -176,9 +184,37 @@ function realModel(id){
   const grp=new T.Group();grp.add(obj);grp.scale.setScalar(.001);modelCache[id]=grp;return grp.clone();
  }catch(e){modelCache[id]=null;return null}
 }
+function rigModel(t){
+ const g=new T.Group()
+ function tube(a,b,r,color=0xc9d4dd){
+  const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A)
+  const o=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),12),new T.MeshStandardMaterial({color,metalness:.27,roughness:.4}))
+  o.position.copy(A).lerp(B,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());g.add(o)
+ }
+ if(t.id==='ladder'){
+  for(const y of [.025,t.h-.025])tube([-t.w/2,y,0],[t.w/2,y,0],.025)
+  for(let i=0;i<=8;i++){
+   const x=t.w*(i/8-.5)*.97
+   tube([x,.025,0],[x,t.h-.025,0],.014)
+  }
+ }else{
+  const black=0x202b39
+  tube([0,.21,0],[0,t.h*.64,0],.036,black)
+  tube([0,t.h*.64,0],[0,t.h,0],.023)
+  for(const y of [.23,.61,t.h*.64,t.h-.04])tube([0,y-.035,0],[0,y+.035,0],.056,black)
+  for(let i=0;i<3;i++){
+   const x=(t.w/2-.04)*Math.cos(i*2*Math.PI/3),q=(t.d/2-.04)*Math.sin(i*2*Math.PI/3)
+   tube([0,.61,0],[x,.03,q],.025,black)
+   tube([0,.23,0],[x*.71,.198,q*.71],.013)
+   tube([x,.006,q],[x,.065,q],.04,black)
+  }
+ }
+ return g
+}
+
 function makeObject(it){
  const g=new T.Group(),[w,h,d]=[it.w,it.h,it.d];
- let m=GEAR[it.id]?realModel(it.id):null;
+ let m=['ladder','tripod'].includes(it.id)?rigModel(it):GEAR[it.id]?realModel(it.id):null;
  if(!m){m=new T.Group();box(m,0,h/2,0,w,h,d,(PROPS[it.id]&&PROPS[it.id].color)||0x445566);if(it.id==='top')box(m,0,h*.62,d/2+.002,w*.8,w*.8,.004,0x111111)}
  g.add(m);
  const foot=flatRect(g,{x:0,z:0,w:w+.06,d:d+.06,angle:0},.012,0x22c55e,.35);foot.name='foot';
@@ -470,7 +506,7 @@ function stepGuests(dt){if(!guestMesh)return;const m4=new T.Matrix4();const spee
 
 /* ---------- loop ---------- */
 let last=performance.now(),phaseT=0;
-function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+function tick(now){if(suspended){last=now;requestAnimationFrame(tick);return}const dt=Math.min(.1,(now-last)/1000);last=now;
  if(!S.paused&&$('result').hidden){
   if(S.phase==='load'&&!S.plan){S.clock+=dt;if(S.clock>=DOORS_AT){S.clock=DOORS_AT;openDoors()}renderClock()}
   else if(S.phase==='doors'){phaseT+=dt;S.clock=Math.min(DOORS_AT+60,S.clock+dt*3);stepGuests(dt);renderClock();if(phaseT>20){phaseT=0;setPhase('set')}}
@@ -505,8 +541,10 @@ function exportData(){const ev=evaluate(),rr=ringRect();return {
  planner:{version:2,ring:[true,S.ring.size,S.ring.along,S.ring.across],items:S.items.filter(i=>inv[i.id]||['table','checkin','security','barrier','distro','top'].includes(i.id)).slice(0,120).map(i=>{const pid=inv[i.id]?i.id:i.id==='distro'||i.id==='top'?'generic':i.id;return {id:pid,x:+i.x.toFixed(5),y:+i.y.toFixed(5),z:+i.z.toFixed(5),angle:i.angle,text:pid==='generic'?nameOf(i.id).slice(0,160):'',w:+i.w.toFixed(5),h:+i.h.toFixed(5),d:+i.d.toFixed(5),anchor:false}})}}}
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 function importData(text){const v=JSON.parse(text);if(v.schema!=='nnc-venue-run/1'||!Array.isArray(v.items)||v.items.length>160)throw Error('Not a FOH run file');
- const items=[];for(const o of v.items){if(!def(o.id))throw Error('Unknown item '+o.id);for(const k of ['x','z','angle'])if(!Number.isFinite(o[k]))throw Error('Bad coordinate');const it=newItem(o.id,o.x,o.z,((o.angle%360)+360)%360);it.y=Number.isFinite(o.y)?o.y:0;items.push(it)}
- if(v.ring&&Number.isInteger(v.ring.sizeFt)&&v.ring.sizeFt>=12&&v.ring.sizeFt<=24)S.ring.size=v.ring.sizeFt;$('ringSize').value=S.ring.size;$('ringOut').textContent=S.ring.size+' ft';
+ const items=[];for(const o of v.items){if(typeof o.id!=='string'||(!Object.hasOwn(PROPS,o.id)&&!Object.hasOwn(GEAR,o.id)))throw Error('Unknown item '+o.id);for(const k of ['x','z','angle'])if(!Number.isFinite(o[k]))throw Error('Bad coordinate');const it=newItem(o.id,o.x,o.z,((o.angle%360)+360)%360);it.y=Number.isFinite(o.y)?o.y:0;
+ if(PROPS[o.id]&&[o.w,o.h,o.d].every(n=>Number.isFinite(n)&&n>0))Object.assign(it,{w:o.w,h:o.h,d:o.d})
+ items.push(it)}
+ if(v.ring&&Number.isInteger(v.ring.sizeFt)&&v.ring.sizeFt>=12&&v.ring.sizeFt<=24)S.ring.size=v.ring.sizeFt;for(const k of ['along','across'])if(Number.isInteger(v.ring?.[k])&&Math.abs(v.ring[k])<=100)S.ring[k]=v.ring[k];$('ringSize').value=S.ring.size;$('ringOut').textContent=S.ring.size+' ft';
  if(Number.isFinite(v.planningHeadcount))S.headcount=Math.min(400,Math.max(50,Math.round(v.planningHeadcount/10)*10));$('headcount').value=S.headcount;$('headOut').textContent=S.headcount;
  S.items=items;S.layoutName=String(v.layoutName||'Imported').slice(0,60);$('layoutName').value=S.layoutName;buildVenue();resetRun(true);toast('Imported '+items.length+' items')}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -537,10 +575,50 @@ function printOverhead(){const ev=evaluate(),m=manifest(),p=$('print');
  setTimeout(()=>window.print(),50)}
 
 /* ---------- persistence ---------- */
-const KEY='nnc-venue-run-v1';
-function save(){try{localStorage.setItem(KEY,JSON.stringify({layoutName:S.layoutName,ring:S.ring.size,headcount:S.headcount,plan:S.plan,items:S.items.map(i=>[i.id,i.x,i.z,i.angle,i.y])}))}catch{}}
+const embedded=(()=>{try{return window.parent!==window&&typeof window.parent.returnToVenue==='function'}catch{return false}})()
+const KEY=embedded?'nnc-venue-run-map-copy-v1':'nnc-venue-run-v1'
+if(embedded){view.az=Math.PI/2+1.18;view.el=.81}
+let suspended=embedded,sourcePlan,firstOpen=true
+function returnMode(mode){
+ suspended=true
+ window.parent.returnToVenue(mode)
+}
+if(embedded){
+ for(const [id,mode] of [['returnMap','map'],['returnLaser','laser']]){
+  $(id).onclick=e=>{e.preventDefault();returnMode(mode)}
+ }
+ document.querySelectorAll('a[href="/staff/venue/"]').forEach(a=>a.onclick=e=>{e.preventDefault();returnMode('map')})
+ $('copyInfo').hidden=false
+ $('useMap').onclick=()=>{
+  if(confirm('Restart rehearsal with the latest map? This replaces the rehearsal copy only.'))copyMap()
+ }
+}
+function copyMap(){
+ const [visible,size,along,across]=sourcePlan.ring
+ const accepted=sourcePlan.items.filter(t=>Object.hasOwn(GEAR,t.id)||Object.hasOwn(PROPS,t.id))
+ const skipped=sourcePlan.items.length-accepted.length
+ S.ring={size,along,across}
+ S.items=accepted.map(t=>Object.assign(newItem(t.id,t.x,t.z,t.angle),{y:t.y,w:t.w,h:t.h,d:t.d}))
+ S.layoutName='Map rehearsal'
+ $('layoutName').value=S.layoutName
+ $('ringSize').value=size;$('ringOut').textContent=size+' ft'
+ S.plan=true;$('modeBtn').textContent='Plan mode';$('modeBtn').setAttribute('aria-pressed','true')
+ S.paused=false;$('pauseBtn').textContent='Pause';pending=null;select(null)
+ buildVenue();resetRun(true);fit(true)
+ $('copyStatus').textContent=accepted.length+' copied · '+skipped+' map-only items · FX and presets stay on map'
+}
+window.resumeVenueRun=plan=>{
+ sourcePlan=plan
+ if(firstOpen&&!hadDraft)copyMap()
+ else $('copyStatus').textContent='Saved rehearsal · Use latest map to replace this copy'
+ firstOpen=false;suspended=false;resize()
+ if(window.runUnsaved)$('copyStatus').textContent='Unsaved · export JSON'
+}
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({layoutName:S.layoutName,ring:S.ring.size,along:S.ring.along,across:S.ring.across,headcount:S.headcount,plan:S.plan,items:S.items.map(i=>[i.id,i.x,i.z,i.angle,i.y,i.w,i.h,i.d])}));window.runUnsaved=false}catch{window.runUnsaved=true;$('copyInfo').hidden=false;$('useMap').hidden=!embedded;$('copyStatus').textContent='Unsaved · export JSON'}}
 function restore(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(!v||!Array.isArray(v.items))return false;S.layoutName=String(v.layoutName||S.layoutName).slice(0,60);if(Number.isInteger(v.ring)&&v.ring>=12&&v.ring<=24)S.ring.size=v.ring;if(Number.isFinite(v.headcount))S.headcount=Math.min(400,Math.max(50,v.headcount));S.plan=!!v.plan;
- S.items=v.items.filter(a=>def(a[0])).map(([id,x,z,a,y])=>{const it=newItem(id,x,z,a);it.y=y||0;return it});return true}catch{return false}}
+ for(const k of ['along','across'])if(Number.isInteger(v[k])&&Math.abs(v[k])<=100)S.ring[k]=v[k];
+ S.items=v.items.filter(a=>def(a[0])).map(([id,x,z,a,y,w,h,d])=>{const it=newItem(id,x,z,a);it.y=y||0;if([w,h,d].every(n=>Number.isFinite(n)&&n>0))Object.assign(it,{w,h,d});return it});return true}catch{return false}}
 
 /* ---------- wiring ---------- */
 function wire(){
@@ -573,7 +651,7 @@ function wire(){
 
 /* ---------- boot ---------- */
 buildVenue();buildWalks();buildWarn();buildCards();wire();
-if(!restore())loadPlan([],'03 FOH Run Plan');
+const hadDraft=restore();if(!hadDraft)loadPlan([],'03 FOH Run Plan');
 $('ringSize').value=S.ring.size;$('ringOut').textContent=S.ring.size+' ft';$('headcount').value=S.headcount;$('headOut').textContent=S.headcount;$('layoutName').value=S.layoutName;
 $('modeBtn').setAttribute('aria-pressed',S.plan?'true':'false');$('modeBtn').textContent=S.plan?'Plan mode':'Run mode';
 buildVenue();setPhase('load');syncGear();resize();fit(true);refresh();requestAnimationFrame(tick);

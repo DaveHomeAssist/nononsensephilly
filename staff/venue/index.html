@@ -2,17 +2,46 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>No Nonsense | Venue Map</title>
 <style>body{margin:0;background:#101923;color:#8ef0db;font:13px system-ui;display:flex;flex-direction:column;height:100dvh}iframe{width:100%;flex:1;border:0;min-height:0}#state{text-align:center;padding:4px}</style>
-<a href="/staff/venue/run/" style="display:block;text-align:center;padding:6px;background:#0e1117;color:#00f0ff;font:700 13px system-ui;text-decoration:none;letter-spacing:.04em">▶ Play the AfterJinx FOH run (load-in to strike, all three rooms)</a>
 <iframe title="3D venue map" sandbox="allow-scripts allow-downloads allow-modals"></iframe>
 <div role="status" id="state">Loading venue…</div>
 <script>
 const frame=document.querySelector('iframe')
+let rehearsal,stagePlan
+function openRun(plan){
+ stagePlan=plan
+ if(!rehearsal){
+  rehearsal=document.createElement('iframe')
+  rehearsal.title='Show rehearsal'
+  rehearsal.style.cssText='position:fixed;inset:0;width:100%;height:100%;background:#101923;z-index:10'
+  rehearsal.onload=()=>{
+   if(!rehearsal.contentWindow.resumeVenueRun){
+    returnToVenue('map')
+    rehearsal.remove();rehearsal=null
+    alert('Rehearsal unavailable. Your map remains open.')
+    return
+   }
+   rehearsal.contentWindow.resumeVenueRun(stagePlan)
+  }
+  rehearsal.src='/staff/venue/run/'
+  document.body.append(rehearsal)
+ }else{
+  rehearsal.hidden=false
+  rehearsal.contentWindow.resumeVenueRun(plan)
+ }
+ frame.inert=true
+ rehearsal.focus()
+}
+function returnToVenue(mode){
+ rehearsal.hidden=true
+ frame.inert=false
+ channel.port1.postMessage({mode})
+ frame.focus()
+}
 const expected='d5a20a5274534112e5611dc9473f63dd548ee76f4e26ee40413f2baabe924f6c'
 const state=document.querySelector('#state'), enc=new TextEncoder()
 const slot='staff-local-v1-'+expected
@@ -72,13 +101,18 @@ function adapter(){
   window.removeEventListener('message',init)
   port=e.ports[0]
   port.onmessage=({data})=>{
-   const el=document.getElementById('saveIndicator')
+   if(data?.mode){
+   document.getElementById('venueMap').click()
+   if(data.mode==='laser')document.querySelector('.lzOpen').click()
+   return
+  }
+  const el=document.getElementById('saveIndicator')
    el.textContent=data
    if(/unsaved|unavailable/i.test(data))el.classList.add('saveError')
   }
   port.postMessage('ready');flush()
  })
- return {getItem:k=>values.get(k)??null,setItem(k,v){
+ return {run:plan=>port.postMessage({run:plan}),getItem:k=>values.get(k)??null,setItem(k,v){
   values.set(k,v);dirty=true
   if(!scheduled){scheduled=true;queueMicrotask(flush)}
  }}
@@ -111,10 +145,21 @@ function venueControls(){
  new MutationObserver(savedState).observe($('saveIndicator'),{childList:true})
  savedState()
  nav.querySelector('.lzOpen').remove()
+ nav.querySelector('button:last-child').textContent='Files'
+ nav.querySelector('button:last-child').title='Inspector and layout files'
+ const run=document.createElement('button')
+ run.id='venueRun';run.textContent='Run';run.title='Rehearse a separate copy of your map'
+ run.onclick=()=>{
+  if(pending)cancelPick()
+  if(document.body.classList.contains('eye'))$('eyeOut').click()
+  if($('lzOn').getAttribute('aria-pressed')==='true')$('lzBlack').click()
+  const plan=data()
+  localStorage.run({ring:plan.ring,items:plan.items.map(({id,x,y,z,w,h,d,angle})=>({id,x,y,z,w,h,d,angle}))})
+ }
  const phone=matchMedia('(max-width:1040px)')
  function arrange(){
-  if(phone.matches)nav.prepend(map,laser)
-  else{modes.insertBefore(map,backup);modes.insertBefore(laser,backup)}
+  if(phone.matches)nav.prepend(map,laser,run)
+  else{modes.insertBefore(map,backup);modes.insertBefore(laser,backup);modes.insertBefore(run,backup)}
  }
  phone.addEventListener('change',arrange)
  arrange()
@@ -161,7 +206,7 @@ function venueControls(){
  #venueModes strong{margin-right:auto;font-size:11px}
  #quickBackup{margin:0}
  header{padding:3px 7px;gap:2px 5px;justify-content:space-between}
- header button{font-size:12px;padding:5px}
+ header button{font-size:12px;padding:5px} nav button{padding:5px 4px!important}
  }
  @media(max-width:440px){#venueModes strong{font-size:0;letter-spacing:0}#venueModes strong::before{content:"NNC";font-size:12px;letter-spacing:.1em}}
  `
@@ -237,7 +282,9 @@ async function boot(){
   const bridge='<script>const localStorage=('+adapter.toString().replace('new Map()',()=> 'new Map('+seed+')')+')()<\/script>'
   channel=new MessageChannel()
   channel.port1.onmessage=ev=>{
+   if(ev.data?.run)return openRun(ev.data.run)
    if(ev.data!=='ready')return save(ev)
+   if(location.hash==='#laser')channel.port1.postMessage({mode:'laser'})
    state.hidden=!failed
    const report=()=>{state.hidden=!failed;channel.port1.postMessage(state.textContent)}
    new MutationObserver(report).observe(state,{childList:true})
@@ -302,7 +349,7 @@ async function boot(){
 }
 boot().catch(()=>state.textContent='Map could not load. Refresh to retry.')
 window.addEventListener('beforeunload',e=>{
- if(pending||failed){e.preventDefault();e.returnValue=true}
+ if(pending||failed||rehearsal?.contentWindow.runUnsaved){e.preventDefault();e.returnValue=true}
 })
 </script>
 </html>
