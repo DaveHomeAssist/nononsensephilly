@@ -60,7 +60,9 @@ window.addEventListener('popstate',ev=>{
  if(skipPop){skipPop=false;return}
  if(rehearsal&&!rehearsal.hidden)return returnToVenue('keep',true)
  const view=ev.state?.venueView
- if(view&&view!=='run'&&channel)channel.port1.postMessage({view})
+ // Forward onto the Run entry shows the existing rehearsal again.
+ if(view==='run'){if(rehearsal){rehearsal.hidden=false;frame.inert=true;rehearsal.focus()};return}
+ if(view&&channel)channel.port1.postMessage({view})
 })
 function returnToVenue(mode,fromBack){
  rehearsal.hidden=true
