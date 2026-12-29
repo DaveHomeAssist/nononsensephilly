@@ -155,6 +155,15 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify the approved launcher on the live site.
   - `notes:` 2026-12-28. Verified the live launcher and workspace recovery. [Release commit](https://github.com/DaveHomeAssist/nononsensephilly/commit/b828338829869fbf429f4657be2c74c58a64c688).
 
+- [ ] **Q-016** — Open the 3D venue map directly
+  - `status:` `claimed`
+  - `claimed_by:` `codex:mickey`
+  - `claimed_at:` `2026-12-28T21:00:32-05:00`
+  - `lease_until:` `2026-12-28T23:00:32-05:00`
+  - `branch_or_pr:` `codex/venue-map`
+  - `done_when:` Verify the live 3D map, equipment placement and autosave.
+  - `notes:` Release verification in progress.
+
 ## Done
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
