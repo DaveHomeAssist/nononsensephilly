@@ -1997,7 +1997,7 @@ function installStandTools(){
  const guides=document.createElement('div')
  guides.id='floorGuides'
  guides.innerHTML=`<label><input id="guideLines" type="checkbox" checked>Show grid</label>
- <label><input id="itemLabels" type="checkbox" checked>Item labels</label><small id="guideSize"></small><small id="spacingNote"></small><small>Snaps the item center. Hold Shift during placement for free movement. Mounts take priority.</small>`
+ <label><input id="itemLabels" type="checkbox" checked>Item numbers on plan</label><label><input id="itemLabels3d" type="checkbox">Item numbers in 3D</label><small id="guideSize"></small><small id="spacingNote"></small><small>Snaps the item center. Hold Shift during placement for free movement. Mounts take priority.</small>`
  snap.parentElement.after(guides)
  grid.parentElement.lastChild.textContent='Placement grid'
  snap.value='.5'
@@ -2019,7 +2019,7 @@ function installStandTools(){
  #guideScale[hidden],#guidePoint[hidden],body.eye #guideScale,body.eye #guidePoint{display:none!important}`
  const selector=$('guideLines')
  $('itemLabels').checked=true
- $('itemLabels').onchange=()=>draw()
+ $('itemLabels').onchange=$('itemLabels3d').onchange=()=>draw()
  selector.oninput=()=>{grid.checked=selector.checked;draw()}
  selector.checked=grid.checked
  grid.addEventListener('input',()=>{selector.checked=grid.checked})
@@ -2044,7 +2044,8 @@ function installStandTools(){
  const beforeGuides=draw
  draw=()=>{
   beforeGuides()
-  meter.hidden=!lattice.visible
+  // A screen scale is only true on the flat plan. Keep it while placing for the snap size.
+  meter.hidden=!lattice.visible||(e<1.56&&!pending)
   marker.hidden=true
   const b=m.getBoundingClientRect()
   if(!meter.hidden){
@@ -3373,57 +3374,17 @@ function dress(i,x,z,h,guest){
    .replace("function badge(x,y,str,col){", "const stacks=[];function badge(x,y,str,col){")
    .replace("g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='middle'\n  const width=g.measureText(str).width+10;g.fillStyle='#0d2130';g.fillRect(x-width/2,y-9,width,18)", "const fs=m.clientWidth<520?13:12;g.font='bold '+fs+'px system-ui';g.textAlign='center';g.textBaseline='middle'\n  const width=g.measureText(str).width+10;g.fillStyle='#0d2130';g.fillRect(x-width/2,y-(fs>12?10:9),width,fs>12?20:18)")
    .replace("badge(x,y-12,t.text||String(i+1),i===selected?'#ffce6f':'white')",()=>`
-  if(!$('itemLabels')?.checked)return
-  const label=t.text&&!t.roomSet?(t.text.length>32?'Note '+(i+1):t.text):String(i+1)
+  const sel=i===selected,flat=e>1.56,note=t.text&&!t.roomSet
+  // Numbers match the Legend on the flat plan. In 3D they only pile up, so name the selected item instead.
+  if(!note&&!(flat?$('itemLabels')?.checked:sel||$('itemLabels3d')?.checked))return
+  const label=note?(t.text.length>32?'Note '+(i+1):t.text):sel&&!flat?(i+1)+' · '+nameOf(t.id):String(i+1)
   if(x<0||y<0||x>w||y>h)return
   stacks.push({x,y,label,sel:i===selected})`)
-   .replace("if(measuring.length===2){", `;(()=>{
-  const phone=w<520,font=phone?13:12,pad=phone?14:16
-  g.font='bold '+font+'px system-ui'
-  const groups=[]
-  for(const lab of stacks){
-   const hit=groups.find(b=>Math.hypot(b.x-lab.x,b.y-lab.y)<pad)
-   if(hit){hit.parts.push(lab);hit.x=(hit.x*(hit.parts.length-1)+lab.x)/hit.parts.length;hit.y=(hit.y*(hit.parts.length-1)+lab.y)/hit.parts.length;hit.sel=hit.sel||lab.sel}
-   else groups.push({x:lab.x,y:lab.y,parts:[lab],sel:lab.sel})
-  }
-  groups.sort((a,b)=>Number(b.sel)-Number(a.sel))
-  const placed=[]
-  const boxOf=(x,y,str)=>{const width=g.measureText(str).width+10;return {x,y,w:width,h:18,str}}
-  const hits=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+3&&Math.abs(a.y-b.y)<(a.h+b.h)/2+3
-  for(const group of groups){
-   const nums=group.parts.every(p=>/^\\d+$/.test(p.label))
-   let str=group.parts.map(p=>p.label).join(nums?' ':' · ')
-   if(str.length>18)str=group.parts.slice(0,3).map(p=>p.label).join(' ')+' +'+(group.parts.length-3)
-   const col=group.sel?'#ffce6f':'white'
-   const offsets=[[0,-12],[0,-28],[0,8],[16,-20],[-16,-20],[22,6],[-22,6],[0,-44],[0,24],[28,-36],[-28,-36]]
-   let chosen=null
-   for(const [dx,dy] of offsets){
-    const cand=boxOf(group.x+dx,group.y+dy,str)
-    if(cand.x-cand.w/2<2||cand.x+cand.w/2>w-2||cand.y<8||cand.y>h-8)continue
-    if(!placed.some(p=>hits(cand,p))){chosen=cand;break}
-   }
-   if(!chosen){
-    let best=null,score=Infinity
-    for(const [dx,dy] of offsets){
-     const cand=boxOf(group.x+dx,group.y+dy,str)
-     if(cand.x-cand.w/2<2||cand.x+cand.w/2>w-2||cand.y<8||cand.y>h-8)continue
-     const n=placed.filter(p=>hits(cand,p)).length
-     if(n<score){score=n;best=cand}
-    }
-    if(!best)continue
-    chosen=best
-   }
-   if(Math.hypot(chosen.x-group.x,chosen.y-(group.y-12))>6){
-    g.strokeStyle=col;g.lineWidth=1;g.beginPath();g.moveTo(group.x,group.y);g.lineTo(chosen.x,chosen.y+8);g.stroke()
-   }
-   badge(chosen.x,chosen.y,str,col)
-   placed.push(chosen)
-  }
- })();if(measuring.length===2){`)
+   .replace("if(measuring.length===2){", 'window.numberStacks=stacks;if(measuring.length===2){')
    .replace('function printPlan(){','function printPlan(keyCanvas){')
    .replace('out.height=layer.height+104','out.height=layer.height+104+(keyCanvas?.height||0)')
    .replace('out.toBlob(blob=>download', 'if(keyCanvas){g.resetTransform();g.drawImage(keyCanvas,0,layer.height+104)};out.toBlob(blob=>download')
-   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\n'+fitVenueRenderer.toString()+';'+mergeBufferGeometries.toString()+';'+mergeStaticMeshes.toString()+';'+installDrawBudget.toString()+';installDrawBudget()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\nfor(const t of items)if(t.obj&&!["minibeam-600","mbt-disco","lasercube-2w"].includes(t.id))mergeStaticMeshes(t.obj)\n'+installPinchZoom.toString()+';installPinchZoom()\n<\/script>')
+   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\n'+fitVenueRenderer.toString()+';'+mergeBufferGeometries.toString()+';'+mergeStaticMeshes.toString()+';'+installDrawBudget.toString()+';installDrawBudget()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n;('+installTidyTags.toString()+')()\nfor(const t of items)if(t.obj&&!["minibeam-600","mbt-disco","lasercube-2w"].includes(t.id))mergeStaticMeshes(t.obj)\n'+installPinchZoom.toString()+';installPinchZoom()\n<\/script>')
    .replace("'Zones','Notes']","'Zones','Notes','Rigging','Bar','Security']")
    .replace("'#edcb4f']","'#edcb4f','#8ad4d8','#efac67','#d2de38']")
    .replace("const categoryOf=id=>","const categoryOf=id=>['orderbar','pickupbar','stockbar','icebox','barcrew','barline','bar','rollingbar'].includes(id)?'Bar':['security','checkin'].includes(id)?'Security':['tripod','ladder','stand','truss'].includes(id)?'Rigging':['mbt-disco','minibeam-600'].includes(id)?'Lighting':")
@@ -3542,6 +3503,89 @@ function installDrawBudget(){
  const original=createObject
  createObject=t=>wrap(original(t),t.id)
  for(const t of items)if(t.obj)wrap(t.obj,t.id)
+}
+// Keep room names inside the map and clear of the buttons, then fit item numbers around them.
+function installTidyTags(){
+ let exporting=false
+ const print=printPlan
+ printPlan=(...args)=>{exporting=true;try{print(...args)}finally{exporting=false;draw()}}
+ const hits=(p,q,gap=2)=>Math.abs(p.x-q.x)<(p.w+q.w)/2+gap&&Math.abs(p.y-q.y)<(p.h+q.h)/2+gap
+ const rank=text=>/EXIT|ENTRANCE/.test(text)?0:/PASSAGE|RING/.test(text)?2:1
+ function tidyRooms(rect,strip){
+  const kept=[]
+  for(const [el] of tags.slice().sort((p,q)=>rank(p[0].textContent)-rank(q[0].textContent))){
+   if(el.hidden||!el.offsetWidth)continue
+   const w=el.offsetWidth,h=el.offsetHeight
+   const x=Math.min(rect.width-w/2-3,Math.max(w/2+3,parseFloat(el.style.left)-rect.left))
+   let y=Math.min(rect.height-h/2-3,Math.max(h/2+3,parseFloat(el.style.top)-rect.top))
+   const box={x,y,w,h}
+   const exit=!rank(el.textContent),clear=()=>!kept.some(k=>hits(box,k))&&!(strip&&hits(box,strip))
+   if(strip&&hits(box,strip))y=strip.y+strip.h/2+h/2+3
+   for(const shift of [0,h+4,-h-4]){box.y=y+shift;if(clear())break}
+   // Exits always show. Any other name that would end up away from its room is left out.
+   if(!exit&&(!clear()||Math.abs(rect.top+box.y-parseFloat(el.style.top))>24)){el.hidden=true;continue}
+   y=box.y
+   el.style.left=rect.left+x+'px';el.style.top=rect.top+y+'px'
+   kept.push(box)
+  }
+  return kept
+ }
+ const offsets=[[0,-12],[0,-28],[0,8],[16,-20],[-16,-20],[22,6],[-22,6]]
+ for(let far=36;far<=180;far+=12)for(let k=0;k<16;k++)offsets.push([far*Math.sin(k*Math.PI/8),-far*Math.cos(k*Math.PI/8)])
+ function placeNumbers(w,h,taken){
+  const g=layer.getContext('2d'),font=w<520?13:12,height=font>12?20:18
+  g.setTransform(2,0,0,2,0,0)
+  g.font='bold '+font+'px system-ui';g.textAlign='center';g.textBaseline='middle'
+  const groups=[]
+  for(const lab of window.numberStacks||[]){
+   const number=/^\d+$/.test(lab.label)
+   // Four numbers at most, so every item can be found without a hidden count.
+   const near=number&&!lab.sel&&groups.find(o=>o.number&&!o.sel&&o.parts.length<4&&Math.hypot(o.x-lab.x,o.y-lab.y)<16)
+   if(near)near.parts.push(lab.label)
+   else groups.push({x:lab.x,y:lab.y,number,sel:lab.sel,parts:[lab.label]})
+  }
+  groups.sort((p,q)=>Number(q.sel)-Number(p.sel))
+  const placed=[]
+  for(const group of groups){
+   const str=group.parts.join(' '),width=g.measureText(str).width+10
+   let best=null,least=Infinity
+   for(const [dx,dy] of offsets){
+    const box={x:group.x+dx,y:group.y+dy,w:width,h:height}
+    if(box.x-width/2<2||box.x+width/2>w-2||box.y-height/2<2||box.y+height/2>h-2)continue
+    const n=[...taken,...placed].filter(o=>hits(box,o)).length
+    if(n<least){least=n;best=box}
+    if(!n)break
+   }
+   if(best)placed.push({...best,str,group})
+  }
+  for(const {x,y,group} of placed){
+   if(Math.hypot(x-group.x,y-group.y+12)<=6)continue
+   g.strokeStyle=group.sel?'#ffce6f':'white';g.lineWidth=1
+   g.beginPath();g.moveTo(group.x,group.y);g.lineTo(x,y);g.stroke()
+  }
+  for(const {x,y,w:bw,h:bh,str,group} of placed){
+   g.fillStyle='#0d2130';g.fillRect(x-bw/2,y-bh/2,bw,bh)
+   g.fillStyle=group.sel?'#ffce6f':'white';g.fillText(str,x,y)
+  }
+  return placed
+ }
+ const previous=draw
+ draw=()=>{
+  previous()
+  window.tagBoxes={rooms:[],numbers:[]}
+  if(inspecting||audienceView.camera)return
+  // The buttons hang from the header, which can wrap to a new height on a resize.
+  resizeDrawers()
+  const rect=m.getBoundingClientRect()
+  const area=el=>{
+   const b=el?.getBoundingClientRect()
+   return !exporting&&b?.width?{x:b.left+b.width/2-rect.left,y:b.top+b.height/2-rect.top,w:b.width,h:b.height}:null
+  }
+  const strip=area($('mapNav')),rooms=tidyRooms(rect,strip)
+  const numbers=placeNumbers(rect.width,rect.height,[...rooms,strip,area($('guideScale'))].filter(Boolean))
+  window.tagBoxes={rooms,numbers}
+ }
+ draw()
 }
 // Escape closes drawers, the canvas is focusable and labelled, touch targets are 44 px, and views go in history.
 function installSiteFixes(){
