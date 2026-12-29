@@ -236,14 +236,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify Room 2 setups, comparison, local saves and view exports on desktop and phone.
   - `notes:` 2026-12-29. Verified Room 2 bar, fill speaker and second DJ options, security, comparison, snapshots, undo, reload and dimensioned PNG downloads on live desktop and mobile layouts. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/14f1641276a08d765b2af0bd294e5cc7e9da4a58).
 
-- [ ] **Q-026** — Room 2 night scene
-  - `status:` `claimed`
+- [x] **Q-026** — Room 2 night scene
+  - `status:` `done`
   - `claimed_by:` `codex:mickey`
   - `claimed_at:` `2026-12-29T01:48:04-05:00`
   - `lease_until:` `2026-12-29T03:48:04-05:00`
   - `branch_or_pr:` `codex/venue-night`
   - `done_when:` Verify the bar queue, dancers, DJ lights, field lighting and snapshot preservation.
-  - `notes:` In progress.
+  - `notes:` 2026-12-29. Verified Room 2 night, bar queue, dancing, DJ lights, field lighting, snapshots, camera preservation, undo, redo and reload on live desktop and mobile layouts. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/b75a6d7b9a9bbbe0c4f8801f31c2d386f0d268f0).
 
 
 - [ ] **Q-027** — Staff venue map: 3D and rendering fixes
