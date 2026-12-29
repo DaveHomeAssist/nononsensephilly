@@ -66,6 +66,7 @@ function returnToVenue(mode){
 const expected='d5a20a5274534112e5611dc9473f63dd548ee76f4e26ee40413f2baabe924f6c'
 const state=document.querySelector('#state'), enc=new TextEncoder()
 const isStudy=new URLSearchParams(location.search).get('study')==='overhead'
+const hostDpr=Math.min(2,Math.max(1,window.devicePixelRatio||1))
 const slot=(isStudy?'venue-overhead-v1-':'staff-local-v1-')+expected
 let db, key, prior, channel, pending=0, failed=false, queue=Promise.resolve()
 function openStore(name=slot,readOnly=false){
@@ -2003,7 +2004,7 @@ function installStandTools(){
  #guidePoint{width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff;background:#22edd5;box-shadow:0 0 0 1.5px #0e2439}
  #guideScale[hidden],#guidePoint[hidden],body.eye #guideScale,body.eye #guidePoint{display:none!important}`
  const selector=$('guideLines')
- $('itemLabels').checked=!matchMedia('(max-width:600px)').matches
+ $('itemLabels').checked=true
  $('itemLabels').onchange=()=>draw()
  selector.oninput=()=>{grid.checked=selector.checked;draw()}
  selector.checked=grid.checked
@@ -3311,14 +3312,55 @@ function dress(i,x,z,h,guest){
    .replace("try{storedNames=JSON.parse(localStorage.getItem(namesKey)||'[]');updateNames();raw=",()=>"try{\n const names=JSON.parse(localStorage.getItem(namesKey)||'[]')\n if(!Array.isArray(names)||names.some(pair=>!Array.isArray(pair)||typeof pair[0]!=='string'||typeof pair[1]!=='string'))throw Error()\n storedNames=names;updateNames()\n }catch{titleBox.disabled=true;status('Snapshot list unreadable \u00b7 original preserved')}\n try{raw=")
    .replace("const label=titleBox.value.trim()",()=>"if(titleBox.disabled)return status('Snapshot list unavailable \u00b7 export JSON');const label=titleBox.value.trim()")
    .replace("function badge(x,y,str,col){", "const stacks=[];function badge(x,y,str,col){")
+   .replace("g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='middle'\n  const width=g.measureText(str).width+10;g.fillStyle='#0d2130';g.fillRect(x-width/2,y-9,width,18)", "const fs=m.clientWidth<520?13:12;g.font='bold '+fs+'px system-ui';g.textAlign='center';g.textBaseline='middle'\n  const width=g.measureText(str).width+10;g.fillStyle='#0d2130';g.fillRect(x-width/2,y-(fs>12?10:9),width,fs>12?20:18)")
    .replace("badge(x,y-12,t.text||String(i+1),i===selected?'#ffce6f':'white')",()=>`
-  const mapOnly=true
-  if(mapOnly&&!$('itemLabels').checked)return
-  if(t.text&&!t.roomSet){badge(x,y-12,mapOnly&&t.text.length>32?'Note '+(i+1):t.text,i===selected?'#ffce6f':'white');return}
-  let stack=stacks.find(b=>Math.abs(b.x-x)<12&&Math.abs(b.y-y)<10)
-  if(!stack){stack={x,y,ids:[]};stacks.push(stack)}
-  stack.ids.push(i+1)`)
-   .replace("if(measuring.length===2){", "for(const b of stacks)badge(b.x,b.y-12,b.ids.join(' / '),b.ids.includes(selected+1)?'#ffce6f':'white');if(measuring.length===2){")
+  if(!$('itemLabels')?.checked)return
+  const label=t.text&&!t.roomSet?(t.text.length>32?'Note '+(i+1):t.text):String(i+1)
+  if(x<0||y<0||x>w||y>h)return
+  stacks.push({x,y,label,sel:i===selected})`)
+   .replace("if(measuring.length===2){", `;(()=>{
+  const phone=w<520,font=phone?13:12,pad=phone?14:16
+  g.font='bold '+font+'px system-ui'
+  const groups=[]
+  for(const lab of stacks){
+   const hit=groups.find(b=>Math.hypot(b.x-lab.x,b.y-lab.y)<pad)
+   if(hit){hit.parts.push(lab);hit.x=(hit.x*(hit.parts.length-1)+lab.x)/hit.parts.length;hit.y=(hit.y*(hit.parts.length-1)+lab.y)/hit.parts.length;hit.sel=hit.sel||lab.sel}
+   else groups.push({x:lab.x,y:lab.y,parts:[lab],sel:lab.sel})
+  }
+  groups.sort((a,b)=>Number(b.sel)-Number(a.sel))
+  const placed=[]
+  const boxOf=(x,y,str)=>{const width=g.measureText(str).width+10;return {x,y,w:width,h:18,str}}
+  const hits=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+3&&Math.abs(a.y-b.y)<(a.h+b.h)/2+3
+  for(const group of groups){
+   const nums=group.parts.every(p=>/^\\d+$/.test(p.label))
+   let str=group.parts.map(p=>p.label).join(nums?' ':' · ')
+   if(str.length>18)str=group.parts.slice(0,3).map(p=>p.label).join(' ')+' +'+(group.parts.length-3)
+   const col=group.sel?'#ffce6f':'white'
+   const offsets=[[0,-12],[0,-28],[0,8],[16,-20],[-16,-20],[22,6],[-22,6],[0,-44],[0,24],[28,-36],[-28,-36]]
+   let chosen=null
+   for(const [dx,dy] of offsets){
+    const cand=boxOf(group.x+dx,group.y+dy,str)
+    if(cand.x-cand.w/2<2||cand.x+cand.w/2>w-2||cand.y<8||cand.y>h-8)continue
+    if(!placed.some(p=>hits(cand,p))){chosen=cand;break}
+   }
+   if(!chosen){
+    let best=null,score=Infinity
+    for(const [dx,dy] of offsets){
+     const cand=boxOf(group.x+dx,group.y+dy,str)
+     if(cand.x-cand.w/2<2||cand.x+cand.w/2>w-2||cand.y<8||cand.y>h-8)continue
+     const n=placed.filter(p=>hits(cand,p)).length
+     if(n<score){score=n;best=cand}
+    }
+    if(!best)continue
+    chosen=best
+   }
+   if(Math.hypot(chosen.x-group.x,chosen.y-(group.y-12))>6){
+    g.strokeStyle=col;g.lineWidth=1;g.beginPath();g.moveTo(group.x,group.y);g.lineTo(chosen.x,chosen.y+8);g.stroke()
+   }
+   badge(chosen.x,chosen.y,str,col)
+   placed.push(chosen)
+  }
+ })();if(measuring.length===2){`)
    .replace('function printPlan(){','function printPlan(keyCanvas){')
    .replace('out.height=layer.height+104','out.height=layer.height+104+(keyCanvas?.height||0)')
    .replace('out.toBlob(blob=>download', 'if(keyCanvas){g.resetTransform();g.drawImage(keyCanvas,0,layer.height+104)};out.toBlob(blob=>download')
@@ -3332,6 +3374,19 @@ function dress(i,x,z,h,guest){
    .replace("t.anchor?'Ring':'Floor'", "t.anchor?'Ring':t.y>0?'Elevated':'Floor'")
    .replace('1.31;e=plan','-1.18;e=plan')
    .replace('Drag to orbit · Shift-drag to pan · Select a card to place','Drag to orbit · Arrows to pan · Scroll to zoom · Pick gear, then click the floor')
+   .replace('window.onresize=draw\nnew ResizeObserver(draw).observe(m)',()=>`window.onresize=draw
+new ResizeObserver(draw).observe(m)
+r.domElement.addEventListener('webglcontextlost',ev=>ev.preventDefault())
+r.domElement.addEventListener('webglcontextrestored',()=>{
+ s.traverse(o=>{
+  const mats=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]
+  for(const mat of mats){mat.needsUpdate=true;if(mat.map)mat.map.needsUpdate=true}
+  if(o.geometry&&o.geometry.attributes)for(const key of Object.keys(o.geometry.attributes))o.geometry.attributes[key].needsUpdate=true
+ })
+ draw()
+})`)
+   .replace('<!doctype html>',()=>`<!doctype html><script>window.__venueHostDpr=${hostDpr}<\/script>`)
+   .replace('r.setPixelRatio(Math.min(devicePixelRatio,2))','r.setPixelRatio(Math.min(window.__venueHostDpr||devicePixelRatio||1,2))')
    .replace('</body></html>',()=>'<script>;('+installSiteFixes.toString()+')()<\/script></body></html>')
    .replace('<body>',()=>'<body><script>document.body.classList.add("light")<\/script>'+bridge)
 }
