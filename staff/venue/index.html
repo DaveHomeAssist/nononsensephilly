@@ -3364,7 +3364,7 @@ function dress(i,x,z,h,guest){
    .replace('function printPlan(){','function printPlan(keyCanvas){')
    .replace('out.height=layer.height+104','out.height=layer.height+104+(keyCanvas?.height||0)')
    .replace('out.toBlob(blob=>download', 'if(keyCanvas){g.resetTransform();g.drawImage(keyCanvas,0,layer.height+104)};out.toBlob(blob=>download')
-   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n<\/script>')
+   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n'+installEstimatedWalls.toString()+';installEstimatedWalls()\n<\/script>')
    .replace("'Zones','Notes']","'Zones','Notes','Rigging','Bar','Security']")
    .replace("'#edcb4f']","'#edcb4f','#8ad4d8','#efac67','#d2de38']")
    .replace("const categoryOf=id=>","const categoryOf=id=>['orderbar','pickupbar','stockbar','icebox','barcrew','barline','bar','rollingbar'].includes(id)?'Bar':['security','checkin'].includes(id)?'Security':['tripod','ladder','stand','truss'].includes(id)?'Rigging':['mbt-disco','minibeam-600'].includes(id)?'Lighting':")
@@ -3389,6 +3389,48 @@ r.domElement.addEventListener('webglcontextrestored',()=>{
    .replace('r.setPixelRatio(Math.min(devicePixelRatio,2))','r.setPixelRatio(Math.min(window.__venueHostDpr||devicePixelRatio||1,2))')
    .replace('</body></html>',()=>'<script>;('+installSiteFixes.toString()+')()<\/script></body></html>')
    .replace('<body>',()=>'<body><script>document.body.classList.add("light")<\/script>'+bridge)
+}
+// Estimated scan-gap walls stay in place, but they read as estimates.
+function installEstimatedWalls(){
+ const names=['CornerEast','OuterEnd_est','CornerWest','CornerFront','FieldReturn']
+ const marks=[]
+ for(const name of names){
+  const wall=walls.getObjectByName(name)
+  if(!wall)continue
+  wall.material=wall.material.clone()
+  wall.material.transparent=true
+  wall.material.opacity=.42
+  wall.material.depthWrite=false
+  wall.material.color.set(0xe0a15a)
+  const edges=new T.LineSegments(new T.EdgesGeometry(wall.geometry),new T.LineDashedMaterial({color:0xffe0b0,dashSize:.22,gapSize:.14,transparent:true,opacity:.95}))
+  edges.computeLineDistances()
+  edges.name=name+' · estimated'
+  wall.add(edges)
+  wall.geometry.computeBoundingBox()
+  const box=wall.geometry.boundingBox
+  marks.push({name,x:(box.min.x+box.max.x)/2,z:(box.min.z+box.max.z)/2})
+ }
+ const layerTags=marks.map(mark=>{
+  const el=document.createElement('span')
+  el.textContent='estimated'
+  el.dataset.estimated=mark.name
+  el.style.cssText='position:fixed;pointer-events:none;background:#5a3b12eb;color:#ffe7c2;border-radius:4px;padding:2px 5px;font:bold 11px system-ui;white-space:nowrap;z-index:3'
+  document.body.append(el)
+  return {el,mark}
+ })
+ const place=()=>{
+  const rect=m.getBoundingClientRect()
+  for(const {el,mark} of layerTags){
+   const p=new T.Vector3(mark.x,.2,mark.z).project(c)
+   el.style.left=(rect.left+(1+p.x)*rect.width/2)+'px'
+   el.style.top=(rect.top+(1-p.y)*rect.height/2)+'px'
+   el.style.transform='translate(-50%,-120%)'
+   el.hidden=!architecture.checked||inspecting||Math.abs(p.x)>1||Math.abs(p.y)>1
+  }
+ }
+ const previous=draw
+ draw=()=>{previous();place()}
+ place()
 }
 // Escape closes drawers, the canvas is focusable and labelled, touch targets are 44 px, and views go in history.
 function installSiteFixes(){
