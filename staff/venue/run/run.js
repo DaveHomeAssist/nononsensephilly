@@ -506,14 +506,18 @@ function stepGuests(dt){if(!guestMesh)return;const m4=new T.Matrix4();const spee
 
 /* ---------- loop ---------- */
 let last=performance.now(),phaseT=0;
-function tick(now){if(suspended){last=now;requestAnimationFrame(tick);return}const dt=Math.min(.1,(now-last)/1000);last=now;
+let looping=false;
+function tick(now){looping=true;if(document.hidden){looping=false;last=now;return}if(suspended){last=now;requestAnimationFrame(tick);return}const dt=Math.min(.1,(now-last)/1000);last=now;
  if(!S.paused&&$('result').hidden){
   if(S.phase==='load'&&!S.plan){S.clock+=dt;if(S.clock>=DOORS_AT){S.clock=DOORS_AT;openDoors()}renderClock()}
   else if(S.phase==='doors'){phaseT+=dt;S.clock=Math.min(DOORS_AT+60,S.clock+dt*3);stepGuests(dt);renderClock();if(phaseT>20){phaseT=0;setPhase('set')}}
   else if(S.phase==='set'){phaseT+=dt;S.clock=Math.min(SET_END,S.clock+dt*16);stepGuests(dt);renderClock();pulseLights(now);if(S.clock>=SET_END){phaseT=0;startStrike()}}
   else if(S.phase==='strike'){S.clock+=dt;renderClock();if(S.clock>=STRIKE_END){S.clock=STRIKE_END;finish('lose','Strike overran 7:30 AM with '+S.items.filter(i=>!i.packed).length+' item(s) still on the floor.',[])}}
  }
- renderer.render(scene,cam);requestAnimationFrame(tick)}
+ renderer.render(scene,cam);if(document.hidden)looping=false;else requestAnimationFrame(tick)}
+canvas.addEventListener('webglcontextlost',ev=>ev.preventDefault());
+canvas.addEventListener('webglcontextrestored',()=>{resize();renderer.render(scene,cam)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!looping){last=performance.now();requestAnimationFrame(tick)}});
 function pulseLights(now){
  if(!groups.fx.children.length&&lastEval){for(const it of S.items.filter(i=>!i.packed&&roleOf(i.id)==='light')){const r=it.id==='lasercube-2w'?12:9.5,a=it.angle*Math.PI/180;const g=new T.CircleGeometry(r,28,a-Math.PI/2-70*Math.PI/180,140*Math.PI/180);g.rotateX(-Math.PI/2);const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}));m.position.set(it.x,.06,it.z);m.userData.uid=it.uid;groups.fx.add(m)}}
  for(const m of groups.fx.children){m.material.color.setHSL((now/1000*.25+m.userData.uid*.17)%1,1,.55);m.material.opacity=.1+.08*Math.abs(Math.sin(now/240+m.userData.uid))}}
