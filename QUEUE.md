@@ -191,6 +191,15 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` The existing map at /staff/venue/ simulates the placed LaserCube: aim, patterns, beam size and safety checks, on phone and desktop, with saved layouts and current tools unchanged.
   - `notes:` 2026-12-28. Released and deployed with checks green; the page was tested in a browser before release. [Release commit](https://github.com/DaveHomeAssist/nononsensephilly/commit/abc3e53c6f1b43a1db0389c83ebb7fe5dc258085). Simulation only. Touches staff/venue/index.html only. Separate from Q-018, which owns /staff/venue/run/.
 
+- [ ] **Q-020** — Unify navigation across venue modes
+  - `status:` `claimed`
+  - `claimed_by:` `codex:mickey`
+  - `claimed_at:` `2026-12-28T21:45:24-05:00`
+  - `lease_until:` `2026-12-28T23:45:24-05:00`
+  - `branch_or_pr:` `codex/venue-integration`
+  - `done_when:` Verify navigation, layout continuity and mobile controls across available modes.
+  - `notes:` Integrate released work only. Preserve Q-018 and Q-019 ownership.
+
 ## Done
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
