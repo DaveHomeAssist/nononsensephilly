@@ -182,6 +182,15 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` /staff/venue/run/ is live: all three rooms, load-in to doors to set to strike, pass or fail objectives, unresolved items shown as warnings, JSON export and printable overhead, working on phone and desktop; /staff/ carries noindex; checks green.
   - `notes:` Builds on Q-016 and Q-017; the existing map stays as is.
 
+- [ ] **Q-019** — Staff venue map: LaserCube aim and beam simulation
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2026-12-28T21:33:09-05:00`
+  - `lease_until:` `2026-12-28T23:33:09-05:00`
+  - `branch_or_pr:` `claude/project-thread-rvii12`
+  - `done_when:` The existing map at /staff/venue/ simulates the placed LaserCube: aim, patterns, beam size and safety checks, on phone and desktop, with saved layouts and current tools unchanged.
+  - `notes:` Simulation only. Touches staff/venue/index.html only. Separate from Q-018, which owns /staff/venue/run/.
+
 ## Done
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
