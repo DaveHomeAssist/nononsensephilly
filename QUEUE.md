@@ -204,11 +204,11 @@ Status values: `open` | `claimed` | `blocked` | `done`.
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
 
-- [ ] **Q-021** — Venue legend and tabletop gear
-  - `status:` `claimed`
+- [x] **Q-021** — Venue legend and tabletop gear
+  - `status:` `done`
   - `claimed_by:` `codex:mickey`
   - `claimed_at:` `2026-12-28T22:59:59-05:00`
   - `lease_until:` `2026-12-29T00:59:59-05:00`
   - `branch_or_pr:` `codex/venue-tables`
   - `done_when:` Verify numbered legend, table snapping, linked motion and saved layouts.
-  - `notes:` Map controls and tests only.
+  - `notes:` 2026-12-28. Verified live legend, PNG export, touch and desktop placement, linked table movement, undo and reload. [Release commit](https://github.com/DaveHomeAssist/nononsensephilly/commit/b5e5d33a17ec7ab0d9e9283a27b685e69e638427).
