@@ -200,6 +200,15 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify navigation, layout continuity and mobile controls across available modes.
   - `notes:` 2026-12-28. Verified live Map, Laser and Run on desktop and phone widths, including backup, reload and separate rehearsal copy. [Release commit](https://github.com/DaveHomeAssist/nononsensephilly/commit/01e4aa1a10b1e004e52d7c0787ba9e690dd17c66).
 
+- [ ] **Q-022** — Venue lighting planner and overhead study
+  - `status:` `claimed`
+  - `claimed_by:` `codex:mickey`
+  - `claimed_at:` `2026-12-29T00:34:55-05:00`
+  - `lease_until:` `2026-12-29T02:34:55-05:00`
+  - `branch_or_pr:` `codex/venue-lights`
+  - `done_when:` Verify the integrated lighting simulation, camera views and layout preservation on the live site.
+  - `notes:` Simulation only.
+
 ## Done
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
