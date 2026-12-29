@@ -146,14 +146,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
 
 ## Staff workspace
 
-- [ ] **Q-015** — Add the staff workspace launcher
-  - `status:` `claimed`
+- [x] **Q-015** — Add the staff workspace launcher
+  - `status:` `done`
   - `claimed_by:` `codex:mickey`
   - `claimed_at:` `2026-12-28T20:51:12-05:00`
   - `lease_until:` `2026-12-28T22:51:12-05:00`
   - `branch_or_pr:` `codex/staff-launcher`
   - `done_when:` Verify the approved launcher on the live site.
-  - `notes:` Release verification in progress.
+  - `notes:` 2026-12-28. Verified the live launcher and workspace recovery. [Release commit](https://github.com/DaveHomeAssist/nononsensephilly/commit/b828338829869fbf429f4657be2c74c58a64c688).
 
 ## Done
 
