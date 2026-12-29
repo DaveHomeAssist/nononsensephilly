@@ -264,6 +264,15 @@ function installLighting(){
    if(id===HEAD){o.getObjectByName('pan').rotation.y=.18;o.getObjectByName('tilt').rotation.x=.2}
    rr.render(scene,cam);gearImages[id]=rr.domElement.toDataURL()
   }
+  for(const id of ['security','checkin','orderbar','pickupbar','stockbar','icebox','barcrew','barline']){
+   const t=unit(id),o=serviceModel(t),scene=new T.Scene(),h=Math.max(t.h*.69,t.w*.415)
+   const cam=new T.OrthographicCamera(-1.52*h,1.52*h,h,-h,.01,20)
+   cam.position.set(1.9,1.5+t.h/2,4);cam.lookAt(0,t.h/2,0)
+   const sun=new T.DirectionalLight(0xfff3e4,2.3);sun.position.set(-1,4,3)
+   scene.add(o,new T.HemisphereLight(0xffffff,0xb3cefa,1.7),sun)
+   rr.render(scene,cam);gearImages[id]=rr.domElement.toDataURL()
+   o.traverse(n=>{n.geometry?.dispose();n.material?.dispose()})
+  }
   rr.dispose();rr.forceContextLoss()
  }
  try{thumbnails()}catch{status('Lighting thumbnails unavailable')}
@@ -294,7 +303,7 @@ function installLighting(){
    <div id="surveyInfo" hidden>
     <strong id="surveyName"></strong>
     <small id="surveyText"></small>
-    <small>Visual reconstruction · Drag to look around. Gear and curtains are hidden. Dimensions, cable routes and clearances remain estimates.</small>
+    <small>Visual reconstruction · Drag to look around. Gear and curtains are hidden.</small>
     <button id="surveyReturn">Back to event</button>
    </div>
    <small id="walkTip">Drag to look around · Arrows to walk</small>
@@ -960,7 +969,7 @@ function installLighting(){
   from.setAttribute('aria-pressed',String(mode==='deck'));towardRing.setAttribute('aria-pressed',String(mode==='front'))
   if(mode==='room'||mode==='bath'){
    $('surveyName').textContent=mode==='room'?'Room 2 · field and pass-through':'Room 3 · bathrooms and field'
-   $('surveyText').textContent='Openings, finishes, ceiling and netting are estimated from the tour. The playing field remains off limits.'
+   $('surveyText').textContent='The pass-through connects the side rooms. The playing field remains off limits.'
   }else if(mode){
    const back=mode==='deck'
    $('surveyName').textContent=back?'From the ring · 0:09 to 0:26':'Ring from floor · photo and 0:03'
@@ -1203,9 +1212,9 @@ function installLighting(){
   root.innerHTML=`
    <div id="transport"><div id="playBtns"></div><div id="cams"></div>
    <div id="showOptions"></div>
-   <div id="studioNav"><button data-section="layout">Layout</button><button data-section="lights">Lights</button><button data-section="rig">Rig & bass</button><button data-section="layers">Layers</button></div></div>
+   <div id="studioNav"><button data-section="layout">Layout</button><button data-section="lights">Lights</button><button data-section="rig">Rig & bass</button><button data-section="layers">Layers</button><button data-section="sets">Sets</button></div></div>
    <div id="deskScroll">
-    <section id="layersPane" hidden aria-label="Equipment layers"></section>
+    <section id="setsPane" hidden aria-label="Compare setups and capture views"></section><section id="layersPane" hidden aria-label="Equipment layers"></section>
     <section id="layoutPane"></section>
     <section id="lightsPane">
      <div class="labelRow"><b>LaserCube</b><span id="laserState">Off</span></div>
@@ -1259,7 +1268,7 @@ function installLighting(){
   }
   $('frontBall').onclick=()=>changeBall(true)
   $('midBall').onclick=()=>changeBall(false)
-  const names=['lights','rig','layout','layers']
+  const names=['lights','rig','layout','layers','sets']
   window.showDesk=which=>{
    if(audienceView.tour)follow.click()
    const pane=which==='laser'?'lights':which
@@ -1272,6 +1281,7 @@ function installLighting(){
     $('laserMore').open=true
    }
    if(pane==='layers')window.deskSync?.()
+   if(pane==='sets')window.setSync?.()
    $('deskScroll').scrollTop=0
    root.dataset.current=pane;draw()
    if(pane==='layout'&&audienceView.camera)resetView(true)
@@ -1364,7 +1374,7 @@ function installLighting(){
 #desk #standSlot .fxPair{margin:6px 0}
 #desk .fxPair{gap:4px}
 #desk #railList{font-weight:650}
-body.tour #desk :is(#transport,#layersPane,#layoutPane,#lightsPane,#rigPane){display:none!important}
+body.tour #desk :is(#transport,#setsPane,#layersPane,#layoutPane,#lightsPane,#rigPane){display:none!important}
 body.eye #eyeBar{top:auto;bottom:14px;left:240px;gap:4px}
 #eyeBar button{background:#111c2ada;color:white;border:1px solid #ffffff45;min-height:34px;min-width:34px}
 @media(min-width:1041px){body{grid-template-columns:228px minmax(0,1fr) 335px!important}#mapNav{max-width:calc(100vw - 586px)}}
@@ -2211,7 +2221,7 @@ function installSections(closed){
  #deskScroll{overflow-anchor:none}
  #hangStatus,#rigStatus{display:block}
  #desk #hangBall,#desk #rigHang{width:100%;color:var(--accent);margin:6px 0}
- #desk #studioNav{grid-template-columns:1fr 1fr 1.22fr 1fr}
+ #desk #studioNav{grid-template-columns:1fr 1fr 1.22fr 1fr .78fr}
  #desk #studioNav button{padding-inline:1px;white-space:nowrap}
  #desk #studioNav .filtered::after{content:' •';color:var(--accent)}
  #layersPane{margin:0;border:0}
@@ -2359,6 +2369,445 @@ function installSections(closed){
  refresh()
 }
 
+function serviceModel(t){
+ const g=new T.Group(),dark=0x172335,steel=0x91a8b8,wood=0xd49b62,teal=0x0d7778,cream=0xfff4d8
+ const slab=(x,y,z,w,h,d,c)=>box(x,y,z,w,h,d,c,g)
+ function round(x,y,z,w,h,d,c,ball=false){
+  const o=mesh(ball?new T.SphereGeometry(.5,14,10):new T.CylinderGeometry(.5,.5,1,16),c,g)
+  o.position.set(x,y,z);o.scale.set(w,h,d);return o
+ }
+ function sign(txt,x,y,z,w,h,c){
+  const sheet=document.createElement('canvas');sheet.width=512;sheet.height=112
+  const pen=sheet.getContext('2d');pen.fillStyle=c;pen.fillRect(0,0,512,112)
+  pen.fillStyle='#fff8dc';pen.font='900 78px system-ui';pen.textAlign='center';pen.fillText(txt,256,84,478)
+  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace
+  const face=new T.MeshBasicMaterial({map})
+  face.addEventListener('dispose',()=>map.dispose())
+  const o=new T.Mesh(new T.PlaneGeometry(w,h),face);o.position.set(x,y,z);g.add(o)
+ }
+ const id=t.id
+ if(id==='security'||id==='barcrew'){
+  const guard=id==='security',vest=guard?0xdef738:teal,skin=guard?0x995339:0xc78050
+  for(const dir of [-1,1]){
+   const x=dir*.18
+   round(x,.25,0,.29,.43,.32,dark)
+   slab(x,.047,.07,.28,.09,.45,0x10131e)
+   round(dir*.394,.625,0,.19,.206,.24,dark)
+   round(dir*.395,.481,.048,.162,.176,.2,skin)
+   round(dir*.39,.4,.08,.18,.104,.21,skin,true)
+  }
+  slab(0,.578,0,.62,.31,.447,dark)
+  slab(0,.61,0,.594,.23,.472,vest)
+  slab(0,.534,0,.605,.023,.49,cream)
+  slab(0,.47,0,.64,.04,.48,0x13161e)
+  round(0,.756,0,.211,.106,.23,skin)
+  round(0,.867,.028,.387,.208,.37,skin,true)
+  round(0,.933,-.025,.402,.129,.417,dark,true)
+  slab(0,.927,.184,.393,.022,.218,dark)
+  if(guard){
+   slab(-.21,.681,.26,.114,.073,.071,dark)
+   slab(-.213,.739,.266,.024,.058,.021,dark)
+   sign('SECURITY',0,.611,.245,.582,.056,'#162335')
+  }else{slab(0,.43,.247,.569,.16,.029,teal);sign('BAR',0,.642,.245,.407,.045,'#104343')}
+ }else if(id==='stockbar'){
+  slab(0,.51,-.44,.98,.96,.09,dark)
+  for(const i of [-1,1])slab(i*.476,.5,0,.045,.99,.97,dark)
+  slab(0,.18,0,.94,.34,.91,teal)
+  for(const y of [.34,.62,.9]){
+   slab(0,y,0,.95,.038,1,wood)
+   slab(0,y-.024,.445,.93,.012,.05,cream)
+  }
+  for(let i=0;i<12;i++)for(let j=0;j<2;j++){
+   const x=(i-5.5)*.075,y=.36+.28*j,H=.113+.013*((i+j*2)%4)
+   const tint=[0x19907d,0xb0581f,0x66afd1,0x20475f,0xee9843][(i*3+j)%5]
+   round(x,y+H/2,.077,.057,H,.205,tint)
+   round(x,y+.051,.077,.058,.054,.21,cream)
+   round(x,y+H+.03,.077,.028,.065,.11,tint)
+   round(x,y+H+.064,.077,.033,.016,.12,steel)
+  }
+  sign('AFTERJINX',0,.952,.484,.54,.093,'#162335')
+ }else if(id==='icebox'){
+  slab(0,.46,0,.97,.89,.976,0x26689b);slab(0,.921,0,1,.15,1,cream)
+  for(const x of [-.32,.32])slab(x,.795,.485,.082,.25,.03,dark)
+  sign('ICE',0,.573,.493,.47,.18,'#16406d')
+ }else if(id==='barline'){
+  for(const x of [-.446,.446]){
+   round(x,.032,0,.103,.064,1,dark);round(x,.487,0,.035,.912,.325,steel)
+   round(x,.94,0,.053,.12,.46,dark)
+  }
+  slab(0,.924,0,.89,.081,.07,teal)
+ }else{
+  const pickup=id==='pickupbar',check=id==='checkin'
+  slab(0,.451,0,.927,.724,.928,dark)
+  for(let j=-7;j<=7;j++)slab(j*.061,.458,.462,.054,.689,.056,j%2?wood:0xb97b45)
+  slab(0,.809,0,1,.078,1,wood);slab(0,.758,0,.97,.021,.977,cream)
+  sign(check?'CHECK IN':pickup?'PICKUP':'ORDER',0,.53,.495,.535,.182,pickup?'#08635f':'#152338')
+  if(!pickup){
+   slab(-.25,.873,.011,.14,.06,.212,steel)
+   slab(-.25,.939,.011,.181,.122,.038,dark)
+   slab(-.25,.94,.032,.157,.097,.012,teal)
+  }else{
+   slab(-.248,.874,.011,.291,.05,.47,steel)
+   for(let j=0;j<3;j++)round(-.338+j*.091,.93,.043,.057,.109,.136,0xffd078)
+  }
+  for(let j=0;j<3;j++)round(.18+.061*j,.914,0,.047,.13,.115,check?teal:cream)
+  for(const x of [-.4,.4])for(const q of [-.39,.39])round(x,.049,q,.064,.098,.102,dark)
+ }
+ g.scale.set(t.w,t.h,t.d);return g
+}
+function installSetCodec(){
+ // Mark only equipment supplied by a preset. Existing gear and custom labels are independent.
+ const generated=new Set(['orderbar','pickupbar','stockbar','icebox','barcrew','barline','security','checkin','zlx-15bt','tripod','table','cdj-3000','djm-a9'])
+ const decodeBase=decode
+ decode=input=>{
+  const src=typeof input==='string'?JSON.parse(input):input,v=decodeBase(src)
+  v.items.forEach((t,i)=>{if(src.items[i].roomSet===true&&generated.has(t.id))t.roomSet=true})
+  return v
+ }
+}
+function installSets(){
+ const pane=$('setsPane'),styles=document.createElement('style')
+ styles.textContent=`
+ #setsPane {border:0;margin:0;min-width:0}
+ #setsPane .pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0}
+ #setsPane .choice{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:4px;margin:6px 0}
+ #setsPane select{width:100%;min-width:0;text-overflow:ellipsis}
+ #setsPane button{font-size:12px;min-height:36px;padding:5px;white-space:normal}
+ #setsPane #useSet{width:100%;background:var(--accent);color:var(--panel);font-weight:750}
+ #setsPane small{display:block;overflow-wrap:anywhere;margin:6px 0}
+ #setsPane .setArt{display:block;width:100%;border-radius:6px;background:#102532;aspect-ratio:16/9;position:relative;overflow:hidden}
+ #setsPane .setArt canvas{display:block;width:100%;height:100%}
+ #setsPane .setArt span{position:absolute;left:6px;bottom:6px;background:#112333ef;padding:4px 8px;border-radius:4px;color:#adffe4;font-size:12px;font-weight:700}
+ #setsPane .split{padding-top:10px;margin-top:12px;border-top:1px solid var(--edge)}
+ #setsPane #setResult{font-weight:650}
+ #setsPane #setInfo{line-height:1.5}
+ #setsPane [hidden]{display:none!important}
+ #setsPane .setChoice{width:100%;margin:0 0 5px}
+ `
+ document.head.append(styles)
+ pane.innerHTML=`
+  <div class="labelRow"><b>Room 2</b><span>Setup comparison</span></div>
+  <label class="choice">A<select id="setA" aria-label="Setup A"></select></label>
+  <label class="choice">B<select id="setB" aria-label="Setup B"></select></label>
+  <div class="pair"><button id="viewA">Preview A</button><button id="viewB">Preview B</button></div>
+  <div class="setArt"><canvas id="setArt" width="800" height="450"></canvas><span id="setBadge"></span></div>
+  <small id="setInfo"></small><button class="setChoice" id="showPair">View side by side</button>
+  <button id="useSet">Open as a copy</button>
+  <small id="setResult" role="status"></small>
+  <small>Bar includes order, pickup, stock, ice and a queue. Second DJ adds two CDJ-3000s, a DJM-A9 and two speakers. Previews show all layers. Opening saves both your draft and a new copy. Switching presets replaces the previous preset pieces in that copy.</small>
+  <div class="pair"><button id="barView">Walk to bar</button><button id="doorView">Check-in view</button></div>
+  <div class="split"><div class="labelRow"><b>Capture</b><span>PNG</span></div>
+  <select id="setSize" aria-label="PNG dimensions" class="setChoice"><option value="1920">1920 × 1080</option><option value="2560">2560 × 1440</option><option value="1280">1280 × 720</option></select>
+  <div class="pair"><button id="setFrame">Screenshot</button><button id="setPair">A / B PNG</button></div>
+  <button class="setChoice" id="setSheet">4 views + dimensions · open map</button>
+  <small>Screenshot fits the current camera and visible layers. Sheets include all layers, even hidden ones. Main ceiling 14 ft 4 in. Corner entry 6.2 × 10.5 ft. Passage 4 ft 5 in wide. Confirm gear, power, routes and clearances on site.</small>
+  <small id="captureResult" role="status"></small></div>`
+ const choices={current:'Open map',bar:'Bar + security',fill:'Bar + fill speaker',dj:'Bar + second DJ'}
+ const views={
+  bar:[9.67,1.7,-13.64,9.67,1.06,-6.7,54],
+  door:[2.78,1.7,-9.48,2.98,1.05,-12.89,57]
+ }
+ function propose(key){
+  const plan=decode(data())
+  plan.items=plan.items.filter(t=>!t.roomSet)
+  const list=plan.items,base=platform(plan.ring)
+  function add(id,x,z,angle,text,y=0){
+   const t={...unit(id),x,z,y,angle,text,anchor:false,roomSet:true}
+   const problem=conflict(t,-1,list,base)
+   if(problem)throw Error(text+' · '+problem+'. Move the obstruction or choose a snapshot.')
+   list.push(t);return t
+  }
+  if(!list.some(t=>t.id==='checkin'))add('checkin',2.23,-12.23,5,'Check-in')
+  const guards=list.filter(t=>t.id==='security')
+  if(!guards.length)add('security',3.61,-13.28,335,'Security · entrance')
+  if(guards.length<2)add('security',13.64,-11.31,223,'Security · Room 2')
+  add('orderbar',9.21,-7.25,180,'Order & pay')
+  add('pickupbar',7.34,-7.25,180,'Pickup')
+  add('stockbar',8.28,-4.95,180,'Back bar')
+  add('icebox',9.85,-5.13,180,'Ice')
+  add('barcrew',9.01,-6.1,195,'Order staff')
+  add('barcrew',7.49,-6.1,164,'Pickup staff')
+  add('barline',8.27,-9.02,90,'Order queue')
+  const speakerAt=(x,z,angle,side)=>{
+   const post=add('tripod',x,z,angle,'Room 2 · stand '+side)
+   add('zlx-15bt',x,z,angle,'ZLX-15BT · proposed '+side,post.h)
+  }
+  if(key==='fill')speakerAt(11.27,-6.08,215,'fill')
+  if(key==='dj'){
+   const desk=add('table',12.01,-6.68,0,'Second DJ')
+   add('cdj-3000',11.54,-6.68,0,'CDJ-3000 · left',desk.h)
+   add('djm-a9',12.01,-6.68,0,'DJM-A9',desk.h)
+   add('cdj-3000',12.48,-6.68,0,'CDJ-3000 · right',desk.h)
+   speakerAt(10.97,-7.95,197,'left')
+   speakerAt(13.1,-7.95,202,'right')
+  }
+  return decode(plan)
+ }
+ function candidate(key){
+  if(key==='current')return data()
+  if(key.startsWith('saved:'))return decode(storedNames[+key.slice(6)][1])
+  return propose(key)
+ }
+ function describe(plan){
+  const parts=plan.items,howMany=id=>parts.filter(t=>t.id===id).length
+  const extra=Object.keys(inventory).flatMap(id=>{
+   const n=howMany(id)-(inventory[id].qty||0)
+   return n>0?n+' × '+id.toUpperCase():[]
+  })
+  return parts.length+' pieces · '+howMany('security')+' security · '+howMany('barcrew')+' bar staff. '+
+   (extra.length?'Beyond recorded stock or unconfirmed: '+extra.join(', ')+'. ':'')+'Verify availability.'
+ }
+ // Render copies into a separate target. Never load a draft, interrupt lighting, or touch the visible camera.
+ function photo(plan,view,width,height){
+  const scene=new T.Scene(),v=views[view],cam=new T.PerspectiveCamera(v[6],width/height,.03,75)
+  cam.position.set(...v.slice(0,3));cam.lookAt(...v.slice(3,6))
+  const structure=walls.clone();structure.scale.y=1;structure.visible=true
+  structure.children.forEach(t=>t.visible=!['Partition1','FieldPartition','Header'].includes(t.name))
+  scene.add(structure)
+  for(const part of s.children)if(part.name.startsWith('Floor')||part.name.startsWith('Field_'))scene.add(part.clone())
+  for(const name of ['Side rooms · photo study','Field boundary and pass-through']){
+   const o=s.getObjectByName(name).clone();o.visible=true;scene.add(o)
+  }
+  const key=new T.DirectionalLight(0xffecd1,1.95);key.position.set(2,6,-4)
+  scene.add(key,new T.HemisphereLight(0xfff9ee,0xc4d4dc,1.95))
+  scene.background=new T.Color(0x253748)
+  const target=new T.WebGLRenderTarget(width,height),old=r.getRenderTarget(),temporary=[]
+  target.texture.colorSpace=T.SRGBColorSpace
+  try{
+   for(const t of plan.items){
+    if(t.z-t.d/2> -3.7||t.x-t.w/2>16||t.id==='note')continue
+    const o=createObject(t)
+    temporary.push({...t,obj:o})
+    o.position.set(t.x,t.y+.005,t.z);o.rotation.y=t.angle*Math.PI/180;scene.add(o)
+   }
+   r.setRenderTarget(target);r.render(scene,cam)
+   const pixels=new Uint8Array(width*height*4),canvas=document.createElement('canvas')
+   r.readRenderTargetPixels(target,0,0,width,height,pixels)
+   canvas.width=width;canvas.height=height
+   const ctx=canvas.getContext('2d'),bitmap=ctx.createImageData(width,height)
+   for(let i=0;i<height;i++)bitmap.data.set(pixels.subarray(i*width*4,(i+1)*width*4),(height-i-1)*width*4)
+   ctx.putImageData(bitmap,0,0)
+   return canvas
+  }finally{
+   r.setRenderTarget(old);target.dispose()
+   for(const t of temporary)discard(t)
+  }
+ }
+ let which='A',last='',displayed='',known=null
+ const picker=side=>$('set'+side)
+ const title=side=>picker(side).selectedOptions[0]?.textContent||''
+ function refresh(){
+  known=storedNames
+  for(const side of ['A','B']){
+   const el=picker(side),keep=el.value|| (side==='A'?'fill':'dj')
+   el.replaceChildren(...Object.entries(choices).map(([id,name])=>new Option(name,id)))
+   storedNames.forEach(([name],i)=>el.add(new Option(name,'saved:'+i)))
+   el.value=keep
+  }
+  preview(which)
+ }
+ function preview(side){
+  which=side
+  for(const key of ['A','B'])$('view'+key).setAttribute('aria-pressed',String(key===side))
+  const el=picker(side),ctx=$('setArt').getContext('2d')
+  ctx.clearRect(0,0,800,450)
+  $('setBadge').textContent=side+'  /  Room 2'
+  $('useSet').textContent='Open '+side+' as a copy'
+  $('useSet').disabled=true;last=current;displayed=''
+  try{
+   const plan=candidate(el.value)
+   ctx.drawImage(photo(plan,'bar',800,450),0,0)
+   $('setInfo').textContent=describe(plan)
+   displayed=JSON.stringify(plan)
+   $('useSet').disabled=el.value==='current'
+  }catch(err){$('setInfo').textContent=err.message}
+ }
+ window.setSync=refresh
+ const beforeRecord=record,oldNames=updateNames,step=historyStep
+ historyStep=dir=>{step(dir);if(!pane.hidden&&current!==last)refresh()}
+ updateNames=()=>{oldNames();if(!pane.hidden)queueMicrotask(()=>{if(known!==storedNames)refresh()})}
+ record=()=>{
+  beforeRecord()
+  if(!pane.hidden&&(current!==last||known!==storedNames))refresh()
+ }
+ for(const side of ['A','B']){
+  picker(side).onchange=$('view'+side).onclick=()=>{$('setResult').textContent='';preview(side)}
+ }
+ $('useSet').onclick=()=>{
+  const info=$('setResult')
+  if(pending||drag){info.textContent='Finish the current edit first.';return}
+  if(titleBox.disabled||$('draftBadge').textContent==='Unsaved'){info.textContent='Autosave is unavailable. Export your backup first.';return}
+  try{
+   const key=picker(which).value,plan=candidate(key)
+   if(last!==current||displayed!==JSON.stringify(plan)){refresh();info.textContent='Map changed. Review the refreshed preview.';return}
+   const copies=storedNames.slice()
+   function save(label,raw){
+    let name=label,n=1
+    while(copies.some(pair=>pair[0]===name))name=label+' ('+(++n)+')'
+    copies.push([name,raw]);return name
+   }
+   const old=save('Before Room 2 setup',JSON.stringify(data()))
+   const name=save(key.startsWith('saved:')?title(which)+' · copy':'AfterJinx • '+title(which),displayed)
+   localStorage.setItem(namesKey,JSON.stringify(copies));storedNames=copies;updateNames();saved.selectedIndex=copies.length-1
+   const zoom=z,centre=focus.clone(),eye=audienceView.remember()
+   applyLayout(plan);record()
+   if(!key.startsWith('saved:')){
+    for(const t of plan.items)if(t.roomSet)toggles[categoryOf(t.id)].checked=true
+   }
+   z=zoom;focus.copy(centre)
+   if(eye)audienceView.returnTo(eye);else draw()
+   info.textContent='Opened '+name+'. Previous draft in “'+old+'”. Check the save indicator.'
+  }catch(err){info.textContent=err.message}
+ }
+ for(const [id,view] of [['barView','bar'],['doorView','door']]){
+  $(id).onclick=()=>{
+   const [x,y,q,u,v,w]=views[view]
+   cancelPick();inspecting=false;drawer()
+   audienceView.returnTo({lights:true,x,z:q,yaw:Math.atan2(x-u,q-w),pitch:Math.atan2(v-y,Math.hypot(x-u,q-w))})
+  }
+ }
+ function floor(ctx,plan,detail){
+  // One metre scale on both axes. Upper left origin matches the plan camera.
+  const x0=detail?4.058:-5.933,x1=detail?14.74:24.798,z0=-14.956,z1=detail?-4.289:14.967
+  const k=Math.min(425/(x1-x0),353/(z1-z0))
+  const X=x=>259+(x-(x0+x1)/2)*k,Y=z=>216+(z-(z0+z1)/2)*k
+  function rectAt(x,z,end,back,fill){
+   ctx.fillStyle=fill;ctx.fillRect(X(x),Y(z),X(end)-X(x),Y(back)-Y(z))
+  }
+  ctx.save();ctx.beginPath();ctx.rect(X(x0),Y(z0),k*(x1-x0),k*(z1-z0));ctx.clip()
+  rectAt(x0,z0,x1,z1,'#314b5c')
+  rectAt(4.058,z0,14.74,-4.289,'#155654')
+  rectAt(4.058,z0,5.963,-11.754,'#314b5c')
+  rectAt(14.74,z0,24.8,-4.289,'#765433')
+  rectAt(4.058,-4.289,24.8,15,'#203e38')
+  for(let j=0;j<22;j++){
+   const x=x0+5*j*ft,z=z0+5*j*ft
+   rectAt(x,z0,x+1/k,z1,'#ffffff1c');rectAt(x0,z,x1,z+1/k,'#ffffff1c')
+  }
+  rectAt(6,-13.31,15,-12.36,'#3c8e81')
+  function shape(t,fill,stroke){
+   ctx.beginPath()
+   for(const [x,z] of corners(t))ctx.lineTo(X(x),Y(z))
+   ctx.closePath();ctx.fillStyle=fill;ctx.fill()
+   ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()
+  }
+  walls2D.forEach(t=>shape(t,'#b9d2d5','#c2d5dc'))
+  if(plan.ring[0])shape(platform(plan.ring),'#74567c','#f4aaff')
+  const palette={Audio:'#77b7ff',Rigging:'#acc4cf',Lighting:'#c49efa',DJ:'#58e4d1',Security:'#d2ed58',Bar:'#ffb266'}
+  for(const t of plan.items.slice().sort((a,b)=>a.y-b.y)){
+   if(t.id==='note')continue
+   shape(t,palette[categoryOf(t.id)]||'#e3e8ee','#182336')
+  }
+  function tag(text,x,z,size=14){
+   ctx.font='bold '+size+'px system-ui';ctx.fillStyle='#ffffff';ctx.textAlign='center'
+   ctx.fillText(text,X(x),Y(z)+4)
+  }
+  if(detail)tag('←   MAIN      /      BATHROOMS   →',10.36,-12.84,14)
+  else{tag('FIELD',14,4);tag('OFF LIMITS',14,5.6,12);tag('2',10,-10);tag('3',19,-10)}
+  ctx.restore()
+  ctx.textAlign='center';ctx.strokeStyle='#9bbec5';ctx.lineWidth=1.3
+  const W=(a,b,c,d)=>{ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()}
+  function measure(l,title){
+   W(0,0,l,0);W(0,-5,0,5);W(l,-5,l,5)
+   ctx.fillStyle='#a0e8db';ctx.font='bold 15px system-ui';ctx.fillText(title,l/2,-7)
+  }
+  ctx.save();ctx.translate(X(x0),Y(z0)-11);measure(k*((detail?x1:4.058)-x0),detail?'35 ft':'32.8 ft');ctx.restore()
+  ctx.save();ctx.translate(X(x0)-12,Y(z1));ctx.rotate(-Math.PI/2);measure(k*(z1-z0),detail?'35 ft':'98.2 ft');ctx.restore()
+  ctx.textAlign='left'
+  const notes=detail?[['ROOM 2','35 × 35 ft overall'],['BAR','order  /  pickup'],['SECURITY','staff  /  check-in'],['AUDIO','speaker positions'],['DJ','players  /  mixer']]:
+   [['VENUE','5 ft grid'],['MAIN','98.2 × 32.8 ft'],['ROOM 2','35 × 35 ft overall'],['ROOM 3','33 × 35 ft'],['CEILING','14 ft 4 in'],['ENTRANCE','5 ft 11 in × 9 ft 5 in']]
+  const inks=detail?['#ffffff','#ffb266','#d2ed58','#77b7ff','#58e4d1']:['#ffffff','#b5cfe4','#63d8ca','#ffc789','#a0e8db','#a0e8db']
+  notes.forEach(([a,b],i)=>{
+   const top=detail?65+i*68:55+i*57
+   ctx.font='bold 18px system-ui';ctx.fillStyle=inks[i];ctx.fillText(a,494,top)
+   ctx.font='18px system-ui';ctx.fillStyle='#e6eff4';ctx.fillText(b,494,top+26)
+  })
+  const len=(detail?5:10)*ft*k
+  ctx.fillStyle='#c2e2ed';ctx.fillRect(742,100,len,4);ctx.fillText(detail?'5 ft':'10 ft',742,89)
+ }
+ function savePNG(canvas,id){
+  const result=$('captureResult')
+  result.textContent='Encoding PNG…'
+  canvas.toBlob(blob=>{
+   if(!blob){result.textContent='PNG failed. Try another size.';return}
+   download('AfterJinx-'+id+'-'+canvas.width+'.png',blob)
+   result.textContent='PNG prepared · '+canvas.width+' × '+canvas.height
+  },'image/png')
+ }
+ function capture(kind){
+  const width=+$('setSize').value,height=width*9/16
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#0a1620';ctx.fillRect(0,0,width,height)
+  if(kind==='frame'){
+   renderVenue()
+   const source=r.domElement,scale=Math.min(width/source.width,height/source.height)
+   ctx.drawImage(source,(width-source.width*scale)/2,(height-source.height*scale)/2,source.width*scale,source.height*scale)
+   savePNG(canvas,kind);return
+  }
+  const pair=kind==='pair'||kind==='preview',a=pair?candidate(picker('A').value):data(),b=pair?candidate(picker('B').value):a
+  const scale=width/1920
+  ctx.scale(scale,scale)
+  function text(str,x,y,size,color,max=1780){
+   ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.fillText(str,x,y,max)
+  }
+  text('AFTERJINX',44,51,30,'#71e9d2')
+  text(pair?'Room 2   /   Setup comparison':'Open map   /   Venue & service',300,51,30,'#f6f8fb')
+  text('NO NONSENSE    /    PLANNING',1537,49,19,'#a6b8c7',340)
+  for(const [i,plan] of [a,b].entries()){
+   const x=44+932*i
+   const name=pair?(i?'B   /   ':'A   /   ')+title(i?'B':'A'):i?'02   /   Room 2':'01   /   Event entrance'
+   text(name,x,101,25,'#f1f6fb',885)
+   const view=i||pair?'bar':'door'
+   ctx.drawImage(photo(plan,view,Math.round(900*scale),Math.round(450*scale)),x,118,900,450)
+   ctx.fillStyle='#112331';ctx.fillRect(x,580,900,435)
+   ctx.save();ctx.translate(x,582);floor(ctx,plan,pair||i===1);ctx.restore()
+   text(describe(plan),x+15,1005,17,'#dfeef7',869)
+  }
+  text('SCHEMATIC   /   All layers. Gear may protrude. Verify dimensions, equipment and clearances on site.',44,1056,21,'#b2c8d8')
+  if(kind==='preview')return canvas
+  savePNG(canvas,pair?'comparison':'venue')
+ }
+ for(const [id,key] of [['setFrame','frame'],['setSheet','sheet'],['setPair','pair']]){
+  $(id).onclick=()=>{
+   try{capture(key)}catch(err){$('captureResult').textContent='Capture unavailable · '+err.message}
+  }
+ }
+ const compare=document.createElement('dialog')
+ compare.id='compareSets'
+ compare.setAttribute('aria-label','Room 2 comparison')
+ compare.innerHTML='<div class="pairHead"><strong>Room 2</strong><button id="pairDownload">Save PNG</button><button id="pairClose">Close</button></div><div class="pairGrid"></div>'
+ document.body.append(compare)
+ styles.textContent+=`
+ #compareSets{margin:auto;padding:10px;background:#0a1620;color:#e5f7fb;border:1px solid #345265;border-radius:10px;width:min(96vw,159dvh);max-width:98vw;max-height:95dvh;overflow:auto}
+ #compareSets::backdrop{background:#000b}
+ #compareSets .pairHead{position:sticky;top:0;display:flex;align-items:center;gap:8px;background:#0a1620;padding:3px 0 9px}
+ #compareSets strong{margin-right:auto}
+ #compareSets button{color:#d6fff6;background:#1b3f46;border:1px solid #3d756f;font-size:13px;min-height:36px}
+ #compareSets .pairGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #compareSets canvas{display:block;width:100%;height:auto}
+ @media(max-width:720px) and (orientation:portrait){#compareSets .pairGrid{grid-template-columns:1fr}}
+ `
+ let comparison=null
+ $('showPair').onclick=()=>{
+  try{
+   comparison=capture('preview')
+   const grid=compare.querySelector('.pairGrid')
+   grid.replaceChildren()
+   for(const i of [0,1]){
+    const tile=document.createElement('canvas'),scale=comparison.width/1920
+    tile.width=Math.round(918*scale);tile.height=Math.round(958*scale)
+    tile.setAttribute('aria-label',title(i?'B':'A'))
+    tile.getContext('2d').drawImage(comparison,-(35+i*932)*scale,-66*scale)
+    grid.append(tile)
+   }
+   compare.showModal();compare.scrollTop=0
+  }catch(err){$('setResult').textContent='Comparison unavailable · '+err.message}
+ }
+ $('pairClose').onclick=()=>compare.close()
+ $('pairDownload').onclick=()=>{if(comparison)savePNG(comparison,'comparison')}
+ compare.onclose=()=>{comparison=null;compare.querySelector('.pairGrid').replaceChildren()}
+}
+
 function venueControls(){
  const head=document.querySelector('header'),brand=head.querySelector('strong')
  const laser=head.querySelector('.lzOpen'),nav=document.querySelector('nav')
@@ -2395,7 +2844,7 @@ function venueControls(){
   if(document.body.classList.contains('eye'))$('eyeOut').click()
   if($('lzOn').getAttribute('aria-pressed')==='true')$('lzBlack').click()
   const plan=data()
-  localStorage.run({ring:plan.ring,items:plan.items.map(({id,x,y,z,w,h,d,angle})=>({id,x,y,z,w,h,d,angle}))})
+  localStorage.run({ring:plan.ring,items:plan.items.map(({id,x,y,z,w,h,d,angle})=>({id:({orderbar:"rollingbar",pickupbar:"rollingbar",stockbar:"rack",icebox:"generic",barcrew:"generic",barline:"barrier"})[id]||id,x,y,z,w,h,d,angle}))})
  }
 
  const phone=matchMedia('(max-width:1040px)')
@@ -2544,8 +2993,14 @@ async function boot(){
    .replace("eye={lights:true,tour:view,x:-1.81", "eye=view==='room'?{lights:true,tour:view,x:12.4,z:-12.82,yaw:-2.73,pitch:-.07}:view==='bath'?{lights:true,tour:view,x:16.12,z:-11.7,yaw:-2.22,pitch:-.08}:{lights:true,tour:view,x:-1.81")
    .replace("kind:glass?'glass':'wall',label:glass?", "kind:['FieldPartition','Partition1'].includes(part.name)?'unknown':glass?'glass':'wall',label:['FieldPartition','Partition1'].includes(part.name)?'Unverified opening':glass?")
    .replace('stopModel.visible=hasTarget()', 'stopModel.visible=toggles.Lighting.checked&&hasTarget()')
-   .replace("const typing=ev.target.matches?.(", "const typing=ev.target.closest?.('.fold,#layersPane,[data-section=layers],#layers')||ev.target.matches?.(")
+   .replace("const typing=ev.target.matches?.(", "const typing=ev.target.closest?.('.fold,#setsPane,[data-section=sets],#layersPane,[data-section=layers],#layers')||ev.target.matches?.(")
   frame.srcdoc=new TextDecoder().decode(bytes)
+   .replace('Door widths estimated. ','')
+   .replace('Ring · estimate','Ring')
+   .replace('RING ≈','RING')
+   .replace("n+' · estimate'","n+' placed'")
+   .replaceAll('verify estimates','check fit')
+   .replaceAll('Verify estimate','Check fit')
    .replace('50*Math.cos(a));c.position.x','50*Math.cos(a)*(e>1.55?Math.cos(e):1));c.position.x')
    .replace('Saved locally · export to share','Check autosave status above')
    .replace("status('Snapshot saved')","status('Snapshot added · check autosave above')")
@@ -2560,8 +3015,8 @@ async function boot(){
    .replace("...(props[t.id]?{w:",()=>"...(t.id==='ladder'?{}:t.id==='tripod'?{h:'Height ft'}:props[t.id]?{w:")
    .replace("t.y<o.y+o.h&&t.y+t.h>o.y",()=>"t.y<o.y+o.h-1e-7&&t.y+t.h>o.y+1e-7")
    .replace("<h3>GearLab",()=>"<style>\n#presets{display:flex;flex-direction:column;gap:3px}\n#presets button{margin:0;text-align:left;font-size:13px}\n#presets button:before{content:'\u25cb';margin-right:8px}\n#presets button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}\n#presets button[aria-pressed=true]:before{content:'\u25cf'}\n#cards img{display:block;width:100%;border-radius:6px;margin-bottom:6px;background:radial-gradient(#edf4fa,#94aec0)}\n@media(max-height:820px), (max-width:1040px){#library{overflow:auto}#cards{flex-shrink:0}}\n</style>\nQUICKRIG<strong>QUICK SETUP</strong>\n<button id=\"surround\">Ring ropes &amp; posts</button>\n<button id=\"frontRopes\">Front ropes \u00b7 crowd side</button>\n<button id=\"drapes\">Backstage curtains</button>\n<button id=\"rolling\">Rolling bar</button>\n<small>Estimated \u00b7 10 ft drape, 6 \u00d7 2\u00bd ft bar. Check access on site.</small></div><h3>GearLab")
-   .replace("const props={",()=>"const props={ladder:['Ladder truss \u00b7 5 ft',5,1,.2],tripod:['Large tripod',4,6,4],rollingbar:['Rolling bar',6,3.5,2.5],")
-   .replace("function createObject(t){",()=>"function createObject(t){if(t.id==='tripod'||t.id==='ladder')return rigModel(t);if(t.id==='rollingbar')return rollingBar(t)")
+   .replace("const props={",()=>"const props={orderbar:['Order counter',6,4,2.5],pickupbar:['Pickup counter',6,4,2.5],stockbar:['Back bar',6,6,1.75],icebox:['Ice cooler',2.5,2,1.75],barcrew:['Bartender',2,5.6,2],barline:['Queue belt',5,3,1],ladder:['Ladder truss \u00b7 5 ft',5,1,.2],tripod:['Large tripod',4,6,4],rollingbar:['Rolling bar',6,3.5,2.5],")
+   .replace("function createObject(t){",()=>"function createObject(t){if(['security','checkin','orderbar','pickupbar','stockbar','icebox','barcrew','barline'].includes(t.id))return serviceModel(t);if(t.id==='tripod'||t.id==='ladder')return rigModel(t);if(t.id==='rollingbar')return rollingBar(t)")
    .replace("function syncGear(){",()=>"function syncGear(){refreshSetup()")
    .replace("return {version:2,ring:ringData()",()=>"return {version:2,setup:presetState(),ring:ringData()")
    .replace("return {version:2,ring:v.ring",()=>"return {version:2,setup:v.setup,ring:v.ring")
@@ -2601,7 +3056,7 @@ async function boot(){
    .replace("badge(x,y-12,t.text||String(i+1),i===selected?'#ffce6f':'white')",()=>`
   const mapOnly=true
   if(mapOnly&&!$('itemLabels').checked)return
-  if(t.text){badge(x,y-12,mapOnly&&t.text.length>32?'Note '+(i+1):t.text,i===selected?'#ffce6f':'white');return}
+  if(t.text&&!t.roomSet){badge(x,y-12,mapOnly&&t.text.length>32?'Note '+(i+1):t.text,i===selected?'#ffce6f':'white');return}
   let stack=stacks.find(b=>Math.abs(b.x-x)<12&&Math.abs(b.y-y)<10)
   if(!stack){stack={x,y,ids:[]};stacks.push(stack)}
   stack.ids.push(i+1)`)
@@ -2609,10 +3064,10 @@ async function boot(){
    .replace('function printPlan(){','function printPlan(keyCanvas){')
    .replace('out.height=layer.height+104','out.height=layer.height+104+(keyCanvas?.height||0)')
    .replace('out.toBlob(blob=>download', 'if(keyCanvas){g.resetTransform();g.drawImage(keyCanvas,0,layer.height+104)};out.toBlob(blob=>download')
-   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n<\/script>')
-   .replace("'Zones','Notes']","'Zones','Notes','Rigging']")
-   .replace("'#edcb4f']","'#edcb4f','#8ad4d8']")
-   .replace("const categoryOf=id=>","const categoryOf=id=>['tripod','ladder','stand','truss'].includes(id)?'Rigging':['mbt-disco','minibeam-600'].includes(id)?'Lighting':")
+   .replace('startup()\n\n<\/script>',()=> 'window.fohStudy='+isStudy+';'+extras+'\n'+serviceModel.toString()+'\n'+panelLaser+'\n;('+installLighting.toString()+')()\n;('+installTables.toString()+')()\n;('+installStandTools.toString()+')()\n;('+installSetCodec.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\nstartLights('+(!prior)+')\n;('+installSections.toString()+')('+JSON.stringify(closedSections())+')\n;('+installSets.toString()+')()\n<\/script>')
+   .replace("'Zones','Notes']","'Zones','Notes','Rigging','Bar','Security']")
+   .replace("'#edcb4f']","'#edcb4f','#8ad4d8','#efac67','#d2de38']")
+   .replace("const categoryOf=id=>","const categoryOf=id=>['orderbar','pickupbar','stockbar','icebox','barcrew','barline','bar','rollingbar'].includes(id)?'Bar':['security','checkin'].includes(id)?'Security':['tripod','ladder','stand','truss'].includes(id)?'Rigging':['mbt-disco','minibeam-600'].includes(id)?'Lighting':")
    .replace("edit.hidden=!t","$('edit').hidden=!t")
    .replace("No matched models for the inflatable stage, MBT disco ball or generic booth monitors.","MBT ball size is provisional. Inflatable stage and generic booth monitors are unmodeled.")
    .replace("const hit=ring.checked&&t.id!=='zone'","const hit=t.id!=='mbt-disco'&&ring.checked&&t.id!=='zone'")
