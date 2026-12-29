@@ -264,14 +264,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` FieldReturn is a solid full-height wall from the floor to the 14'4" ceiling, same thickness as the neighbouring scanned walls, with no netting, ghosting, dashed edge or estimated tag. It is labelled as confirmed on site and not in the scan. The laser model uses the full-height wall again. The other estimated walls and ceiling boxes stay as they are. Checks green.
   - `notes:` 2026-12-29. Merged in #61. FieldReturn is the confirmed full-height wall, labelled wall confirmed on site · not in scan. The laser model uses that full-height solid again. The study readout stayed #15 -36.4° / 35.0° at 10.80 ft and #16 44.9° / 31.6° at 11.91 ft, with 1'4" truss clearance. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/aa77da35e2b96464b3922f680c648f415c3ce564).
 
-- [ ] **Q-034** — Staff venue map: remaining walls confirmed on site
-  - `status:` `claimed`
+- [x] **Q-034** — Staff venue map: remaining walls confirmed on site
+  - `status:` `done`
   - `claimed_by:` `grokbot:scaler`
   - `claimed_at:` `2026-12-29T03:52:00-05:00`
   - `lease_until:` `2026-12-29T05:52:00-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` [#65](https://github.com/DaveHomeAssist/nononsensephilly/pull/65)
   - `done_when:` CornerEast, OuterEnd_est, CornerWest and CornerFront are solid full-height walls with the same look as the scanned walls, no ghosting, dashed edges or estimated tags, and labelled as confirmed on site where a label is needed. The estimated walls chip is gone if no wall is still estimated. The 9 ceiling boxes and their estimated readout stay. Laser readout numbers are unchanged or explained. Checks green.
-  - `notes:` Claimed. Dave confirmed the remaining walls on site.
+  - `notes:` 2026-12-29. Merged in #65. The remaining scan-gap walls are solid and labelled wall confirmed on site · not in scan. The estimated walls chip is gone. The 9 ceiling boxes stay estimated. The study laser readout stayed #15 -36.4° / 35.0° at 10.80 ft and #16 44.9° / 31.6° at 11.91 ft, with 1'4" truss clearance. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/c2d58ead78d0293a61d9e68bcbb5dc28ad63bf36).
 
 - [x] **Q-028** — Staff venue map: site fixes (study opens in Plan, Run failure notice, Escape and canvas access, labels, phone touch targets, Back steps through views)
   - `status:` `done`
