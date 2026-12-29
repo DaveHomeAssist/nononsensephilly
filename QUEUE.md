@@ -144,6 +144,17 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Live site shows the show as past, no ticket buttons, archive entry correct.
   - `notes:` Held pending event update. Not before Dec 31.
 
+## Staff workspace
+
+- [ ] **Q-015** — Add the staff workspace launcher
+  - `status:` `claimed`
+  - `claimed_by:` `codex:mickey`
+  - `claimed_at:` `2026-12-28T20:51:12-05:00`
+  - `lease_until:` `2026-12-28T22:51:12-05:00`
+  - `branch_or_pr:` `codex/staff-launcher`
+  - `done_when:` Verify the approved launcher on the live site.
+  - `notes:` Release verification in progress.
+
 ## Done
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
