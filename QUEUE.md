@@ -282,41 +282,41 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` ?study=overhead opens in Plan; a failed Run load keeps the map with an inline notice; Escape closes the Inspector and phone drawers; the canvas is focusable and labelled with no dark flash on load; door and Room 2 labels match the scan; phone controls are at least 44 px on touch screens; Back steps through views. Verified live at desktop and 390×844. Checks green.
   - `notes:` 2026-12-29. Verified live at 1440×900 and 390×844: the overhead study opens in Plan, a blocked Run keeps the map with an inline notice, Escape closes the Inspector and phone drawer, the canvas is focusable and labelled with no dark flash, the door and Room 2 labels match the scan, no phone control is under 44 px, and Back steps Crowd, 3D, Plan. No console errors. The three.js split is deferred until Q-027 lands. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/ed9d495b2bdec614affed80ed616ca6da3ad2c10).
 
-- [ ] **Q-030** — Staff venue map: Back closes Run
-  - `status:` `claimed`
+- [x] **Q-030** — Staff venue map: Back closes Run
+  - `status:` `done`
   - `claimed_by:` `grokbot:nonsensor`
   - `claimed_at:` `2026-12-29T03:15:00-05:00`
   - `lease_until:` `2026-12-29T05:15:00-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` [#62](https://github.com/DaveHomeAssist/nononsensephilly/pull/62)
   - `done_when:` Back while Run is open closes Run and returns to the map with the same view; a second Back steps map views. Verified live at desktop and 390×844. Checks green.
-  - `notes:` Claimed. Shipped one at a time in this order.
+  - `notes:` 2026-12-29. Verified live at 1440×900 and 390×844: with Run open, Back closes it and returns to the map with the same camera and URL; Forward shows Run again; leaving Run with its own control removes the extra history step. No console errors. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/041d739ff419c106ac6ace57559ff4a8bda682f9).
 
-- [ ] **Q-031** — Staff venue map: Layout tab keeps the walk camera
-  - `status:` `claimed`
+- [x] **Q-031** — Staff venue map: Layout tab keeps the walk camera
+  - `status:` `done`
   - `claimed_by:` `grokbot:nonsensor`
   - `claimed_at:` `2026-12-29T03:15:00-05:00`
   - `lease_until:` `2026-12-29T05:15:00-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` [#63](https://github.com/DaveHomeAssist/nononsensephilly/pull/63)
   - `done_when:` Opening Layout from Crowd or DJ view keeps the current camera, like the other tabs. Verified live at desktop and 390×844. Checks green.
-  - `notes:` Claimed. Shipped one at a time in this order.
+  - `notes:` 2026-12-29. Verified live at 1440×900 and 390×844: opening Layout from Crowd and from DJ view keeps the walk camera. No console errors. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/d6ddb48efea60353a5f09ea7d0c54c32dc450e19).
 
-- [ ] **Q-032** — Staff venue map: Stage button pressed only in the stage view
-  - `status:` `claimed`
+- [x] **Q-032** — Staff venue map: Stage button pressed only in the stage view
+  - `status:` `done`
   - `claimed_by:` `grokbot:nonsensor`
   - `claimed_at:` `2026-12-29T03:15:00-05:00`
   - `lease_until:` `2026-12-29T05:15:00-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` [#64](https://github.com/DaveHomeAssist/nononsensephilly/pull/64)
   - `done_when:` Stage shows pressed only while the stage camera is active, not in the default overview. Verified live at desktop and 390×844. Checks green.
-  - `notes:` Claimed. Shipped one at a time in this order.
+  - `notes:` 2026-12-29. Verified live at 1440×900 and 390×844: Stage is not pressed in the default overview, pressed after Stage, and cleared after Plan or Overview. No console errors. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/a9694f2154f302299ee658f152c3656d68be7855).
 
-- [ ] **Q-033** — Staff venue map: load three.js as a cached file
-  - `status:` `claimed`
+- [x] **Q-033** — Staff venue map: load three.js as a cached file
+  - `status:` `done`
   - `claimed_by:` `grokbot:nonsensor`
   - `claimed_at:` `2026-12-29T03:15:00-05:00`
   - `lease_until:` `2026-12-29T05:15:00-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` [#66](https://github.com/DaveHomeAssist/nononsensephilly/pull/66)
   - `done_when:` three.js is served as a separate versioned file instead of inline in the page; autosave and storage keys unchanged; page weight measured before and after. Verified live at desktop and 390×844. Checks green.
-  - `notes:` Claimed. Shipped one at a time in this order.
+  - `notes:` 2026-12-29. Verified live at 1440×900 and 390×844: page 1,779,102 to 886,314 bytes; three.js loads from /staff/venue/vendor/three-r160.181229541248.js (669,883 bytes, about 169 KB gzipped). Planner hash, autosave slots and storage key unchanged; an autosave from the old page restores in the new one. All venue tests and build --check pass locally. No console errors. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/cf8b5d16657000f0b296daed2203cdab413cae35).
 
 ## Done
 
