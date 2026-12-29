@@ -66,6 +66,7 @@ function returnToVenue(mode){
 const expected='d5a20a5274534112e5611dc9473f63dd548ee76f4e26ee40413f2baabe924f6c'
 const state=document.querySelector('#state'), enc=new TextEncoder()
 const isStudy=new URLSearchParams(location.search).get('study')==='overhead'
+const hostDpr=Math.min(2,Math.max(1,window.devicePixelRatio||1))
 const slot=(isStudy?'venue-overhead-v1-':'staff-local-v1-')+expected
 let db, key, prior, channel, pending=0, failed=false, queue=Promise.resolve()
 function openStore(name=slot,readOnly=false){
@@ -3343,6 +3344,8 @@ r.domElement.addEventListener('webglcontextrestored',()=>{
  })
  draw()
 })`)
+   .replace('<!doctype html>',()=>`<!doctype html><script>window.__venueHostDpr=${hostDpr}<\/script>`)
+   .replace('r.setPixelRatio(Math.min(devicePixelRatio,2))','r.setPixelRatio(Math.min(window.__venueHostDpr||devicePixelRatio||1,2))')
    .replace('</body></html>',()=>'<script>;('+installSiteFixes.toString()+')()<\/script></body></html>')
    .replace('<body>',()=>'<body><script>document.body.classList.add("light")<\/script>'+bridge)
 }
