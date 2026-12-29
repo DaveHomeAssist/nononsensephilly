@@ -1256,7 +1256,8 @@ function installLighting(){
  }
  function tick(now){
   if(!playing)return
-  if(!audienceView.tour&&!document.hidden&&now-last>40){
+  if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches){animation=0;return}
+  if(!audienceView.tour&&now-last>40){
    const dt=Math.min(.1,(now-last)*.001);time+=dt;last=now;laserScene.advance(dt)
    night.move(time);updateLight();drawMotion()
   }
@@ -1264,13 +1265,19 @@ function installLighting(){
  }
  function play(yes){
   if(yes&&inspecting)stage()
+  if(yes&&matchMedia('(prefers-reduced-motion: reduce)').matches)yes=false
   cancelAnimationFrame(animation)
   if(playing&&!yes){releaseStill();renderVenue()}
   playing=yes
-  $('fxPlay').textContent=playing?'Pause':'Play'
+  $('fxPlay').textContent=playing?'Pause':'Play motion'
   $('fxPlay').setAttribute('aria-pressed',String(playing))
-  if(yes){last=performance.now();animation=requestAnimationFrame(tick)}
+  if(yes&&!document.hidden){last=performance.now();animation=requestAnimationFrame(tick)}
  }
+ document.addEventListener('visibilitychange',()=>{
+  if(!playing)return
+  cancelAnimationFrame(animation)
+  if(!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){last=performance.now();animation=requestAnimationFrame(tick)}
+ })
  function blackout(value){
   black=value;window.simBlack=black
   if(black){resumeMotion=playing;play(false)}else if(resumeMotion){play(true);resumeMotion=false}
