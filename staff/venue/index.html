@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Staff workspace | No Nonsense</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101923;color:#f5fafb;font:16px/1.5 system-ui}
+main{max-width:540px;margin:10vh auto;padding:28px}strong{color:#81edcc;letter-spacing:.12em;font-size:13px}
+h1{line-height:1.1;font-size:clamp(30px,5vw,44px)}p{color:#ced9e2}
+input{width:100%;margin:14px 0}input::file-selector-button,button{cursor:pointer;border:0;border-radius:6px;padding:10px 14px;font:inherit;font-weight:650;background:#81edcc;color:#10222a}
+output{display:block;color:#ffd096}section:not([hidden]){display:flex;flex-direction:column;height:100dvh}
+header{display:flex;align-items:center;justify-content:space-between;padding:5px 12px;font-size:13px;gap:12px}button{padding:6px 10px;white-space:nowrap}iframe{width:100%;flex:1;min-height:0;border:0}
+</style>
+<main id="intro"><strong>NO NONSENSE / STAFF</strong>
+<h1>Open the planner</h1>
+<p>Choose the approved planner HTML file already on your device. This page checks the file locally. No venue or layout is included here.</p>
+<label for="bundle">Staff planner file</label>
+<input type="file" accept=".html" id="bundle">
+<output role="status" id="result"></output>
+<p>Reopen this same file after refresh to recover encrypted autosaves in this browser profile. Anyone with the file and profile can recover them. Clearing site data or using private browsing can lose work. Export JSON for backup. Only open on a trusted site.</p>
+<details><summary>Recover an earlier browser draft</summary>
+<p>Select the original private file in the same profile and origin. This reads the local draft without running that file or saving changes. Downloads are unencrypted. Back up current work before importing a recovered JSON into the approved planner.</p>
+<label>Original planner file<input type="file" id="oldFile" accept=".html"></label>
+<div id="copies" role="status"></div></details>
+</main>
+<section hidden id="desk"><header><span role="status" id="state"></span><button id="leave">Close planner</button></header>
+<iframe title="Staff planner" sandbox="allow-scripts allow-downloads allow-modals"></iframe></section>
+<script>
+const expected='d5a20a5274534112e5611dc9473f63dd548ee76f4e26ee40413f2baabe924f6c'
+const input=document.querySelector('#bundle'), frame=document.querySelector('iframe')
+const intro=document.querySelector('#intro'),desk=document.querySelector('#desk'),result=document.querySelector('#result')
+const state=document.querySelector('#state'), enc=new TextEncoder()
+const slot='staff-local-v1-'+expected
+let db, key, prior, channel, pending=0, failed=false, queue=Promise.resolve()
+function openStore(name=slot,readOnly=false){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(name,1)
+  req.onupgradeneeded=()=>readOnly?req.transaction.abort():req.result.createObjectStore('draft')
+  req.onerror=req.onblocked=()=>reject(Error())
+  req.onsuccess=()=>resolve(req.result)
+ })
+}
+// Compare and replace in the same transaction. Never retry over another writer.
+function unchanged(a,b){
+ if(a===undefined||b===undefined)return a===b
+ const same=(x,y)=>x.length===y.length&&x.every((v,i)=>v===y[i])
+ return a.revision===b.revision&&same(a.iv,b.iv)&&same(new Uint8Array(a.bytes),new Uint8Array(b.bytes))
+}
+function transact(next,connection=db){
+ return new Promise((resolve,reject)=>{
+  const tx=connection.transaction('draft',next?'readwrite':'readonly')
+  const store=tx.objectStore('draft'), read=store.get('active')
+  tx.onabort=()=>reject(Error())
+  tx.oncomplete=()=>resolve(next||read.result)
+  read.onsuccess=()=>{
+   if(!next)return
+   if(!unchanged(read.result,prior))return tx.abort()
+   store.put(next,'active')
+  }
+ })
+}
+const params=(r,name=slot)=>({name:'AES-GCM',iv:r.iv,additionalData:enc.encode(name+r.revision)})
+function save({data}){
+ if(failed)return
+ pending++
+ state.textContent='Saving locally…'
+ queue=queue.then(async()=>{
+  if(failed)return
+  const r={revision:crypto.randomUUID(),iv:crypto.getRandomValues(new Uint8Array(12))}
+  r.bytes=await crypto.subtle.encrypt(params(r),key,enc.encode(JSON.stringify(data)))
+  prior=await transact(r)
+  if(!--pending)state.textContent='Saved locally · Export JSON for backup'
+ }).catch(()=>{
+  failed=true
+  state.textContent='Unsaved · Storage error or another tab changed the draft. Export JSON before leaving.'
+ })
+}
+function adapter(){
+ const values=new Map()
+ let port,dirty=false,scheduled=false
+ function flush(){
+  scheduled=false
+  if(port&&dirty){port.postMessage([...values]);dirty=false}
+ }
+ window.addEventListener('message',function init(e){
+  if(e.source!==parent||!e.ports[0])return
+  window.removeEventListener('message',init)
+  port=e.ports[0];flush()
+ })
+ return {getItem:k=>values.get(k)??null,setItem(k,v){
+  values.set(k,v);dirty=true
+  if(!scheduled){scheduled=true;queueMicrotask(flush)}
+ }}
+}
+async function derive(bytes,name){
+  const material=await crypto.subtle.importKey('raw',bytes,'HKDF',false,['deriveKey'])
+  return await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-512',salt:enc.encode(name),info:enc.encode(location.origin)},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+const oldFile=document.querySelector('#oldFile'), copies=document.querySelector('#copies')
+oldFile.onchange=async()=>{
+ const file=oldFile.files[0]
+ if(!file)return
+ oldFile.disabled=true
+ copies.textContent='Checking local storage…'
+ let connection
+ try{
+  const bytes=await file.arrayBuffer()
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
+  const name='staff-local-v1-'+Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')
+  connection=await openStore(name,true)
+  const record=await transact(undefined,connection)
+  const oldKey=await derive(bytes,name)
+  const raw=await crypto.subtle.decrypt(params(record,name),oldKey,record.bytes)
+  const values=new Map(JSON.parse(new TextDecoder().decode(raw)))
+  const base='nnc-afterjinx-staff-v2'
+  const layouts=[['Active',values.get(base)],['Previous',values.get(base+'-previous')],
+   ...JSON.parse(values.get(base+'-names')||'[]')]
+  copies.textContent='Download private JSON files'
+  for(const [label,text] of layouts){
+   if(!text)continue
+   const button=document.createElement('button')
+   button.textContent=label
+   button.onclick=()=>{
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}))
+    a.download='recovered-layout.json'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+   }
+   copies.append(document.createElement('br'),button)
+  }
+ }catch{copies.textContent='No readable local draft for that file. Check the file, profile and origin.'}
+ finally{connection?.close();oldFile.value='';oldFile.disabled=false}
+}
+input.onchange=async()=>{
+ const file=input.files[0]
+ if(!file)return
+ input.disabled=true
+ let verified=false
+ try{
+  const bytes=await file.arrayBuffer()
+  const digest=await crypto.subtle.digest('SHA-256',bytes)
+  if(Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')!==expected)throw Error()
+  verified=true
+  // Use the private bytes, never the disclosed version digest as the key.
+  key=await derive(bytes,slot)
+  let entries=[]
+  try{
+   db=await openStore()
+   prior=await transact()
+   if(prior!==undefined)entries=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(params(prior),key,prior.bytes)))
+   state.textContent=prior?'Recovered local session · Export JSON for backup':'Local autosave ready · Export JSON for backup'
+  }catch{
+   failed=true
+   state.textContent='Storage unavailable or unreadable · Original untouched. Export JSON before leaving.'
+  }
+  const seed=JSON.stringify(entries).replaceAll('<','\\u003c')
+  const bridge='<script>const localStorage=('+adapter.toString().replace('new Map()',()=> 'new Map('+seed+')')+')()<\/script>'
+  channel=new MessageChannel()
+  channel.port1.onmessage=save
+  frame.onload=()=>frame.contentWindow.postMessage(null,'*',[channel.port2])
+  frame.srcdoc=new TextDecoder().decode(bytes).replace('<body>',()=>'<body>'+bridge)
+   .replace('Saved locally · export to share','Check autosave status above')
+   .replace("status('Snapshot saved')","status('Snapshot added · check autosave above')")
+  result.textContent='';intro.hidden=true;desk.hidden=false
+ }catch{result.textContent=verified?'Browser unable to open workspace.':'Choose the approved, unchanged HTML in a secure browser.'}
+ finally{input.value='';input.disabled=false}
+}
+window.addEventListener('beforeunload',e=>{
+ if(pending||failed){e.preventDefault();e.returnValue=true}
+})
+document.querySelector('#leave').onclick=()=>{
+ if(pending&&!failed){state.textContent='Saving locally… Wait for confirmation before closing.';return}
+ location.reload()
+}
+</script>
+</html>
