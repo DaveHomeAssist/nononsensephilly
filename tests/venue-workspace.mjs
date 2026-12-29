@@ -28,6 +28,12 @@ try{
     await run.waitForFunction(()=>window.__fohRun?.state.items.length)
     assert.equal(await run.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && __fohRun.state.plan),true)
     assert.deepEqual(await run.evaluate(()=>__fohRun.state.items.map(t=>t.id)),['tripod','lasercube-2w'])
+    if (w <= 540) {
+      assert.ok(await run.evaluate(() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect()
+        return rect('#selName').bottom <= rect('#rotItemL').top && rect('#goBtn').right <= innerWidth
+      }), 'Selection and rotate controls must have separate rows')
+    }
     await run.click('[data-tab=files]');await run.locator('#layoutName').fill('Rehearsal only')
     await run.click('#returnLaser')
     await f.locator('#laserPanel.open').waitFor()
