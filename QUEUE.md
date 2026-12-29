@@ -246,14 +246,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `notes:` 2026-12-29. Verified Room 2 night, bar queue, dancing, DJ lights, field lighting, snapshots, camera preservation, undo, redo and reload on live desktop and mobile layouts. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/b75a6d7b9a9bbbe0c4f8801f31c2d386f0d268f0).
 
 
-- [ ] **Q-027** — Staff venue map: 3D and rendering fixes
-  - `status:` `claimed`
+- [x] **Q-027** — Staff venue map: 3D and rendering fixes
+  - `status:` `done`
   - `claimed_by:` `grokbot:scaler`
   - `claimed_at:` `2026-12-29T02:05:00-05:00`
   - `lease_until:` `2026-12-29T04:05:00-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` [#58](https://github.com/DaveHomeAssist/nononsensephilly/pull/58), [#59](https://github.com/DaveHomeAssist/nononsensephilly/pull/59)
   - `done_when:` The staff map redraws after a WebGL restore, renders at the host pixel ratio, keeps plan labels readable on a phone, marks estimated walls, shows the field half-wall and truss clearance, and cuts draw calls without changing scanned walls, door or floor. Checks green.
-  - `notes:` In progress. Now group first, then Next.
+  - `notes:` 2026-12-29. Merged in #58 and #59. Plan render of ?study=overhead at 1440×900, DPR 2, from renderer.info: 1,469 draw calls and 622,408 triangles before, 754 draw calls and 622,580 triangles after. Offscreen plan labels are culled. FieldReturn is an estimated half-wall, and the laser model uses that 1.02 m solid. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/9067d816cee4781e3e42c830aff55a601888f9e2).
 
 - [x] **Q-028** — Staff venue map: site fixes (study opens in Plan, Run failure notice, Escape and canvas access, labels, phone touch targets, Back steps through views)
   - `status:` `done`
