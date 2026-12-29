@@ -336,14 +336,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Backup and restore carry named snapshots and still open older files; item numbers do not return after a resize in walk views; gear names and counts read on touch screens at 320 to 768 px. Existing drafts still open. Checks green.
   - `notes:` 2026-12-29. Pushed to main after every venue test passed, together with #67. Pages deploy succeeded. Drafts saved by the previous page open unchanged and older files still import. New tests/venue-backup.mjs. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/5eff9fad4bcb5f4294ea5164d76a1d48dba57838).
 
-- [ ] **Q-037** — Staff venue map: keep only the tags that do a job
-  - `status:` `claimed`
+- [x] **Q-037** — Staff venue map: keep only the tags that do a job
+  - `status:` `done`
   - `claimed_by:` `claude:cloud`
   - `claimed_at:` `2026-12-29T06:34:45-05:00`
   - `lease_until:` `2026-12-29T08:34:45-05:00`
   - `branch_or_pr:` `claude/venue-top-four`
   - `done_when:` Item numbers show on the flat plan and exported sheet without overlapping, and stay off in 3D except the selected item, typed notes and an opt-in switch. Room and exit names stay inside the map and clear of the buttons. Checks green on desktop and phone.
-  - `notes:` Follows Q-035 and Q-036.
+  - `notes:` 2026-12-29. Pages deploy succeeded. New tests/venue-tags.mjs checks overlaps, edges, exits, resize, notes, walk views and the exported sheet at 1440, 1040, 390 and 320 px; every other venue test passes. The live page was not opened from the build container. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/93766290fc99f081e253e379f5444baff238f1d2).
 
 ## Done
 
