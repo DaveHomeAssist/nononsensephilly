@@ -255,6 +255,15 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` The staff map redraws after a WebGL restore, renders at the host pixel ratio, keeps plan labels readable on a phone, marks estimated walls, shows the field half-wall and truss clearance, and cuts draw calls without changing scanned walls, door or floor. Checks green.
   - `notes:` 2026-12-29. Merged in #58 and #59. Plan render of ?study=overhead at 1440×900, DPR 2, from renderer.info: 1,469 draw calls and 622,408 triangles before, 754 draw calls and 622,580 triangles after. Offscreen plan labels are culled. FieldReturn is an estimated half-wall, and the laser model uses that 1.02 m solid. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/9067d816cee4781e3e42c830aff55a601888f9e2).
 
+- [ ] **Q-029** — Staff venue map: FieldReturn is a confirmed full-height wall
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:scaler`
+  - `claimed_at:` `2026-12-29T03:05:00-05:00`
+  - `lease_until:` `2026-12-29T05:05:00-05:00`
+  - `branch_or_pr:` `none`
+  - `done_when:` FieldReturn is a solid full-height wall from the floor to the 14'4" ceiling, same thickness as the neighbouring scanned walls, with no netting, ghosting, dashed edge or estimated tag. It is labelled as confirmed on site and not in the scan. The laser model uses the full-height wall again. The other estimated walls and ceiling boxes stay as they are. Checks green.
+  - `notes:` Claimed. Dave confirmed the east field wall on site.
+
 - [x] **Q-028** — Staff venue map: site fixes (study opens in Plan, Run failure notice, Escape and canvas access, labels, phone touch targets, Back steps through views)
   - `status:` `done`
   - `claimed_by:` `grokbot:nonsensor`
