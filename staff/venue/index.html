@@ -1506,7 +1506,6 @@ function installLighting(){
    if(pane==='sets')window.setSync?.()
    $('deskScroll').scrollTop=0
    root.dataset.current=pane;draw()
-   if(pane==='layout'&&audienceView.camera)resetView(true)
   }
   root.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>showDesk(b.dataset.section))
   $('venueMap').textContent='Overview'
