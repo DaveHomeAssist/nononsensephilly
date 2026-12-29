@@ -164,6 +164,15 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify the live 3D map, equipment placement and autosave.
   - `notes:` 2026-12-28. Verified live 3D opening view, placement and autosave. [Release commit](https://github.com/DaveHomeAssist/nononsensephilly/commit/702236d2a13f75c4edb68eebf5c748fa07c82c55).
 
+- [ ] **Q-017** — Venue tools and placement improvements
+  - `status:` `claimed`
+  - `claimed_by:` `codex:mickey`
+  - `claimed_at:` `2026-12-28T21:17:07-05:00`
+  - `lease_until:` `2026-12-28T23:17:07-05:00`
+  - `branch_or_pr:` `codex/venue-tools`
+  - `done_when:` Verify tools and saved layouts on the live map.
+  - `notes:` Release verification in progress.
+
 ## Done
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
