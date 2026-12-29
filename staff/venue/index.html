@@ -163,6 +163,7 @@ function installLighting(){
  exportLayout=()=>{
   const layout=oldExport()
   if(items.some(isLight))layout.placementNotice+=' '+warning
+  if(items.some(t=>t.id===BALL&&window.trussUnder?.(t)))layout.placementNotice+=' Mirror ball hanger uses an illustrative 8 inch drop. Support, stability and retention unverified.'
   if(window.fohStudy)layout.placementNotice+=' '+laserScene.report()+' The stop is hypothetical. Mount, floor levels, fan limits, reflections and fault paths must be verified. Simulation only.'
   return layout
  }
@@ -201,6 +202,13 @@ function installLighting(){
    const lines=new T.LineSegments(new T.EdgesGeometry(g,1),new T.LineBasicMaterial({color:0x30445d,transparent:true,opacity:.55}))
    globe.add(lines);disk(root,.031,.013,steel,0,.383,0)
    mesh(root,new T.TorusGeometry(.011,.003,8,20),edge,0,.392,0)
+   const bracket=group(root,'Ball hanger',0,.399,0)
+   bracket.visible=false
+   disk(bracket,.014,.212,steel,0,.104,0)
+   disk(bracket,.078,.086,edge,0,.134,0)
+   disk(bracket,.08,.012,steel,0,.091,0)
+   disk(bracket,.075,.012,steel,0,.176,0)
+   block(bracket,.11,.069,.081,steel,0,.222,0)
    return root
   }
   block(root,.248,.056,.145,dark,0,.033,0)
@@ -282,7 +290,7 @@ function installLighting(){
   <div class="scroll">
    <div class="fxPair"><button id="fxPlay">Play motion</button><button id="fxBlack">Blackout</button></div>
    <div class="fxPair" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button id="fxDJ" title="Behind the controller on the ring">DJ view</button><button id="fxCrowd">Crowd</button><button id="fxView">Stage</button></div>
-   <div class="fxPair" id="surveyNav"><button id="photoView">Tour · Ring</button><button id="deckView">Tour · From ring</button></div>
+   <div class="fxPair" id="surveyNav"><button id="photoView">Tour · Ring</button><button id="deckView">Tour · From ring</button><button id="seeRoom">Tour · Room 2</button><button id="seeBath">Tour · Bathrooms</button></div>
    <div id="surveyInfo" hidden>
     <strong id="surveyName"></strong>
     <small id="surveyText"></small>
@@ -796,6 +804,123 @@ function installLighting(){
    }
   }
  }
+ // Room 2 video and bathroom photos. These are visual estimates only.
+ // Keep the plan boundary, restricted area and circulation limits intact.
+ const shellGroup=new T.Group()
+ shellGroup.name='Field boundary and pass-through';s.add(shellGroup)
+ let groupForDetail
+ const sideRoom=new T.Group();sideRoom.name='Side rooms · photo study';study.add(sideRoom)
+ function detail(x,y,z,w,h,d,color){return piece(x,y,z,w,h,d,color,groupForDetail||sideRoom)}
+ const panelWhite=0xe8e4d7,charcoal=0x34353a,trim=0x18191c
+ const tile=surface(512,512,(g,w,h)=>{
+  g.fillStyle='#dcd9ce';g.fillRect(0,0,w,h);mottled(g,w,h,.09,6000)
+  g.strokeStyle='#a8a59d';g.lineWidth=2
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++)g.strokeRect(i*64,j*64,64,64)
+ })
+ const blocks=surface(512,512,(g,w,h)=>{
+  g.fillStyle='#26282c';g.fillRect(0,0,w,h)
+  for(let j=0;j<20;j++)for(let i=-1;i<11;i++){
+   g.fillStyle=['#46474a','#49494b','#444549'][(i+1+j)%3]
+   g.fillRect(i*51.2+(j%2)*25.6,j*25.6,50.2,24.6)
+  }
+  mottled(g,w,h,.15,14000)
+ })
+ const concrete=surface(512,512,(g,w,h)=>{
+  g.fillStyle='#aca89d';g.fillRect(0,0,w,h);mottled(g,w,h,.29,42000)
+  g.strokeStyle='#848078';for(let i=0;i<4;i++)for(let j=0;j<4;j++)g.strokeRect(i*128,j*128,128,128)
+ })
+ // Ceilings, side wall finishes, and sport net in place of the solid divider.
+ for(const x of [9.41,19.77]){
+  detail(x,4.126,-9.62,x<14?10.66:10.06,.05,10.63,tile)
+  for(const Z of [-12.5,-7.1])for(const X of [x-2.46,x+2.46]){
+   detail(X,4.081,Z,.49,.04,.49,diffuse)
+  }
+ }
+ detail(10.35,.002,-13.35,8.68,.004,3.16,concrete)
+ detail(9.43,.002,-8.03,10.59,.004,7.44,concrete)
+ detail(18.81,.002,-9.62,8.11,.004,10.58,0x959da3)
+ detail(23.78,.002,-5.38,1.93,.004,2.04,0x959da3)
+ detail(4.13,2.06,-8.035,.025,4.12,7.4,charcoal)
+ detail(5.025,2.06,-11.69,1.86,4.12,.025,charcoal)
+ detail(10.355,2.07,-14.885,8.68,4.14,.028,panelWhite)
+ detail(10.355,.759,-14.864,8.68,1.52,.034,charcoal)
+ detail(16.99,2.06,-14.88,4.59,4.12,.03,panelWhite)
+ detail(16.99,.76,-14.855,4.59,1.52,.026,charcoal)
+ detail(4.147,1.05,-10.52,.017,2.1,.96,trim)
+ detail(4.165,1.04,-10.52,.025,2.04,.9,0x313136)
+ detail(4.205,.97,-10.15,.095,.04,.13,0xa7a7a3)
+ groupForDetail=shellGroup
+ detail(14.45,3.595,-4.29,20.7,1.55,.15,panelWhite)
+ detail(11.73,1.42,-4.48,.41,2.84,.42,panelWhite)
+ detail(11.73,.21,-4.48,.49,.42,.5,0xb8b7ad)
+ const net=surface(1024,256,(g,w,h)=>{
+  g.clearRect(0,0,w,h);g.strokeStyle='#141722';g.lineWidth=1
+  for(let i=0;i<=128;i++){g.beginPath();g.moveTo(i*8,0);g.lineTo(i*8,h);g.stroke()}
+  for(let i=0;i<=32;i++){g.beginPath();g.moveTo(0,i*8);g.lineTo(w,i*8);g.stroke()}
+ })
+ net.transparent=true;net.opacity=.49;net.depthWrite=false;net.side=T.DoubleSide
+ for(const x of [9.4,19.72]){
+  const o=new T.Mesh(new T.PlaneGeometry(10.32,2.84),net)
+  o.position.set(x,1.42,-4.31);o.name='Field net · off limits';shellGroup.add(o)
+ }
+ groupForDetail=null
+ detail(14.46,4.13,5.32,20.72,.06,19.26,tile)
+ const turf=new T.Group();sideRoom.add(turf)
+ const grass=piece(14.44,.005,5.28,20.59,.01,19.12,0x579639,turf)
+ grass.name='Restricted turf'
+ for(const z of [-3.86,5.18,14.4])piece(14.44,.014,z,19.8,.007,.07,0xf4f2de,turf)
+ for(const x of [4.6,24.33])piece(x,.014,5.25,.07,.007,18.3,0xf4f2de,turf)
+ for(const x of [4.15,24.71])detail(x,2.08,5.3,.05,4.16,19.17,charcoal)
+ detail(14.44,2.08,14.88,20.6,4.16,.05,charcoal)
+ for(const x of [4.98,24.01]){
+  for(const z of [3.43,7.05])piece(x,1.04,z,.07,2.08,.07,0xffffff,turf)
+  piece(x,2.07,5.24,.08,.08,3.7,0xffffff,turf)
+ }
+ // A shared opening in the partition, with a sill distinct from the passage.
+ groupForDetail=shellGroup
+ const shared=walls.getObjectByName('Partition1'),fieldWall=walls.getObjectByName('FieldPartition')
+ function divider(z1,z2,y1,y2,c){
+  detail(14.74,(y1+y2)/2,(z1+z2)/2,.11,y2-y1,z2-z1,c)
+ }
+ divider(-12.38,-4.29,0,1.02,charcoal)
+ divider(-12.38,-4.29,2.32,4.37,panelWhite)
+ divider(-12.38,-10.96,1.02,2.32,panelWhite)
+ divider(-5.94,-4.29,1.02,2.32,panelWhite)
+ detail(14.74,1.04,-8.45,.42,.075,5.13,trim).name='Pass-through sill · estimate'
+ detail(14.74,2.3,-8.45,.16,.06,5.12,trim)
+ for(const z of [-10.97,-5.93])detail(14.74,1.68,z,.16,1.29,.06,trim)
+ for(const z of [-13.32,-12.36])detail(14.74,1.065,z,.18,2.13,.073,trim)
+ detail(14.74,2.12,-12.84,.18,.095,1.04,trim)
+ detail(14.74,3.265,-12.84,.12,2.19,1.01,panelWhite)
+ groupForDetail=null
+ // View toward the two restroom doors, women's on the left.
+ for(const [lo,hi] of [[-14.94,-10.60],[-9.68,-7.95],[-7.03,-6.45]])
+  detail(22.862,2.055,(lo+hi)/2,.044,4.11,hi-lo,blocks)
+ for(const [z,title] of [[-10.14,'WOMEN'],[-7.49,'MEN']]){
+  detail(22.86,3.11,z,.05,2.02,.94,blocks)
+  detail(22.846,1.055,z,.06,2.11,.92,trim)
+  for(const side of [-1,1])detail(22.81,1.055,z+side*.47,.08,2.11,.057,trim)
+  detail(22.81,2.108,z,.08,.07,1,trim)
+  const placard=surface(256,256,(g,w,h)=>{
+   g.fillStyle='#101214';g.fillRect(0,0,w,h);g.strokeStyle=g.fillStyle='white';g.strokeRect(6,6,w-12,h-12)
+   g.textAlign='center';g.font='bold 138px system-ui';g.fillText(title[0],128,157)
+   g.font='bold 40px system-ui';g.fillText(title,128,219)
+  })
+  const plaque=detail(22.799,1.46,z,.26,.26,.016,placard)
+  plaque.rotation.y=-Math.PI/2;plaque.name=title
+  detail(22.771,.96,z+.35,.1,.045,.12,0xaba9a5)
+  if(title==='MEN')for(let i=0;i<13;i++)detail(22.804,.21+i*.032,z,.012,.017,.66,0x4a4b50)
+  else for(const h of [.54,1.52])for(const d of [-.19,.19])detail(22.809,h,z+d,.018,.74,.29,0x242326)
+ }
+ detail(23.84,2.05,-6.34,1.93,4.1,.045,charcoal)
+ // Apply the opening in eye-level views. The cutaway keeps the sill footprint.
+ function sideView(inside){
+  const full=inside||(!cut.checked&&architecture.checked)
+  shellGroup.visible=full
+  shared.visible=fieldWall.visible=!full
+  walls.getObjectByName('Header').visible=!full&&!cut.checked
+  turf.visible=restricted.checked
+ }
  const follow=$('surveyReturn'),from=$('deckView'),towardRing=$('photoView')
  const styleSheet=document.createElement('style')
  styleSheet.textContent=`
@@ -813,12 +938,14 @@ function installLighting(){
   if(!audienceView.tour)entry=audienceView.remember()
   audienceView.reference(mode)
  }
+ $('seeRoom').onclick=()=>visit('room')
+ $('seeBath').onclick=()=>visit('bath')
  from.onclick=()=>visit('deck')
  towardRing.onclick=()=>visit('front')
  follow.onclick=()=>{if(entry)audienceView.returnTo(entry);else stage()}
  function dressRoom(){
   const mode=audienceView.tour,inside=!!audienceView.camera
-  study.visible=inside
+  study.visible=inside;sideView(inside)
   reference.visible=!!mode
   steel.visible=!mode&&ring.checked
   steel.position.copy(deck.position);steel.scale.copy(deck.scale)
@@ -831,7 +958,10 @@ function installLighting(){
   document.body.classList.toggle('tour',!!mode)
   $('surveyInfo').hidden=!mode
   from.setAttribute('aria-pressed',String(mode==='deck'));towardRing.setAttribute('aria-pressed',String(mode==='front'))
-  if(mode){
+  if(mode==='room'||mode==='bath'){
+   $('surveyName').textContent=mode==='room'?'Room 2 · field and pass-through':'Room 3 · bathrooms and field'
+   $('surveyText').textContent='Openings, finishes, ceiling and netting are estimated from the tour. The playing field remains off limits.'
+  }else if(mode){
    const back=mode==='deck'
    $('surveyName').textContent=back?'From the ring · 0:09 to 0:26':'Ring from floor · photo and 0:03'
    $('surveyText').textContent=back?'Plywood on the right from the deck. Look up for open ceiling runs and hanging lines. Check overhead positions on site before placing effects.':'Three black ropes per side, padded corners and open framing below the mat. The rear soffit and plywood are approximate. Loose equipment omitted.'
@@ -841,6 +971,7 @@ function installLighting(){
  const oldSync=syncGear
  syncGear=()=>{
   dirty=true;oldSync();syncRoom();dressRoom();window.deskSync?.()
+  for(const t of balls)t.obj.getObjectByName('Ball hanger').visible=!!window.trussUnder?.(t)&&toggles.Rigging.checked
   if(active&&!inspecting&&!houseLights&&!audienceView.tour&&!isPlan()&&($('desk')?.dataset.current==='lights'||audienceView.camera)){
    ambient.forEach(([lamp,intensity])=>lamp.intensity=intensity*.29)
    m.style.background='#08121e'
@@ -1118,7 +1249,8 @@ function installLighting(){
   $('standSlot').insertAdjacentHTML('beforeend','<small id="railList"></small><small>Support and hanging points unverified. The modeled rear target is hypothetical.</small>')
   panel.querySelector('.toolTitle').hidden=true
   move('moverSlot','movingLights')
-  $('mirrorStudy').insertAdjacentHTML('afterend','<div id="ballChoice"><small>Mirror ball study · Check support, swing and access. Keep people out of the front production area.</small><div class="fxPair"><button id="frontBall">Ring apron</button><button id="midBall">Room center</button></div><small id="ballMsg"></small></div>')
+  $('mirrorStudy').insertAdjacentHTML('afterend','<div id="ballChoice"><small>8 in drop is illustrative. Verify the motor, load, suspension, secondary retention and clearances on site.</small><button id="hangBall">Hang ball on truss · save copy</button><small id="hangStatus" role="status"></small><div class="fxPair"><button id="frontBall">Ring apron</button><button id="midBall">Room center</button></div><small id="ballMsg"></small></div>')
+  $('hangBall').onclick=$('rigHang').onclick=window.hangBall
   function changeBall(near){
    const idx=items.findIndex(t=>t.id===BALL),t=items[idx]
    if(!t||pending||!ring.checked)return
@@ -1159,12 +1291,24 @@ function installLighting(){
   selectItem=i=>{oldPick(i)}
   const setText=(id,str)=>{if($(id).textContent!==str)$(id).textContent=str}
   window.deskSync=()=>{
-   const ball=items.find(t=>t.id===BALL)
+   const ball=items[selected]?.id===BALL?items[selected]:items.find(t=>t.id===BALL)
    const near=ball&&ring.checked&&ball.z>=deck.position.z-deck.scale.z/2-1.02
    $('frontBall').disabled=$('midBall').disabled=!ball||!ring.checked||!!pending
    for(const [id,on] of [['frontBall',near],['midBall',ball&&Math.abs(ball.z)<.01],['deskPlan',isPlan()],['fxView',!audienceView.camera&&!isPlan()&&!inspecting]])
     $(id).setAttribute('aria-pressed',String(!!on))
-   setText('ballMsg',ball?(near?'Keep the DJ behind the moving heads. Verify all reflected paths.':'Check for low light paths across the audience.'):'No ball placed')
+   const mount=ball&&window.trussUnder(ball)
+   const raising=!mount&&window.willRaise()
+   for(const id of ['hangBall','rigHang'])setText(id,raising?'Raise truss + hang ball · save copy':'Hang ball on truss · save copy')
+   $('frontBall').parentElement.hidden=!!mount
+   for(const id of ['hangBall','rigHang']){
+    $(id).hidden=!!mount&&!items.some(t=>t.id===BALL&&!window.trussUnder(t))
+    $(id).disabled=!!pending||!ball||!items.some(t=>t.id==='ladder')
+   }
+   if(!mount&&$('hangStatus').textContent.startsWith('Created')){
+    $('hangStatus').textContent=$('rigStatus').textContent=''
+   }
+   if(mount)setText('ballMsg','Hanging below ladder #'+(items.indexOf(mount)+1)+' · ball bottom '+feet(ball.y)+' · rail top '+feet(mount.y+mount.h)+' · illustrative only')
+   else setText('ballMsg',ball?(near?'Keep the DJ behind the moving heads. Verify all reflected paths.':'Check for low light paths across the audience.'):'No ball placed')
    setText('railList','Mounted on ladder · '+(items.filter(t=>window.trussUnder?.(t)).map(t=>t.id.toUpperCase()).join(' / ')||'None'))
    const on=laserScene.state()
    setText('laserState',!items.some(t=>t.id==='lasercube-2w')?'Unplaced':black?'Blackout':!toggles.Lighting.checked?'Hidden':on==='on'?(playing?'Preview on':'Paused'):on==='armed'?'Armed':'Off')
@@ -1342,13 +1486,19 @@ function installStandTools(){
   const a=b.angle*Math.PI/180,x=t.x-b.x,z=t.z-b.z
   return [x*Math.cos(a)-z*Math.sin(a),x*Math.sin(a)+z*Math.cos(a)]
  }
+ // Each ladder supports fixtures on top or underneath. The ball has an
+ // estimated eight inch visual drop. Geometry determines links on reload.
+ const globe=t=>t?.id==='mbt-disco'
+ const drop=.2032
  const onBeam=(t,b)=>{
-  if(!lamp(t)||b.id!=='ladder'||Math.abs(t.y-b.y-b.h)>.0001)return false
+  if(!t||b.id!=='ladder')return false
+  const below=(globe(t)||lamp(t))&&Math.abs(t.y+t.h+(globe(t)?drop:0)-b.y)<.0001
+  if(!below&&(!lamp(t)||Math.abs(t.y-b.y-b.h)>.0001))return false
   const [along,across]=offset(t,b)
   return Math.abs(along)<=b.w/2+.0001&&Math.abs(across)<.001
  }
  const under=t=>items.find(b=>onBeam(t,b))
- window.trussUnder=under;window.isTrussLamp=lamp
+ window.trussUnder=under;window.isTrussLamp=t=>lamp(t)||globe(t)
  const originalRig=rigModel
  rigModel=t=>{
   const obj=originalRig(t)
@@ -1364,19 +1514,19 @@ function installStandTools(){
  const link=linkedRig,previousSnap=snapRig,previousCommit=commit,oldSelect=selectItem
  linkedRig=(t,u)=>onBeam(t,u)||onBeam(u,t)||link(t,u)
  snapRig=(t,i,ev)=>{
-  if(!lamp(t))return previousSnap(t,i,ev)
+  if(!lamp(t)&&!globe(t))return previousSnap(t,i,ev)
   if(pending?.separate||i>=0&&cluster(i).size>1)return
   const rect=m.getBoundingClientRect(),px=ev.clientX-rect.left,py=ev.clientY-rect.top
   let best=25,to=null
   for(const b of items){
    if(b.id!=='ladder'||!b.obj.visible)continue
-   const l=endPoint(b,-1),r=endPoint(b,1),y=b.y+b.h
+   const l=endPoint(b,-1),r=endPoint(b,1),y=globe(t)?b.y:b.y+b.h
    const [x0,y0]=project(l.x,y,l.z),[x1,y1]=project(r.x,y,r.z)
    const dx=x1-x0,dy=y1-y0,den=dx*dx+dy*dy
    if(den<1)continue
    const k=Math.max(0,Math.min(1,((px-x0)*dx+(py-y0)*dy)/den))
    const dist=Math.hypot(px-x0-k*dx,py-y0-k*dy)
-   if(dist<best){best=dist;to={x:l.x+k*(r.x-l.x),z:l.z+k*(r.z-l.z),y,anchor:!!b.anchor}}
+   if(dist<best){best=dist;to={x:l.x+k*(r.x-l.x),z:l.z+k*(r.z-l.z),y:globe(t)?y-drop-t.h:y,anchor:!!b.anchor}}
   }
   if(to)Object.assign(t,to)
  }
@@ -1404,7 +1554,7 @@ function installStandTools(){
    if(t.id==='tripod'&&prev.h!==t.h&&j!==undefined)return raise(i,items[j].h+t.h-prev.h)
    if(t.id==='ladder'&&prev.y!==t.y&&j!==undefined)return raise(i,items[j].h+t.y-prev.y)
   }
-  if(i>=0&&!pending&&lamp(t)&&under(items[i])&&items[i].y!==t.y){
+  if(i>=0&&!pending&&(lamp(t)||globe(t))&&under(items[i])&&items[i].y!==t.y){
    const j=posts(cluster(i))[0]
    if(j!==undefined)return raise(i,items[j].h+t.y-items[i].y)
   }
@@ -1420,6 +1570,79 @@ function installStandTools(){
   }
   return list
  }
+ function selectedLadder(){
+  const rows=groups(),row=rows.find(r=>r.group.has(selected))||rows.find(r=>r.i===+document.querySelector('#standSlot select')?.value)||rows[0]
+  return row
+ }
+ function originalRigSetup(row){
+  if(!row)return false
+  const parts=items,rails=row.truss.map(i=>parts[i])
+  const near=(a,b)=>Math.abs(a-b)<.001
+  // Apply the raised example only to the original unmodified floor assembly.
+  return rails.length===2&&row.stands.length===2&&row.group.size===7&&
+   rails.every(t=>near(t.z,5.16)&&near(t.y,2.286)&&near(t.angle,0))&&
+   [-2.182,-.658].every(x=>rails.some(t=>near(t.x,x)))&&
+   [...row.group].filter(i=>parts[i].id==='vertigo-tri-led').length===2&&
+   [...row.group].some(i=>parts[i].id==='tl60')
+ }
+ window.willRaise=()=>originalRigSetup(selectedLadder())
+ // One deliberate edit for a restored draft. Never migrate it at startup.
+ function hangBall(){
+  const row=selectedLadder()
+  const msg=text=>{for(const id of ['hangStatus','rigStatus'])$(id).textContent=text}
+  const k=globe(items[selected])&&!under(items[selected])?selected:items.findIndex(t=>globe(t)&&!under(t))
+  if(k<0||!row||pending)return msg('Place a ball and connect a ladder to a stand first.')
+  if(titleBox.disabled)return msg('Snapshot storage unavailable. Export a backup first.')
+  const next=data(),parts=next.items,ball=parts[k],rails=row.truss.map(i=>parts[i])
+  const preset=originalRigSetup(row)
+  if(preset){
+   const h=12*ft
+   for(const i of row.group){
+    const t=parts[i]
+    if(t.id==='tripod')t.h=h-t.y
+    else if(t.id==='ladder')t.y=h
+    else{
+     t.y=h-t.h
+     t.x=t.id==='tl60'?-1.10:t.x< -1.42?-1.68:-.71
+    }
+   }
+   Object.assign(ball,{x:-2.115,z:5.16,y:h-drop-ball.h,anchor:false})
+  }else{
+   const choices=[]
+   for(const b of rails){
+    const a=b.angle*Math.PI/180
+    for(const m of [0,-.18,.18,-.32,.32]){
+     const point={...ball,x:b.x+m*b.w*Math.cos(a),z:b.z-m*b.w*Math.sin(a),y:b.y-drop-ball.h,anchor:!!b.anchor}
+     if(point.y<0||conflict(point,k,parts))continue
+     choices.push(point)
+    }
+   }
+   if(!choices.length)return msg('No free point below this ladder. Check height and other fixtures.')
+   choices.sort((p,q)=>Math.hypot(p.x-ball.x,p.z-ball.z)-Math.hypot(q.x-ball.x,q.z-ball.z))
+   Object.assign(ball,choices[0])
+  }
+  for(const i of [k,...row.group]){
+   const reason=conflict(parts[i],i,parts)
+   if(reason)return msg('Unchanged · #'+(i+1)+' · '+reason)
+  }
+  try{decode(next)}catch{return msg('Could not verify the layout. No changes made.')}
+  const copies=storedNames.slice()
+  function saveCopy(title,value){
+   let name=title,n=1
+   while(copies.some(([label])=>label===name))name=title+' ('+(++n)+')'
+   copies.push([name,value])
+  }
+  saveCopy('Before hanging ball',current)
+  saveCopy('AfterJinx • Ball on truss',JSON.stringify(next))
+  localStorage.setItem(namesKey,JSON.stringify(copies))
+  storedNames=copies;updateNames();saved.selectedIndex=copies.length-1
+  const camera=audienceView.remember()
+  toggles.Lighting.checked=toggles.Rigging.checked=true
+  applyLayout(next,k);record()
+  if(camera)audienceView.returnTo(camera)
+  msg('Created before and after snapshots · check local save status. Undo restores the previous layout.')
+ }
+ window.hangBall=hangBall
  const panels=[]
  function controls(parent,lights){
   const wrap=document.createElement('div')
@@ -1611,7 +1834,7 @@ function installStandTools(){
  const choice=document.createElement('div')
  choice.id='studyChoices'
  choice.innerHTML=`
- <div class="fxPair" id="placement"><button id="standFloor">Floor truss</button><button id="standRing">Ring stage</button></div>
+ <button id="rigHang">Hang ball on truss · save copy</button><small id="rigStatus" role="status"></small><div class="fxPair" id="placement"><button id="standFloor">Floor truss</button><button id="standRing">Ring stage</button></div>
  <div class="fxPair" id="bassCount"><button id="pairOnly">2 × CVA-118</button><button id="addSub">+ EKX · 3 subs</button></div>
  <small role="status" id="choiceNotice"></small>
  <details id="bassStudy"><summary>Bass comparison</summary>
@@ -1986,6 +2209,8 @@ function installSections(closed){
  #desk #deskScroll #presets .fold::before{content:''}
  #desk #deskScroll .labelRow .fold{font-size:14px}
  #deskScroll{overflow-anchor:none}
+ #hangStatus,#rigStatus{display:block}
+ #desk #hangBall,#desk #rigHang{width:100%;color:var(--accent);margin:6px 0}
  #desk #studioNav{grid-template-columns:1fr 1fr 1.22fr 1fr}
  #desk #studioNav button{padding-inline:1px;white-space:nowrap}
  #desk #studioNav .filtered::after{content:' •';color:var(--accent)}
@@ -2050,7 +2275,7 @@ function installSections(closed){
  const bass=document.createElement('h4')
  bass.textContent='Subwoofers';$('bassCount').before(bass)
  fold('bass',bass,[$('bassCount'),$('bassStudy')])
- fold('truss',find('#rigPane>.labelRow'),[find('#standSlot .heightControl'),$('placement'),$('railList')])
+ fold('truss',find('#rigPane>.labelRow'),[find('#standSlot .heightControl'),$('rigHang'),$('rigStatus'),$('placement'),$('railList')])
  const mirror=document.createElement('h4')
  mirror.textContent='Reflections & ball position';$('mirrorStudy').before(mirror)
  fold('mirror',mirror,[$('mirrorStudy'),$('ballChoice')])
@@ -2285,7 +2510,7 @@ async function boot(){
   const digest=await crypto.subtle.digest('SHA-256',bytes)
   if(Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')!==expected)throw Error()
   key=await derive(bytes,slot)
-  let entries=isStudy?[["nnc-afterjinx-staff-v2","{\"version\":2,\"ring\":[true,18,80,-40],\"setup\":{\"surround\":true,\"frontRopes\":false,\"drapes\":true,\"parked\":null,\"laser\":{\"unit\":\"gen1\",\"pattern\":\"fan\",\"pan\":0,\"tilt\":0,\"size\":0.15,\"dimmer\":1}},\"items\":[{\"id\":\"tripod\",\"x\":2.05,\"y\":0,\"z\":8.05,\"w\":1.2192,\"h\":3.3528000000000002,\"d\":1.2192,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"lasercube-2w\",\"x\":2.05,\"y\":3.3528000000000002,\"z\":8.05,\"w\":0.102,\"h\":0.112,\"d\":0.102,\"angle\":197,\"anchor\":false,\"text\":\"\"},{\"id\":\"cva-118\",\"x\":-2.10872,\"y\":0,\"z\":4.0985,\"w\":0.533,\"h\":0.635,\"d\":0.597,\"angle\":180,\"anchor\":false,\"text\":\"\"},{\"id\":\"prime-4\",\"x\":-1.80872,\"y\":1.8288000000000002,\"z\":8.8,\"w\":0.7284700000000001,\"h\":0.10363,\"d\":0.49682,\"angle\":180,\"anchor\":true,\"text\":\"\"},{\"id\":\"table\",\"x\":-1.80872,\"y\":0.9144000000000001,\"z\":8.8,\"w\":1.8288000000000002,\"h\":0.9144000000000001,\"d\":0.762,\"angle\":180,\"anchor\":true,\"text\":\"\"},{\"id\":\"tripod\",\"x\":2.1,\"y\":0,\"z\":5.18,\"w\":1.2192,\"h\":1.8288000000000002,\"d\":1.2192,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"zlx-15bt\",\"x\":2.1,\"y\":1.8288000000000002,\"z\":5.18,\"w\":0.426,\"h\":0.685,\"d\":0.383,\"angle\":195,\"anchor\":false,\"text\":\"\"},{\"id\":\"tripod\",\"x\":-4.48,\"y\":0,\"z\":5.18,\"w\":1.2192,\"h\":1.8288000000000002,\"d\":1.2192,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"zlx-15bt\",\"x\":-4.48,\"y\":1.8288000000000002,\"z\":5.18,\"w\":0.426,\"h\":0.685,\"d\":0.383,\"angle\":165,\"anchor\":false,\"text\":\"\"},{\"id\":\"staff\",\"x\":-4.22,\"y\":0,\"z\":-7.35,\"w\":1.2192,\"h\":0.762,\"d\":0.6096,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"haze-1dx\",\"x\":-0.15,\"y\":0,\"z\":6.18,\"w\":0.15,\"h\":0.223,\"d\":0.278,\"angle\":180,\"anchor\":false,\"text\":\"\"},{\"id\":\"vertigo-tri-led\",\"x\":-0.26,\"y\":2.5908,\"z\":5.16,\"w\":0.29,\"h\":0.272,\"d\":0.345,\"angle\":180,\"anchor\":false,\"text\":\"\"},{\"id\":\"vertigo-tri-led\",\"x\":-2.58,\"y\":2.5908,\"z\":5.16,\"w\":0.29,\"h\":0.272,\"d\":0.345,\"angle\":180,\"anchor\":false,\"text\":\"\"},{\"id\":\"tl60\",\"x\":-1.1,\"y\":2.5908,\"z\":5.16,\"w\":0.048,\"h\":0.75,\"d\":0.048,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"minibeam-600\",\"x\":-3.86,\"y\":0.9144000000000001,\"z\":7.53,\"anchor\":true,\"w\":0.27,\"d\":0.149,\"h\":0.366,\"angle\":0,\"text\":\"\",\"light\":{\"pan\":-19,\"tilt\":16,\"color\":\"Ice\",\"dim\":84,\"mode\":\"Ball\",\"speed\":25,\"span\":14}},{\"id\":\"minibeam-600\",\"x\":0.25,\"y\":0.9144000000000001,\"z\":7.53,\"anchor\":true,\"w\":0.27,\"d\":0.149,\"h\":0.366,\"angle\":0,\"text\":\"\",\"light\":{\"pan\":19,\"tilt\":16,\"color\":\"Rose\",\"dim\":84,\"mode\":\"Ball\",\"speed\":25,\"span\":14}},{\"id\":\"mbt-disco\",\"x\":-1.80872,\"y\":3.048,\"z\":6.1,\"anchor\":false,\"w\":0.4064,\"d\":0.4064,\"h\":0.4064,\"angle\":0,\"text\":\"\",\"light\":{\"speed\":24}},{\"id\":\"tripod\",\"x\":-2.944,\"y\":0,\"z\":5.16,\"w\":1.2192,\"d\":1.2192,\"h\":2.286,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"tripod\",\"x\":0.10400000000000009,\"y\":0,\"z\":5.16,\"w\":1.2192,\"d\":1.2192,\"h\":2.286,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"ladder\",\"x\":-2.182,\"y\":2.286,\"z\":5.16,\"w\":1.524,\"d\":0.06096000000000001,\"h\":0.3048,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"ladder\",\"x\":-0.6579999999999999,\"y\":2.286,\"z\":5.16,\"w\":1.524,\"d\":0.06096000000000001,\"h\":0.3048,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"cva-118\",\"x\":-1.50872,\"y\":0,\"z\":4.0985,\"w\":0.533,\"h\":0.635,\"d\":0.597,\"angle\":180,\"anchor\":false,\"text\":\"\"}],\"placementNotice\":\"Concept layout only. No rigging, laser, exposure or clearance approval. Assumed beam stop and approximate surfaces. Verify equipment, protrusions, audience and crew access on site.\",\"renderedBoundsMmWHD\":{\"lasercube-2w\":[135,126,112],\"prime-4\":[728,198,524],\"zlx-15bt\":[426,728,412],\"haze-1dx\":[156,225,293],\"vertigo-tri-led\":[294,258,265],\"tl60\":[64,762,64],\"minibeam-600\":[350,400,350],\"mbt-disco\":[406,406,406],\"cva-118\":[555,640,624]}}"],["nnc-afterjinx-staff-v2-names","[[\"AfterJinx • Wide side • diagonal lighting study\",\"{\\\"version\\\":2,\\\"ring\\\":[true,18,80,-40],\\\"setup\\\":{\\\"surround\\\":true,\\\"frontRopes\\\":false,\\\"drapes\\\":true,\\\"parked\\\":null,\\\"laser\\\":{\\\"unit\\\":\\\"gen1\\\",\\\"pattern\\\":\\\"fan\\\",\\\"pan\\\":0,\\\"tilt\\\":0,\\\"size\\\":0.15,\\\"dimmer\\\":1}},\\\"items\\\":[{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":2.05,\\\"y\\\":0,\\\"z\\\":8.05,\\\"w\\\":1.2192,\\\"h\\\":3.3528000000000002,\\\"d\\\":1.2192,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"lasercube-2w\\\",\\\"x\\\":2.05,\\\"y\\\":3.3528000000000002,\\\"z\\\":8.05,\\\"w\\\":0.102,\\\"h\\\":0.112,\\\"d\\\":0.102,\\\"angle\\\":197,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"cva-118\\\",\\\"x\\\":-2.10872,\\\"y\\\":0,\\\"z\\\":4.0985,\\\"w\\\":0.533,\\\"h\\\":0.635,\\\"d\\\":0.597,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"prime-4\\\",\\\"x\\\":-1.80872,\\\"y\\\":1.8288000000000002,\\\"z\\\":8.8,\\\"w\\\":0.7284700000000001,\\\"h\\\":0.10363,\\\"d\\\":0.49682,\\\"angle\\\":180,\\\"anchor\\\":true,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"table\\\",\\\"x\\\":-1.80872,\\\"y\\\":0.9144000000000001,\\\"z\\\":8.8,\\\"w\\\":1.8288000000000002,\\\"h\\\":0.9144000000000001,\\\"d\\\":0.762,\\\"angle\\\":180,\\\"anchor\\\":true,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":2.1,\\\"y\\\":0,\\\"z\\\":5.18,\\\"w\\\":1.2192,\\\"h\\\":1.8288000000000002,\\\"d\\\":1.2192,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"zlx-15bt\\\",\\\"x\\\":2.1,\\\"y\\\":1.8288000000000002,\\\"z\\\":5.18,\\\"w\\\":0.426,\\\"h\\\":0.685,\\\"d\\\":0.383,\\\"angle\\\":195,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":-4.48,\\\"y\\\":0,\\\"z\\\":5.18,\\\"w\\\":1.2192,\\\"h\\\":1.8288000000000002,\\\"d\\\":1.2192,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"zlx-15bt\\\",\\\"x\\\":-4.48,\\\"y\\\":1.8288000000000002,\\\"z\\\":5.18,\\\"w\\\":0.426,\\\"h\\\":0.685,\\\"d\\\":0.383,\\\"angle\\\":165,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"staff\\\",\\\"x\\\":-4.22,\\\"y\\\":0,\\\"z\\\":-7.35,\\\"w\\\":1.2192,\\\"h\\\":0.762,\\\"d\\\":0.6096,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"haze-1dx\\\",\\\"x\\\":-0.15,\\\"y\\\":0,\\\"z\\\":6.18,\\\"w\\\":0.15,\\\"h\\\":0.223,\\\"d\\\":0.278,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"vertigo-tri-led\\\",\\\"x\\\":-0.26,\\\"y\\\":2.5908,\\\"z\\\":5.16,\\\"w\\\":0.29,\\\"h\\\":0.272,\\\"d\\\":0.345,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"vertigo-tri-led\\\",\\\"x\\\":-2.58,\\\"y\\\":2.5908,\\\"z\\\":5.16,\\\"w\\\":0.29,\\\"h\\\":0.272,\\\"d\\\":0.345,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tl60\\\",\\\"x\\\":-1.1,\\\"y\\\":2.5908,\\\"z\\\":5.16,\\\"w\\\":0.048,\\\"h\\\":0.75,\\\"d\\\":0.048,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"minibeam-600\\\",\\\"x\\\":-3.86,\\\"y\\\":0.9144000000000001,\\\"z\\\":7.53,\\\"anchor\\\":true,\\\"w\\\":0.27,\\\"d\\\":0.149,\\\"h\\\":0.366,\\\"angle\\\":0,\\\"text\\\":\\\"\\\",\\\"light\\\":{\\\"pan\\\":-19,\\\"tilt\\\":16,\\\"color\\\":\\\"Ice\\\",\\\"dim\\\":84,\\\"mode\\\":\\\"Ball\\\",\\\"speed\\\":25,\\\"span\\\":14}},{\\\"id\\\":\\\"minibeam-600\\\",\\\"x\\\":0.25,\\\"y\\\":0.9144000000000001,\\\"z\\\":7.53,\\\"anchor\\\":true,\\\"w\\\":0.27,\\\"d\\\":0.149,\\\"h\\\":0.366,\\\"angle\\\":0,\\\"text\\\":\\\"\\\",\\\"light\\\":{\\\"pan\\\":19,\\\"tilt\\\":16,\\\"color\\\":\\\"Rose\\\",\\\"dim\\\":84,\\\"mode\\\":\\\"Ball\\\",\\\"speed\\\":25,\\\"span\\\":14}},{\\\"id\\\":\\\"mbt-disco\\\",\\\"x\\\":-1.80872,\\\"y\\\":3.048,\\\"z\\\":6.1,\\\"anchor\\\":false,\\\"w\\\":0.4064,\\\"d\\\":0.4064,\\\"h\\\":0.4064,\\\"angle\\\":0,\\\"text\\\":\\\"\\\",\\\"light\\\":{\\\"speed\\\":24}},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":-2.944,\\\"y\\\":0,\\\"z\\\":5.16,\\\"w\\\":1.2192,\\\"d\\\":1.2192,\\\"h\\\":2.286,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":0.10400000000000009,\\\"y\\\":0,\\\"z\\\":5.16,\\\"w\\\":1.2192,\\\"d\\\":1.2192,\\\"h\\\":2.286,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"ladder\\\",\\\"x\\\":-2.182,\\\"y\\\":2.286,\\\"z\\\":5.16,\\\"w\\\":1.524,\\\"d\\\":0.06096000000000001,\\\"h\\\":0.3048,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"ladder\\\",\\\"x\\\":-0.6579999999999999,\\\"y\\\":2.286,\\\"z\\\":5.16,\\\"w\\\":1.524,\\\"d\\\":0.06096000000000001,\\\"h\\\":0.3048,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"cva-118\\\",\\\"x\\\":-1.50872,\\\"y\\\":0,\\\"z\\\":4.0985,\\\"w\\\":0.533,\\\"h\\\":0.635,\\\"d\\\":0.597,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"}],\\\"placementNotice\\\":\\\"Concept layout only. No rigging, laser, exposure or clearance approval. Assumed beam stop and approximate surfaces. Verify equipment, protrusions, audience and crew access on site.\\\",\\\"renderedBoundsMmWHD\\\":{\\\"lasercube-2w\\\":[135,126,112],\\\"prime-4\\\":[728,198,524],\\\"zlx-15bt\\\":[426,728,412],\\\"haze-1dx\\\":[156,225,293],\\\"vertigo-tri-led\\\":[294,258,265],\\\"tl60\\\":[64,762,64],\\\"minibeam-600\\\":[350,400,350],\\\"mbt-disco\\\":[406,406,406],\\\"cva-118\\\":[555,640,624]}}\"]]"]]:[]
+  let entries=isStudy?[["nnc-afterjinx-staff-v2","{\"version\":2,\"ring\":[true,18,80,-40],\"setup\":{\"surround\":true,\"frontRopes\":false,\"drapes\":true,\"parked\":null,\"laser\":{\"unit\":\"gen1\",\"pattern\":\"fan\",\"pan\":0,\"tilt\":0,\"size\":0.15,\"dimmer\":1}},\"items\":[{\"id\":\"tripod\",\"x\":2.05,\"y\":0,\"z\":8.05,\"w\":1.2192,\"h\":3.3528000000000002,\"d\":1.2192,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"lasercube-2w\",\"x\":2.05,\"y\":3.3528000000000002,\"z\":8.05,\"w\":0.102,\"h\":0.112,\"d\":0.102,\"angle\":197,\"anchor\":false,\"text\":\"\"},{\"id\":\"cva-118\",\"x\":-2.10872,\"y\":0,\"z\":4.0985,\"w\":0.533,\"h\":0.635,\"d\":0.597,\"angle\":180,\"anchor\":false,\"text\":\"\"},{\"id\":\"prime-4\",\"x\":-1.80872,\"y\":1.8288000000000002,\"z\":8.8,\"w\":0.7284700000000001,\"h\":0.10363,\"d\":0.49682,\"angle\":180,\"anchor\":true,\"text\":\"\"},{\"id\":\"table\",\"x\":-1.80872,\"y\":0.9144000000000001,\"z\":8.8,\"w\":1.8288000000000002,\"h\":0.9144000000000001,\"d\":0.762,\"angle\":180,\"anchor\":true,\"text\":\"\"},{\"id\":\"tripod\",\"x\":2.1,\"y\":0,\"z\":5.18,\"w\":1.2192,\"h\":1.8288000000000002,\"d\":1.2192,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"zlx-15bt\",\"x\":2.1,\"y\":1.8288000000000002,\"z\":5.18,\"w\":0.426,\"h\":0.685,\"d\":0.383,\"angle\":195,\"anchor\":false,\"text\":\"\"},{\"id\":\"tripod\",\"x\":-4.48,\"y\":0,\"z\":5.18,\"w\":1.2192,\"h\":1.8288000000000002,\"d\":1.2192,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"zlx-15bt\",\"x\":-4.48,\"y\":1.8288000000000002,\"z\":5.18,\"w\":0.426,\"h\":0.685,\"d\":0.383,\"angle\":165,\"anchor\":false,\"text\":\"\"},{\"id\":\"staff\",\"x\":-4.22,\"y\":0,\"z\":-7.35,\"w\":1.2192,\"h\":0.762,\"d\":0.6096,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"haze-1dx\",\"x\":-0.15,\"y\":0,\"z\":6.18,\"w\":0.15,\"h\":0.223,\"d\":0.278,\"angle\":180,\"anchor\":false,\"text\":\"\"},{\"id\":\"vertigo-tri-led\",\"x\":-0.71,\"y\":3.3856,\"z\":5.16,\"w\":0.29,\"h\":0.272,\"d\":0.345,\"angle\":180,\"anchor\":false,\"text\":\"\"},{\"id\":\"vertigo-tri-led\",\"x\":-1.68,\"y\":3.3856,\"z\":5.16,\"w\":0.29,\"h\":0.272,\"d\":0.345,\"angle\":180,\"anchor\":false,\"text\":\"\"},{\"id\":\"tl60\",\"x\":-1.1,\"y\":2.9076000000000004,\"z\":5.16,\"w\":0.048,\"h\":0.75,\"d\":0.048,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"minibeam-600\",\"x\":-3.86,\"y\":0.9144000000000001,\"z\":7.53,\"anchor\":true,\"w\":0.27,\"d\":0.149,\"h\":0.366,\"angle\":0,\"text\":\"\",\"light\":{\"pan\":-19,\"tilt\":16,\"color\":\"Ice\",\"dim\":84,\"mode\":\"Ball\",\"speed\":25,\"span\":14}},{\"id\":\"minibeam-600\",\"x\":0.25,\"y\":0.9144000000000001,\"z\":7.53,\"anchor\":true,\"w\":0.27,\"d\":0.149,\"h\":0.366,\"angle\":0,\"text\":\"\",\"light\":{\"pan\":19,\"tilt\":16,\"color\":\"Rose\",\"dim\":84,\"mode\":\"Ball\",\"speed\":25,\"span\":14}},{\"id\":\"mbt-disco\",\"x\":-2.115,\"y\":3.0480000000000005,\"z\":5.16,\"anchor\":false,\"w\":0.4064,\"d\":0.4064,\"h\":0.4064,\"angle\":0,\"text\":\"\",\"light\":{\"speed\":24}},{\"id\":\"tripod\",\"x\":-2.944,\"y\":0,\"z\":5.16,\"w\":1.2192,\"d\":1.2192,\"h\":3.6576000000000004,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"tripod\",\"x\":0.10400000000000009,\"y\":0,\"z\":5.16,\"w\":1.2192,\"d\":1.2192,\"h\":3.6576000000000004,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"ladder\",\"x\":-2.182,\"y\":3.6576000000000004,\"z\":5.16,\"w\":1.524,\"d\":0.06096000000000001,\"h\":0.3048,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"ladder\",\"x\":-0.6579999999999999,\"y\":3.6576000000000004,\"z\":5.16,\"w\":1.524,\"d\":0.06096000000000001,\"h\":0.3048,\"angle\":0,\"anchor\":false,\"text\":\"\"},{\"id\":\"cva-118\",\"x\":-1.50872,\"y\":0,\"z\":4.0985,\"w\":0.533,\"h\":0.635,\"d\":0.597,\"angle\":180,\"anchor\":false,\"text\":\"\"}],\"placementNotice\":\"Concept layout only. No rigging, laser, exposure or clearance approval. Assumed beam stop and approximate surfaces. Verify equipment, protrusions, audience and crew access on site. Ladder and 8 in visual drop estimated. Support and loads unverified.\",\"renderedBoundsMmWHD\":{\"lasercube-2w\":[135,126,112],\"prime-4\":[728,198,524],\"zlx-15bt\":[426,728,412],\"haze-1dx\":[156,225,293],\"vertigo-tri-led\":[294,258,265],\"tl60\":[64,762,64],\"minibeam-600\":[350,400,350],\"mbt-disco\":[406,406,406],\"cva-118\":[555,640,624]}}"],["nnc-afterjinx-staff-v2-names","[[\"AfterJinx • Wide side • diagonal lighting study\",\"{\\\"version\\\":2,\\\"ring\\\":[true,18,80,-40],\\\"setup\\\":{\\\"surround\\\":true,\\\"frontRopes\\\":false,\\\"drapes\\\":true,\\\"parked\\\":null,\\\"laser\\\":{\\\"unit\\\":\\\"gen1\\\",\\\"pattern\\\":\\\"fan\\\",\\\"pan\\\":0,\\\"tilt\\\":0,\\\"size\\\":0.15,\\\"dimmer\\\":1}},\\\"items\\\":[{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":2.05,\\\"y\\\":0,\\\"z\\\":8.05,\\\"w\\\":1.2192,\\\"h\\\":3.3528000000000002,\\\"d\\\":1.2192,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"lasercube-2w\\\",\\\"x\\\":2.05,\\\"y\\\":3.3528000000000002,\\\"z\\\":8.05,\\\"w\\\":0.102,\\\"h\\\":0.112,\\\"d\\\":0.102,\\\"angle\\\":197,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"cva-118\\\",\\\"x\\\":-2.10872,\\\"y\\\":0,\\\"z\\\":4.0985,\\\"w\\\":0.533,\\\"h\\\":0.635,\\\"d\\\":0.597,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"prime-4\\\",\\\"x\\\":-1.80872,\\\"y\\\":1.8288000000000002,\\\"z\\\":8.8,\\\"w\\\":0.7284700000000001,\\\"h\\\":0.10363,\\\"d\\\":0.49682,\\\"angle\\\":180,\\\"anchor\\\":true,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"table\\\",\\\"x\\\":-1.80872,\\\"y\\\":0.9144000000000001,\\\"z\\\":8.8,\\\"w\\\":1.8288000000000002,\\\"h\\\":0.9144000000000001,\\\"d\\\":0.762,\\\"angle\\\":180,\\\"anchor\\\":true,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":2.1,\\\"y\\\":0,\\\"z\\\":5.18,\\\"w\\\":1.2192,\\\"h\\\":1.8288000000000002,\\\"d\\\":1.2192,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"zlx-15bt\\\",\\\"x\\\":2.1,\\\"y\\\":1.8288000000000002,\\\"z\\\":5.18,\\\"w\\\":0.426,\\\"h\\\":0.685,\\\"d\\\":0.383,\\\"angle\\\":195,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":-4.48,\\\"y\\\":0,\\\"z\\\":5.18,\\\"w\\\":1.2192,\\\"h\\\":1.8288000000000002,\\\"d\\\":1.2192,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"zlx-15bt\\\",\\\"x\\\":-4.48,\\\"y\\\":1.8288000000000002,\\\"z\\\":5.18,\\\"w\\\":0.426,\\\"h\\\":0.685,\\\"d\\\":0.383,\\\"angle\\\":165,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"staff\\\",\\\"x\\\":-4.22,\\\"y\\\":0,\\\"z\\\":-7.35,\\\"w\\\":1.2192,\\\"h\\\":0.762,\\\"d\\\":0.6096,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"haze-1dx\\\",\\\"x\\\":-0.15,\\\"y\\\":0,\\\"z\\\":6.18,\\\"w\\\":0.15,\\\"h\\\":0.223,\\\"d\\\":0.278,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"vertigo-tri-led\\\",\\\"x\\\":-0.26,\\\"y\\\":2.5908,\\\"z\\\":5.16,\\\"w\\\":0.29,\\\"h\\\":0.272,\\\"d\\\":0.345,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"vertigo-tri-led\\\",\\\"x\\\":-2.58,\\\"y\\\":2.5908,\\\"z\\\":5.16,\\\"w\\\":0.29,\\\"h\\\":0.272,\\\"d\\\":0.345,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tl60\\\",\\\"x\\\":-1.1,\\\"y\\\":2.5908,\\\"z\\\":5.16,\\\"w\\\":0.048,\\\"h\\\":0.75,\\\"d\\\":0.048,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"minibeam-600\\\",\\\"x\\\":-3.86,\\\"y\\\":0.9144000000000001,\\\"z\\\":7.53,\\\"anchor\\\":true,\\\"w\\\":0.27,\\\"d\\\":0.149,\\\"h\\\":0.366,\\\"angle\\\":0,\\\"text\\\":\\\"\\\",\\\"light\\\":{\\\"pan\\\":-19,\\\"tilt\\\":16,\\\"color\\\":\\\"Ice\\\",\\\"dim\\\":84,\\\"mode\\\":\\\"Ball\\\",\\\"speed\\\":25,\\\"span\\\":14}},{\\\"id\\\":\\\"minibeam-600\\\",\\\"x\\\":0.25,\\\"y\\\":0.9144000000000001,\\\"z\\\":7.53,\\\"anchor\\\":true,\\\"w\\\":0.27,\\\"d\\\":0.149,\\\"h\\\":0.366,\\\"angle\\\":0,\\\"text\\\":\\\"\\\",\\\"light\\\":{\\\"pan\\\":19,\\\"tilt\\\":16,\\\"color\\\":\\\"Rose\\\",\\\"dim\\\":84,\\\"mode\\\":\\\"Ball\\\",\\\"speed\\\":25,\\\"span\\\":14}},{\\\"id\\\":\\\"mbt-disco\\\",\\\"x\\\":-1.80872,\\\"y\\\":3.048,\\\"z\\\":6.1,\\\"anchor\\\":false,\\\"w\\\":0.4064,\\\"d\\\":0.4064,\\\"h\\\":0.4064,\\\"angle\\\":0,\\\"text\\\":\\\"\\\",\\\"light\\\":{\\\"speed\\\":24}},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":-2.944,\\\"y\\\":0,\\\"z\\\":5.16,\\\"w\\\":1.2192,\\\"d\\\":1.2192,\\\"h\\\":2.286,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":0.10400000000000009,\\\"y\\\":0,\\\"z\\\":5.16,\\\"w\\\":1.2192,\\\"d\\\":1.2192,\\\"h\\\":2.286,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"ladder\\\",\\\"x\\\":-2.182,\\\"y\\\":2.286,\\\"z\\\":5.16,\\\"w\\\":1.524,\\\"d\\\":0.06096000000000001,\\\"h\\\":0.3048,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"ladder\\\",\\\"x\\\":-0.6579999999999999,\\\"y\\\":2.286,\\\"z\\\":5.16,\\\"w\\\":1.524,\\\"d\\\":0.06096000000000001,\\\"h\\\":0.3048,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"cva-118\\\",\\\"x\\\":-1.50872,\\\"y\\\":0,\\\"z\\\":4.0985,\\\"w\\\":0.533,\\\"h\\\":0.635,\\\"d\\\":0.597,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"}],\\\"placementNotice\\\":\\\"Concept layout only. No rigging, laser, exposure or clearance approval. Assumed beam stop and approximate surfaces. Verify equipment, protrusions, audience and crew access on site.\\\",\\\"renderedBoundsMmWHD\\\":{\\\"lasercube-2w\\\":[135,126,112],\\\"prime-4\\\":[728,198,524],\\\"zlx-15bt\\\":[426,728,412],\\\"haze-1dx\\\":[156,225,293],\\\"vertigo-tri-led\\\":[294,258,265],\\\"tl60\\\":[64,762,64],\\\"minibeam-600\\\":[350,400,350],\\\"mbt-disco\\\":[406,406,406],\\\"cva-118\\\":[555,640,624]}}\"],[\"AfterJinx • Ball on truss\",\"{\\\"version\\\":2,\\\"ring\\\":[true,18,80,-40],\\\"setup\\\":{\\\"surround\\\":true,\\\"frontRopes\\\":false,\\\"drapes\\\":true,\\\"parked\\\":null,\\\"laser\\\":{\\\"unit\\\":\\\"gen1\\\",\\\"pattern\\\":\\\"fan\\\",\\\"pan\\\":0,\\\"tilt\\\":0,\\\"size\\\":0.15,\\\"dimmer\\\":1}},\\\"items\\\":[{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":2.05,\\\"y\\\":0,\\\"z\\\":8.05,\\\"w\\\":1.2192,\\\"h\\\":3.3528000000000002,\\\"d\\\":1.2192,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"lasercube-2w\\\",\\\"x\\\":2.05,\\\"y\\\":3.3528000000000002,\\\"z\\\":8.05,\\\"w\\\":0.102,\\\"h\\\":0.112,\\\"d\\\":0.102,\\\"angle\\\":197,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"cva-118\\\",\\\"x\\\":-2.10872,\\\"y\\\":0,\\\"z\\\":4.0985,\\\"w\\\":0.533,\\\"h\\\":0.635,\\\"d\\\":0.597,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"prime-4\\\",\\\"x\\\":-1.80872,\\\"y\\\":1.8288000000000002,\\\"z\\\":8.8,\\\"w\\\":0.7284700000000001,\\\"h\\\":0.10363,\\\"d\\\":0.49682,\\\"angle\\\":180,\\\"anchor\\\":true,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"table\\\",\\\"x\\\":-1.80872,\\\"y\\\":0.9144000000000001,\\\"z\\\":8.8,\\\"w\\\":1.8288000000000002,\\\"h\\\":0.9144000000000001,\\\"d\\\":0.762,\\\"angle\\\":180,\\\"anchor\\\":true,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":2.1,\\\"y\\\":0,\\\"z\\\":5.18,\\\"w\\\":1.2192,\\\"h\\\":1.8288000000000002,\\\"d\\\":1.2192,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"zlx-15bt\\\",\\\"x\\\":2.1,\\\"y\\\":1.8288000000000002,\\\"z\\\":5.18,\\\"w\\\":0.426,\\\"h\\\":0.685,\\\"d\\\":0.383,\\\"angle\\\":195,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":-4.48,\\\"y\\\":0,\\\"z\\\":5.18,\\\"w\\\":1.2192,\\\"h\\\":1.8288000000000002,\\\"d\\\":1.2192,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"zlx-15bt\\\",\\\"x\\\":-4.48,\\\"y\\\":1.8288000000000002,\\\"z\\\":5.18,\\\"w\\\":0.426,\\\"h\\\":0.685,\\\"d\\\":0.383,\\\"angle\\\":165,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"staff\\\",\\\"x\\\":-4.22,\\\"y\\\":0,\\\"z\\\":-7.35,\\\"w\\\":1.2192,\\\"h\\\":0.762,\\\"d\\\":0.6096,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"haze-1dx\\\",\\\"x\\\":-0.15,\\\"y\\\":0,\\\"z\\\":6.18,\\\"w\\\":0.15,\\\"h\\\":0.223,\\\"d\\\":0.278,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"vertigo-tri-led\\\",\\\"x\\\":-0.71,\\\"y\\\":3.3856,\\\"z\\\":5.16,\\\"w\\\":0.29,\\\"h\\\":0.272,\\\"d\\\":0.345,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"vertigo-tri-led\\\",\\\"x\\\":-1.68,\\\"y\\\":3.3856,\\\"z\\\":5.16,\\\"w\\\":0.29,\\\"h\\\":0.272,\\\"d\\\":0.345,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tl60\\\",\\\"x\\\":-1.1,\\\"y\\\":2.9076000000000004,\\\"z\\\":5.16,\\\"w\\\":0.048,\\\"h\\\":0.75,\\\"d\\\":0.048,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"minibeam-600\\\",\\\"x\\\":-3.86,\\\"y\\\":0.9144000000000001,\\\"z\\\":7.53,\\\"anchor\\\":true,\\\"w\\\":0.27,\\\"d\\\":0.149,\\\"h\\\":0.366,\\\"angle\\\":0,\\\"text\\\":\\\"\\\",\\\"light\\\":{\\\"pan\\\":-19,\\\"tilt\\\":16,\\\"color\\\":\\\"Ice\\\",\\\"dim\\\":84,\\\"mode\\\":\\\"Ball\\\",\\\"speed\\\":25,\\\"span\\\":14}},{\\\"id\\\":\\\"minibeam-600\\\",\\\"x\\\":0.25,\\\"y\\\":0.9144000000000001,\\\"z\\\":7.53,\\\"anchor\\\":true,\\\"w\\\":0.27,\\\"d\\\":0.149,\\\"h\\\":0.366,\\\"angle\\\":0,\\\"text\\\":\\\"\\\",\\\"light\\\":{\\\"pan\\\":19,\\\"tilt\\\":16,\\\"color\\\":\\\"Rose\\\",\\\"dim\\\":84,\\\"mode\\\":\\\"Ball\\\",\\\"speed\\\":25,\\\"span\\\":14}},{\\\"id\\\":\\\"mbt-disco\\\",\\\"x\\\":-2.115,\\\"y\\\":3.0480000000000005,\\\"z\\\":5.16,\\\"anchor\\\":false,\\\"w\\\":0.4064,\\\"d\\\":0.4064,\\\"h\\\":0.4064,\\\"angle\\\":0,\\\"text\\\":\\\"\\\",\\\"light\\\":{\\\"speed\\\":24}},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":-2.944,\\\"y\\\":0,\\\"z\\\":5.16,\\\"w\\\":1.2192,\\\"d\\\":1.2192,\\\"h\\\":3.6576000000000004,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"tripod\\\",\\\"x\\\":0.10400000000000009,\\\"y\\\":0,\\\"z\\\":5.16,\\\"w\\\":1.2192,\\\"d\\\":1.2192,\\\"h\\\":3.6576000000000004,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"ladder\\\",\\\"x\\\":-2.182,\\\"y\\\":3.6576000000000004,\\\"z\\\":5.16,\\\"w\\\":1.524,\\\"d\\\":0.06096000000000001,\\\"h\\\":0.3048,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"ladder\\\",\\\"x\\\":-0.6579999999999999,\\\"y\\\":3.6576000000000004,\\\"z\\\":5.16,\\\"w\\\":1.524,\\\"d\\\":0.06096000000000001,\\\"h\\\":0.3048,\\\"angle\\\":0,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"cva-118\\\",\\\"x\\\":-1.50872,\\\"y\\\":0,\\\"z\\\":4.0985,\\\"w\\\":0.533,\\\"h\\\":0.635,\\\"d\\\":0.597,\\\"angle\\\":180,\\\"anchor\\\":false,\\\"text\\\":\\\"\\\"}],\\\"placementNotice\\\":\\\"Concept layout only. No rigging, laser, exposure or clearance approval. Assumed beam stop and approximate surfaces. Verify equipment, protrusions, audience and crew access on site. Ladder and 8 in visual drop estimated. Support and loads unverified.\\\",\\\"renderedBoundsMmWHD\\\":{\\\"lasercube-2w\\\":[135,126,112],\\\"prime-4\\\":[728,198,524],\\\"zlx-15bt\\\":[426,728,412],\\\"haze-1dx\\\":[156,225,293],\\\"vertigo-tri-led\\\":[294,258,265],\\\"tl60\\\":[64,762,64],\\\"minibeam-600\\\":[350,400,350],\\\"mbt-disco\\\":[406,406,406],\\\"cva-118\\\":[555,640,624]}}\"]]"]]:[]
   try{
    db=await openStore()
    prior=await transact()
@@ -2316,6 +2541,8 @@ async function boot(){
   frame.onload=()=>frame.contentWindow.postMessage(null,'*',[channel.port2])
   // Keep the simulator's global Space shortcut off focused disclosure and layer controls.
   const panelLaser=laserExtras
+   .replace("eye={lights:true,tour:view,x:-1.81", "eye=view==='room'?{lights:true,tour:view,x:12.4,z:-12.82,yaw:-2.73,pitch:-.07}:view==='bath'?{lights:true,tour:view,x:16.12,z:-11.7,yaw:-2.22,pitch:-.08}:{lights:true,tour:view,x:-1.81")
+   .replace("kind:glass?'glass':'wall',label:glass?", "kind:['FieldPartition','Partition1'].includes(part.name)?'unknown':glass?'glass':'wall',label:['FieldPartition','Partition1'].includes(part.name)?'Unverified opening':glass?")
    .replace('stopModel.visible=hasTarget()', 'stopModel.visible=toggles.Lighting.checked&&hasTarget()')
    .replace("const typing=ev.target.matches?.(", "const typing=ev.target.closest?.('.fold,#layersPane,[data-section=layers],#layers')||ev.target.matches?.(")
   frame.srcdoc=new TextDecoder().decode(bytes)

@@ -38,12 +38,12 @@ try {
    const cube=items.find(t=>t.id==='lasercube-2w')
    const v=laserScene.path()
    return {onDeck:movers.filter(t=>t.anchor&&t.y>.9).length,tracks:movers.every(t=>t.light.mode==='Ball'),
-    onRail:items.filter(t=>trussUnder(t)).map(t=>t.id),ball:ball.z,wide:cube.x>0,
+    onRail:items.filter(t=>trussUnder(t)).map(t=>t.id),ball:ball.z,linked:cluster(items.indexOf(ball)).size,below:trussUnder(ball)?.y>ball.y+ball.h,wide:cube.x>0,
     count:storedNames.length,low:v.low,gap:v.gap,edge:v.stopMargin,
     fits:document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight}
   })
-  assert(result.wide&&result.tracks&&result.fits&&result.onDeck===2&&result.ball===6.1&&result.count===1)
-  assert.deepEqual(result.onRail.sort(),['tl60','vertigo-tri-led','vertigo-tri-led'])
+  assert(result.wide&&result.tracks&&result.fits&&result.onDeck===2&&result.ball===5.16&&result.linked===8&&result.below&&result.count===2)
+  assert.deepEqual(result.onRail.sort(),['mbt-disco','tl60','vertigo-tri-led','vertigo-tri-led'])
   assert(result.low>3.048&&result.gap>2.8&&result.edge>.25)
   assert.equal((await f.innerText('#fxReadout')).match(/Ball hit/g)?.length,2)
   const outfits=()=>f.evaluate(()=>{
