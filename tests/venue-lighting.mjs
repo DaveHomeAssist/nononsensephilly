@@ -46,6 +46,22 @@ try {
   assert.deepEqual(result.onRail.sort(),['tl60','vertigo-tri-led','vertigo-tri-led'])
   assert(result.low>3.048&&result.gap>2.8&&result.edge>.25)
   assert.equal((await f.innerText('#fxReadout')).match(/Ball hit/g)?.length,2)
+  const outfits=()=>f.evaluate(()=>{
+   const group=s.getObjectByName('AfterJinx crowd')
+   const colors=new Set()
+   for(const batch of group.children){
+    if(batch.count>batch.instanceMatrix.count)throw Error('Crowd batch overflow')
+    for(let n=0;n<batch.count;n++){const c=new T.Color();batch.getColorAt(n,c);colors.add(c.getHex())}
+   }
+   return [group.visible,colors.size]
+  })
+  const initial=await outfits()
+  assert(initial[0]&&initial[1]>20)
+  await f.click('#lzCrowd')
+  assert.equal((await outfits())[0],false)
+  await f.click('#lzCrowd')
+  await f.click('#fxDJ')
+  assert.deepEqual(await outfits(),initial)
   await f.click('#beamView')
   await f.click('#fxBlack')
   assert.equal(await f.evaluate(()=>laserScene.beam.visible),false)
