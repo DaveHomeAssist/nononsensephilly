@@ -227,14 +227,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify a visible linked mirror ball below the ladder truss in the lighting study, preserving previous drafts.
   - `notes:` 2026-12-29. Verified linked mirror ball, ladder movement, side room and bathroom views, field net, pass-through, snapshots and reload on desktop and mobile layouts. Schematic only. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/7ff73ec4805479758b09e021e4dfccdb2e64c1f6).
 
-- [ ] **Q-025** — Venue setup comparisons and multi-view captures
-  - `status:` `claimed`
+- [x] **Q-025** — Venue setup comparisons and multi-view captures
+  - `status:` `done`
   - `claimed_by:` `codex:mickey`
   - `claimed_at:` `2026-12-29T01:24:09-05:00`
   - `lease_until:` `2026-12-29T03:24:09-05:00`
   - `branch_or_pr:` `codex/venue-sets`
   - `done_when:` Verify Room 2 setups, comparison, local saves and view exports on desktop and phone.
-  - `notes:` In progress.
+  - `notes:` 2026-12-29. Verified Room 2 bar, fill speaker and second DJ options, security, comparison, snapshots, undo, reload and dimensioned PNG downloads on live desktop and mobile layouts. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/14f1641276a08d765b2af0bd294e5cc7e9da4a58).
 
 ## Done
 
