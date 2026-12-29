@@ -273,6 +273,42 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` ?study=overhead opens in Plan; a failed Run load keeps the map with an inline notice; Escape closes the Inspector and phone drawers; the canvas is focusable and labelled with no dark flash on load; door and Room 2 labels match the scan; phone controls are at least 44 px on touch screens; Back steps through views. Verified live at desktop and 390×844. Checks green.
   - `notes:` 2026-12-29. Verified live at 1440×900 and 390×844: the overhead study opens in Plan, a blocked Run keeps the map with an inline notice, Escape closes the Inspector and phone drawer, the canvas is focusable and labelled with no dark flash, the door and Room 2 labels match the scan, no phone control is under 44 px, and Back steps Crowd, 3D, Plan. No console errors. The three.js split is deferred until Q-027 lands. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/ed9d495b2bdec614affed80ed616ca6da3ad2c10).
 
+- [ ] **Q-030** — Staff venue map: Back closes Run
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-29T03:15:00-05:00`
+  - `lease_until:` `2026-12-29T05:15:00-05:00`
+  - `branch_or_pr:` `none`
+  - `done_when:` Back while Run is open closes Run and returns to the map with the same view; a second Back steps map views. Verified live at desktop and 390×844. Checks green.
+  - `notes:` Claimed. Shipped one at a time in this order.
+
+- [ ] **Q-031** — Staff venue map: Layout tab keeps the walk camera
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-29T03:15:00-05:00`
+  - `lease_until:` `2026-12-29T05:15:00-05:00`
+  - `branch_or_pr:` `none`
+  - `done_when:` Opening Layout from Crowd or DJ view keeps the current camera, like the other tabs. Verified live at desktop and 390×844. Checks green.
+  - `notes:` Claimed. Shipped one at a time in this order.
+
+- [ ] **Q-032** — Staff venue map: Stage button pressed only in the stage view
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-29T03:15:00-05:00`
+  - `lease_until:` `2026-12-29T05:15:00-05:00`
+  - `branch_or_pr:` `none`
+  - `done_when:` Stage shows pressed only while the stage camera is active, not in the default overview. Verified live at desktop and 390×844. Checks green.
+  - `notes:` Claimed. Shipped one at a time in this order.
+
+- [ ] **Q-033** — Staff venue map: load three.js as a cached file
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:nonsensor`
+  - `claimed_at:` `2026-12-29T03:15:00-05:00`
+  - `lease_until:` `2026-12-29T05:15:00-05:00`
+  - `branch_or_pr:` `none`
+  - `done_when:` three.js is served as a separate versioned file instead of inline in the page; autosave and storage keys unchanged; page weight measured before and after. Verified live at desktop and 390×844. Checks green.
+  - `notes:` Claimed. Shipped one at a time in this order.
+
 ## Done
 
 - [x] No-scroll homepage redesign, door-rules block on every event page, quiet-room copy removed, copy rewrite ("Join the mailing list"). Live on `main` at `668e6c6`.
