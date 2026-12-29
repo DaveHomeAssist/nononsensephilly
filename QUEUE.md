@@ -173,14 +173,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify tools and saved layouts on the live map.
   - `notes:` 2026-12-28. Verified live tools, presets, placement, exports and reload. [Release commit](https://github.com/DaveHomeAssist/nononsensephilly/commit/4f948dcf8c36cbebc0ab071d69eeb6ba46cd7ddf).
 
-- [ ] **Q-018** — Staff venue map: playable front-of-house run level for the next show
-  - `status:` `claimed`
+- [x] **Q-018** — Staff venue map: playable front-of-house run level for the next show
+  - `status:` `done`
   - `claimed_by:` `grokbot:foh`
   - `claimed_at:` `2026-12-28T21:31:32-05:00`
   - `lease_until:` `2026-12-28T23:31:32-05:00`
-  - `branch_or_pr:` `grokbot/venue-run`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/nononsensephilly/pull/56`
   - `done_when:` /staff/venue/run/ is live: all three rooms, load-in to doors to set to strike, pass or fail objectives, unresolved items shown as warnings, JSON export and printable overhead, working on phone and desktop; /staff/ carries noindex; checks green.
-  - `notes:` Builds on Q-016 and Q-017; the existing map stays as is.
+  - `notes:` Done Dec 28, 2026 by grokbot:foh. Merged in #56 (`d38f7fe`), site-check green, including the new tests/venue-run.mjs (headless smoke at 1440x900 and 390x844 plus one full played run). Live check: /staff/venue/run/ HTTP 200, no console errors, the suggested layout passes all 17 checks, and the run reaches a win on desktop and phone. /staff/ pages carry noindex and robots.txt disallows /staff/ (`533fd95`). The existing map is unchanged apart from a link to the run.
 
 - [x] **Q-019** — Staff venue map: LaserCube aim and beam simulation
   - `status:` `done`
