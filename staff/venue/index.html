@@ -123,6 +123,211 @@ async function derive(bytes,name){
 }
 
 // Keep the map mounted while switching between layout and simulation.
+// Runs in the existing map sandbox. Derive support from geometry so old
+// snapshots, imports, undo and renumbering need no new IDs or migration.
+function installTables(){
+ const table=t=>t&&['table','staff','checkin','bar','rollingbar'].includes(t.id)
+ const portable=t=>t&&Object.hasOwn(inventory,t.id)&&!speaker.has(t.id)
+ const local=(b,p)=>{
+  const a=b.angle*Math.PI/180,C=Math.cos(a),S=Math.sin(a),x=p.x-b.x,z=p.z-b.z
+  return [C*x-S*z,S*x+C*z]
+ }
+ function limits(b,t){
+  const a=(t.angle-b.angle)*Math.PI/180,C=Math.abs(Math.cos(a)),S=Math.abs(Math.sin(a))
+  return [(b.w-t.w*C-t.d*S)/2,(b.d-t.d*C-t.w*S)/2]
+ }
+ function fits(b,t){
+  const [x,z]=local(b,t),[w,d]=limits(b,t)
+  return Math.abs(x)<=w+.00001&&Math.abs(z)<=d+.00001
+ }
+ function support(t){
+  return portable(t)?items.find(b=>table(b)&&Math.abs(t.y-b.y-b.h)<.0001&&fits(b,t)):null
+ }
+ const riders=b=>table(b)?items.filter(t=>support(t)===b):[]
+ function onTop(t,b,p,i){
+  // Respect existing rotation when possible. A newly placed unit faces
+  // along the table unless explicitly rotated during placement.
+  const angle=pending?.baseAngle??t.angle
+  const align=i==null&&!angle
+  const v={...t,angle:align?b.angle:angle,y:b.y+b.h,anchor:!!b.anchor}
+  let [w,d]=limits(b,v)
+  if(w<-.00001||d<-.00001){
+   v.angle=b.angle;[w,d]=limits(b,v)
+   if(w<-.00001||d<-.00001)return
+  }
+  const [x,z]=local(b,p),a=b.angle*Math.PI/180,C=Math.cos(a),S=Math.sin(a)
+  const clamp=(x,w)=>Math.max(-w,Math.min(x,w))
+  const offsets=[clamp(x,w),0,-w,w]
+  for(const u of items){
+   if(u===items[i]||support(u)!==b)continue
+   const dx=local(b,u)[0],gap=b.w-limits(b,u)[0]-w+.012
+   offsets.push(dx-gap,dx+gap)
+  }
+  offsets.sort((a,c)=>Math.abs(a-x)-Math.abs(c-x))
+  for(const X of offsets)for(const Z of [clamp(z,d),0]){
+   if(Math.abs(X)>w+.00001)continue
+   v.x=b.x+C*X+S*Z;v.z=b.z-S*X+C*Z
+   if(!conflict(v,i))return v
+  }
+ }
+ const previousPosition=position,previousCommit=commit,previousPreview=previewError
+ function carry(t,i){
+  const b=items[i],attached=riders(b)
+  if(!attached.length)return
+  const a=(t.angle-b.angle)*Math.PI/180,C=Math.cos(a),S=Math.sin(a)
+  const moved=items.map((o,j)=>{
+   if(j===i)return t
+   if(!attached.includes(o))return o
+   const x=o.x-b.x,z=o.z-b.z
+   return {...o,x:t.x+C*x+S*z,z:t.z-S*x+C*z,y:t.y+t.h,anchor:!!t.anchor,angle:(o.angle+t.angle-b.angle+360)%360}
+  })
+  const changed=moved.map((v,j)=>attached.includes(items[j])||j===i?j:-1).filter(j=>j>=0)
+  for(const j of changed){
+   const error=conflict(moved[j],j,moved)
+   if(error)return {error}
+   if(j!==i&&!fits(t,moved[j]))return {error:'Gear would extend past the table'}
+  }
+  return {changed,moved}
+ }
+ previewError=t=>pending.tableError||carry(t,pending.index)?.error||previousPreview(t)
+ position=ev=>{
+  const i=pending.index,t=pending.item
+  pending.tableError=''
+  if(portable(t)){
+   if(support(t)||support(items[i])){pending.baseY=0;t.y=0;t.anchor=false}
+   ground(ev)
+   if(!ev.altKey&&!pending.detach&&!(i>=0&&cluster(i).size>1)){
+    let best
+    for(const b of items){
+     if(!table(b)||!b.obj.visible)continue
+     const p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-b.y-b.h),new T.Vector3())
+     if(!p)continue
+     const [x,z]=local(b,p)
+     if(Math.abs(x)>b.w/2+.025||Math.abs(z)>b.d/2+.025)continue
+     if(!best||b.y+b.h>best.b.y+best.b.h)best={p,b}
+    }
+    if(best){
+     pending.baseAngle??=t.angle
+     const v=onTop(t,best.b,best.p,i)
+     if(v)Object.assign(t,v)
+     else pending.tableError='No clear tabletop space'
+     preview(t)
+     if(v)status('Snap to #'+(items.indexOf(best.b)+1)+' · '+nameOf(best.b.id)+' · '+feet(v.y))
+     return
+    }
+   }
+  }
+  previousPosition(ev)
+ }
+ commit=(t,i=-1)=>{
+  const linked=carry(t,i),b=support(items[i])
+  const error=pending?.tableError||linked?.error||(!pending&&b&&!fits(b,t)?'Gear would extend past the table':'')
+  if(error){status('Blocked · '+error);return false}
+  if(!linked)return previousCommit(t,i)
+  try{decode({version:2,ring:ringData(),items:linked.moved})}catch{status('Invalid assembly');return false}
+  for(const j of linked.changed){
+   discard(items[j]);linked.moved[j].obj=createObject(linked.moved[j]);gearLayer.add(linked.moved[j].obj)
+  }
+  items=linked.moved;cancelPick();selectItem(i);record()
+  status('Moved table with '+(linked.changed.length-1)+' attached');return true
+ }
+ const remove=removeItem
+ removeItem=()=>{
+  if(!riders(items[selected]).length)return remove()
+  status('Move the gear off this table before removing it.')
+ }
+ const button=(label,fn)=>{
+  const el=document.createElement('button');el.textContent=label;el.onclick=fn;return el
+ }
+ const toggle=button('Legend',()=>{legend.hidden=!legend.hidden;refresh()})
+ toggle.id='legendToggle'
+ $('mapNav').append(toggle)
+ const legend=document.createElement('aside')
+ legend.id='mapLegend';legend.hidden=true;legend.setAttribute('aria-label','Numbered equipment')
+ const title=document.createElement('strong'),list=document.createElement('div')
+ const close=button('Close',()=>{legend.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus()})
+ legend.append(title,close,list);document.body.append(legend)
+ const actions=document.createElement('div');actions.id='tableActions'
+ $('targetName').after(actions)
+ function mount(i,b){
+  cancelPick()
+  const v=onTop(items[i],b,b,i)
+  if(!v)return status('No clear tabletop space')
+  if(commit(v,i)){legend.hidden=true;drawer();refresh();status('On table #'+(items.indexOf(b)+1)+' · drag table to move together')}
+ }
+ function refresh(){
+  toggle.setAttribute('aria-expanded',String(!legend.hidden))
+  const t=items[selected],base=support(t)
+  actions.replaceChildren()
+  const mounts=parent=>{
+   if(!portable(t)||pending||cluster(selected).size>1)return
+   items.forEach((b,j)=>{
+    if(table(b)&&b!==base&&onTop(t,b,b,selected))
+     parent.append(button('Place on #'+(j+1)+' · '+nameOf(b.id),()=>mount(selected,b)))
+   })
+  }
+  if(base){
+   actions.textContent='On #'+(items.indexOf(base)+1)+' · drag off to separate'
+   $('detachBtn').disabled=!!pending
+  }else if(table(t))actions.textContent=riders(t).length+' attached · drag or rotate together'
+  mounts(actions)
+  if(legend.hidden)return
+  title.textContent='Legend · '+items.length
+  const y=list.scrollTop;list.replaceChildren()
+  if(!items.length)list.textContent='Place equipment to see its number here.'
+  mounts(list)
+  items.forEach((o,i)=>{
+   const b=support(o)
+   const row=button('#'+(i+1)+'  '+(o.text||nameOf(o.id))+(b?' · on #'+(items.indexOf(b)+1):''),()=>{
+    cancelPick();drawer();selectItem(i);locate()
+    if(phoneSize.matches)close.click()
+   })
+   row.setAttribute('aria-pressed',String(i===selected));list.append(row)
+  })
+  list.scrollTop=y
+ }
+ const phoneSize=matchMedia('(max-width:1040px)')
+ // Use the same numbering in the downloadable crew plan.
+ const originalPrint=printPlan
+ printPlan=()=>{
+  if(!items.length)return originalPrint()
+  const columns=Math.max(1,Math.floor(layer.width/560)),rows=Math.ceil(items.length/columns)
+  const canvas=document.createElement('canvas')
+  canvas.width=layer.width;canvas.height=64+rows*46
+  const ctx=canvas.getContext('2d'),width=canvas.width/columns
+  ctx.fillStyle='#132333';ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.fillStyle='#8ef0db';ctx.font='bold 24px system-ui';ctx.fillText('LEGEND',22,36)
+  items.forEach((t,i)=>{
+   const x=Math.floor(i/rows)*width+22,y=82+(i%rows)*46,b=support(t)
+   ctx.fillStyle='#8ef0db';ctx.font='bold 22px system-ui';ctx.fillText('#'+(i+1),x,y)
+   ctx.fillStyle='white';ctx.font='21px system-ui'
+   ctx.fillText((t.text||nameOf(t.id))+(b?' · on #'+(items.indexOf(b)+1):''),x+68,y,width-105)
+  })
+  originalPrint(canvas)
+ }
+ const oldSelect=selectItem
+ selectItem=i=>{oldSelect(i);refresh()}
+ const oldTools=updateTools
+ updateTools=()=>{oldTools();if(support(items[selected])&&!pending)$('detachBtn').disabled=false}
+ const css=document.createElement('style')
+ css.textContent=`
+ #mapLegend[hidden]{display:none!important}
+ #mapLegend{display:block;position:fixed;z-index:8;left:250px;top:123px;width:292px;max-width:calc(100vw - 20px);padding:10px;background:var(--panel);color:inherit;border:1px solid var(--edge);box-shadow:0 6px 26px #0004;border-radius:10px}
+ #mapLegend>button{float:right}#mapLegend strong{line-height:34px}
+ #mapLegend>div{clear:both;overflow:auto;max-height:calc(100dvh - 210px);overscroll-behavior:contain}
+ #mapLegend div button,#tableActions button{display:block;width:100%;margin:4px 0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+ #tableActions{font-size:12px}
+ #mapLegend button[aria-pressed=true],#mapNav #legendToggle[aria-expanded=true]{color:white;background:#14554f}
+ #mapNav{flex-wrap:wrap;max-width:calc(100vw - 16px)}
+ @media(max-width:1040px){#mapLegend{left:8px;top:164px}#mapLegend>div{max-height:calc(100dvh - 242px)}}
+ @media(max-width:380px){#mapNav button{padding:4px 3px;font-size:11px}}
+ @media(max-height:570px){#mapLegend{top:12px}#mapLegend>div{max-height:calc(100dvh - 90px)}}
+ `
+ document.head.append(css)
+ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!legend.hidden)close.click()})
+ refresh()
+}
+
 function venueControls(){
  const head=document.querySelector('header'),brand=head.querySelector('strong')
  const laser=head.querySelector('.lzOpen'),nav=document.querySelector('nav')
@@ -342,7 +547,17 @@ async function boot(){
    .replace("if(upload.files[0])loadText(await upload.files[0].text())}finally",()=>"if(upload.files[0])loadText(await upload.files[0].text())}catch{status('File unavailable \u00b7 layout unchanged')}finally")
    .replace("try{storedNames=JSON.parse(localStorage.getItem(namesKey)||'[]');updateNames();raw=",()=>"try{\n const names=JSON.parse(localStorage.getItem(namesKey)||'[]')\n if(!Array.isArray(names)||names.some(pair=>!Array.isArray(pair)||typeof pair[0]!=='string'||typeof pair[1]!=='string'))throw Error()\n storedNames=names;updateNames()\n }catch{titleBox.disabled=true;status('Snapshot list unreadable \u00b7 original preserved')}\n try{raw=")
    .replace("const label=titleBox.value.trim()",()=>"if(titleBox.disabled)return status('Snapshot list unavailable \u00b7 export JSON');const label=titleBox.value.trim()")
-   .replace('startup()\n\n<\/script>',()=> extras+'\n'+laserExtras+'\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\n<\/script>')
+   .replace("function badge(x,y,str,col){", "const stacks=[];function badge(x,y,str,col){")
+   .replace("badge(x,y-12,t.text||String(i+1),i===selected?'#ffce6f':'white')",()=>`
+  if(t.text){badge(x,y-12,t.text,i===selected?'#ffce6f':'white');return}
+  let stack=stacks.find(b=>Math.abs(b.x-x)<12&&Math.abs(b.y-y)<10)
+  if(!stack){stack={x,y,ids:[]};stacks.push(stack)}
+  stack.ids.push(i+1)`)
+   .replace("if(measuring.length===2){", "for(const b of stacks)badge(b.x,b.y-12,b.ids.join(' / '),b.ids.includes(selected+1)?'#ffce6f':'white');if(measuring.length===2){")
+   .replace('function printPlan(){','function printPlan(keyCanvas){')
+   .replace('out.height=layer.height+104','out.height=layer.height+104+(keyCanvas?.height||0)')
+   .replace('out.toBlob(blob=>download', 'if(keyCanvas){g.resetTransform();g.drawImage(keyCanvas,0,layer.height+104)};out.toBlob(blob=>download')
+   .replace('startup()\n\n<\/script>',()=> extras+'\n'+laserExtras+'\n;('+installTables.toString()+')()\nstartup()\n'+mapCode+'\n;('+venueControls.toString()+')()\n<\/script>')
    .replace('1.31;e=plan','-1.18;e=plan')
    .replace('Drag to orbit · Shift-drag to pan · Select a card to place','Drag to orbit · Arrows to pan · Scroll to zoom · Pick gear, then click the floor')
    .replace('<body>',()=>'<body>'+bridge)
