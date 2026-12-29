@@ -1525,7 +1525,7 @@ function installLighting(){
    const ball=items[selected]?.id===BALL?items[selected]:items.find(t=>t.id===BALL)
    const near=ball&&ring.checked&&ball.z>=deck.position.z-deck.scale.z/2-1.02
    $('frontBall').disabled=$('midBall').disabled=!ball||!ring.checked||!!pending
-   for(const [id,on] of [['frontBall',near],['midBall',ball&&Math.abs(ball.z)<.01],['deskPlan',isPlan()],['fxView',!audienceView.camera&&!isPlan()&&!inspecting]])
+   for(const [id,on] of [['frontBall',near],['midBall',ball&&Math.abs(ball.z)<.01],['deskPlan',isPlan()],['fxView',!audienceView.camera&&!inspecting&&Math.abs(a+2.68)<.001&&Math.abs(e-.57)<.001]])
     $(id).setAttribute('aria-pressed',String(!!on))
    const mount=ball&&window.trussUnder(ball)
    const raising=!mount&&window.willRaise()
