@@ -796,7 +796,7 @@ write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 ${sitemap.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod></url>`).join('\n')}
 </urlset>
 `);
-write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /tools/\nDisallow: /scores-api/\nDisallow: /docs/\n\nSitemap: ${SITE}/sitemap.xml\n`);
+write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /tools/\nDisallow: /scores-api/\nDisallow: /docs/\nDisallow: /staff/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 /* ---------- EXIF / GPS check ---------- */
 function hasExif(file) {
