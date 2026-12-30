@@ -366,3 +366,12 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `branch_or_pr:` `codex/venue-tables`
   - `done_when:` Verify numbered legend, table snapping, linked motion and saved layouts.
   - `notes:` 2026-12-28. Verified live legend, PNG export, touch and desktop placement, linked table movement, undo and reload. [Release commit](https://github.com/DaveHomeAssist/nononsensephilly/commit/b5e5d33a17ec7ab0d9e9283a27b685e69e638427).
+
+- [ ] **Q-039** — Distinguish artist credits from booking representation
+  - `status:` `claimed`
+  - `claimed_by:` `codex:dot`
+  - `claimed_at:` `2026-12-30T10:51:00-05:00`
+  - `lease_until:` `2026-12-30T12:51:00-05:00`
+  - `branch_or_pr:` `main`
+  - `done_when:` No artist booking CTA or redirect to a named-artist inquiry; artist credits and official links retained, general event and rental inquiries work.
+  - `notes:` Remove unverified representation claims from all public artist surfaces.
