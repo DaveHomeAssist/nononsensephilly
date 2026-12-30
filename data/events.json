@@ -9,7 +9,7 @@
       "start": "2026-12-30T23:45:00-05:00",
       "end": "2026-12-31T06:00:00-05:00",
       "dateLabel": "Wed, Dec 30, 2026",
-      "summary": "HiJinx Night 1 unofficial afters. Doors 11:45 PM, music until 6 AM. Tickets $30.",
+      "summary": "HiJinx Night 1 unofficial afters. Doors 11:45 PM, music until 6 AM. Current ticket pricing on Posh.",
       "presenters": [],
       "venue": {
         "name": "Revolution Field House",
@@ -22,7 +22,6 @@
       "flyer": "afterjinx-2026-elmwood",
       "doors": "11:45 PM",
       "ticketUrl": "https://posh.vip/e/afterjinx-2026",
-      "tiers": [{ "name": "General Admission", "price": 30 }],
       "door": {
         "age": "21+"
       },
@@ -32,19 +31,11 @@
           "sets": [
             [
               "11:45",
-              "Doors"
-            ],
-            [
-              "12:00",
-              "ILLIXIR"
-            ],
-            [
-              "12:30",
-              "Producer Contest Winner"
-            ],
-            [
-              "1:00",
               "Quackz"
+            ],
+            [
+              "12:45",
+              "illGmusic"
             ],
             [
               "1:45",
@@ -52,7 +43,7 @@
             ],
             [
               "2:30",
-              "illGmusic"
+              "Figmvnt + Friends"
             ],
             [
               "3:30",
@@ -60,11 +51,11 @@
             ],
             [
               "4:30",
-              "Trowl"
+              "ILLIXIR"
             ],
             [
-              "5:30",
-              "ILLIXIR"
+              "5:15",
+              "Gröot"
             ],
             [
               "6:00",
@@ -74,12 +65,13 @@
         }
       ],
       "lineup": [
-        "ILLIXIR",
         "Quackz",
-        "DusteeHD",
         "illGmusic",
+        "DusteeHD",
+        "Figmvnt + Friends",
         "FREQ",
-        "Trowl"
+        "ILLIXIR",
+        "Gröot"
       ],
       "audio": [],
       "videos": []

@@ -20,7 +20,7 @@
     { "slug": "mighty-mike-saga", "name": "Mighty Mike Saga", "role": "guest" },
     { "slug": "terrence-powers", "name": "Terrence Powers", "role": "guest" },
     { "slug": "justin-hawkes", "name": "Justin Hawkes", "role": "guest" },
-    { "slug": "figmvnt", "name": "Figmvnt", "role": "guest" },
+    { "slug": "figmvnt", "name": "Figmvnt", "role": "guest", "aliases": ["Figmvnt + Friends"] },
     { "slug": "the-riddim-ranch", "name": "The Riddim Ranch", "role": "guest" },
     { "slug": "viberium", "name": "Viberium", "role": "guest" },
     { "slug": "face-my-flow", "name": "Face My Flow", "role": "guest" },

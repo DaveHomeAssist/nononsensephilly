@@ -116,17 +116,32 @@ for (const { file, node } of all) {
 const afterjinx = copiesOf('afterjinx-2026');
 assert.ok(afterjinx.some(({ file }) => file === 'events/afterjinx-2026/index.html'), 'afterjinx-2026 event page is missing structured data');
 const afterjinxData = bySlug.get('afterjinx-2026');
+/* Organizer's December 30 lineup update: preserve exact running order and the existing venue. */
+const expectedAfterjinxSets = [
+  ['11:45', 'Quackz'], ['12:45', 'illGmusic'], ['1:45', 'DusteeHD'],
+  ['2:30', 'Figmvnt + Friends'], ['3:30', 'FREQ'], ['4:30', 'ILLIXIR'],
+  ['5:15', 'Gröot'], ['6:00', 'Close']
+];
+assert.deepEqual(afterjinxData.nights[0].sets, expectedAfterjinxSets);
+assert.deepEqual(afterjinxData.lineup, expectedAfterjinxSets.slice(0, -1).map(s => s[1]));
+assert.equal(afterjinxData.venue.streetAddress, '6900 Elmwood Avenue');
+const eventHtml = fs.readFileSync(path.join(ROOT, 'events/afterjinx-2026/index.html'), 'utf8');
+const renderedSets = [...eventHtml.matchAll(/<li><time>([^<]+)<\/time><span>([\s\S]*?)<\/span><\/li>/g)]
+  .map(m => [m[1], m[2].replace(/<[^>]+>/g, '').replaceAll('&amp;', '&')]);
+assert.deepEqual(renderedSets, expectedAfterjinxSets);
+assert.doesNotMatch(eventHtml, /Producer Contest Winner|Trowl|Tickets \$30/);
+
 if (afterjinxData && !ended(afterjinxData)) {
   assert.ok(afterjinx.some(({ file }) => file === 'index.html'), 'Home is missing the AfterJinx 2026 event');
 }
-/* AfterJinx 2026 is on sale on Posh at $30: every copy carries one InStock offer with the Posh link. Once it ends it must carry none. */
+/* AfterJinx 2026 links to the current Posh price instead of publishing a stale tier: every copy carries one unpriced InStock offer. Once it ends it must carry none. */
 for (const { file, node } of afterjinx) {
   const offers = offersOf(node);
   if (afterjinxData && ended(afterjinxData)) { assert.equal(offers.length, 0, `${file}: AfterJinx 2026 has ended and should have no offers`); continue; }
   assert.equal(offers.length, 1, `${file}: AfterJinx 2026 should carry its one ticket offer`);
   assert.equal(offers[0].availability, 'https://schema.org/InStock', `${file}: AfterJinx 2026 offer should be InStock`);
-  assert.equal(offers[0].price, 30, `${file}: AfterJinx 2026 offer should be $30`);
-  assert.equal(offers[0].priceCurrency, 'USD', `${file}: AfterJinx 2026 offer currency`);
+  assert.equal(offers[0].price, undefined, `${file}: AfterJinx 2026 should not assert an unverified ticket price`);
+  assert.equal(offers[0].priceCurrency, undefined, `${file}: AfterJinx 2026 should not assert currency without a price`);
   assert.equal(offers[0].url, 'https://posh.vip/e/afterjinx-2026', `${file}: AfterJinx 2026 offer should link to Posh`);
 }
 console.log(`Pages: ${all.length} structured data items, ${events} events checked; past events have no InStock offers`);
