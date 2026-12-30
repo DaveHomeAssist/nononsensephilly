@@ -367,11 +367,11 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify numbered legend, table snapping, linked motion and saved layouts.
   - `notes:` 2026-12-28. Verified live legend, PNG export, touch and desktop placement, linked table movement, undo and reload. [Release commit](https://github.com/DaveHomeAssist/nononsensephilly/commit/b5e5d33a17ec7ab0d9e9283a27b685e69e638427).
 
-- [ ] **Q-039** — Distinguish artist credits from booking representation
-  - `status:` `claimed`
+- [x] **Q-039** — Distinguish artist credits from booking representation
+  - `status:` `done`
   - `claimed_by:` `codex:dot`
   - `claimed_at:` `2026-12-30T10:51:00-05:00`
   - `lease_until:` `2026-12-30T12:51:00-05:00`
   - `branch_or_pr:` `main`
   - `done_when:` No artist booking CTA or redirect to a named-artist inquiry; artist credits and official links retained, general event and rental inquiries work.
-  - `notes:` Remove unverified representation claims from all public artist surfaces.
+  - `notes:` Dec 30: removed booking CTAs from 20 generated artist profiles and the shared artist sheet; retired named booking links resolve to appearance credits without a contact prefill. Event/rental inquiries and artist links preserved. Static checks and [Pages deploy](https://github.com/DaveHomeAssist/nononsensephilly/actions/runs/52785478530) passed; verified guest/member and legacy routes on the live site. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/de447113d6d13f26efcfc51bd75720c4a5ce0e9d).
