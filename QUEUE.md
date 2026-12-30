@@ -30,16 +30,16 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Site price equals the tier on sale, verified live.
-  - `notes:` Held pending event update. Price edit stays on hold.
+  - `notes:` Dec 30: removed outdated $30 fixed price; live site links to Posh for current pricing. Posh advertises from $44.99, but exact tier price and fee breakdown are unverified.
 
-- [ ] **Q-003** — AfterJinx 2026 lineup
-  - `status:` `claimed`
+- [x] **Q-003** — AfterJinx 2026 lineup
+  - `status:` `done`
   - `claimed_by:` `codex:dot`
   - `claimed_at:` `2026-12-30T10:08:00-05:00`
   - `lease_until:` `2026-12-30T12:08:00-05:00`
   - `branch_or_pr:` `main`
   - `done_when:` Confirmed lineup is live, or the page still says TBA.
-  - `notes:` Organizer's updated Posh listing checked Dec 30. Synchronize the published lineup and set times.
+  - `notes:` Dec 30: refreshed all seven sets and artist lineup, preserving the Elmwood location. Removed outdated fixed price; Posh link is current. Verified public event page, Home and event dialog after [Pages deployment](https://github.com/DaveHomeAssist/nononsensephilly/actions/runs/52777782772). [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/711d964ad4a3ab91504270ed7939daee6372a53f).
 
 - [ ] **Q-004** — Update NNC status pages in Notion
   - `status:` `open`
