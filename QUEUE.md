@@ -33,13 +33,13 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `notes:` Held pending event update. Price edit stays on hold.
 
 - [ ] **Q-003** — AfterJinx 2026 lineup
-  - `status:` `blocked`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `codex:dot`
+  - `claimed_at:` `2026-12-30T10:08:00-05:00`
+  - `lease_until:` `2026-12-30T12:08:00-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Confirmed lineup is live, or the page still says TBA.
-  - `notes:` Held pending event update. Only confirmed artists go on lineups.
+  - `notes:` Organizer's updated Posh listing checked Dec 30. Synchronize the published lineup and set times.
 
 - [ ] **Q-004** — Update NNC status pages in Notion
   - `status:` `open`
