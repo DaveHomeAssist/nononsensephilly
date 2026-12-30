@@ -24,7 +24,7 @@ const artistsData = JSON.parse(read('data/artists.json'));
 const rentalsData = JSON.parse(read('data/rentals.json'));
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const CAT = { afterparty: 'Afterparty', club: 'Club Night', outdoor: 'Outdoor', booking: 'Artist Booking', private: 'Private Event' };
+const CAT = { afterparty: 'Afterparty', club: 'Club Night', outdoor: 'Outdoor', booking: 'Event Production', private: 'Private Event' };
 const STATUS = { announced: 'Announced', 'on-sale': 'On sale', 'sold-out': 'Sold out', cancelled: 'Cancelled', past: 'Past' };
 
 /* ---------- Events ---------- */
@@ -310,7 +310,7 @@ blocks['home-ld'] = `<script type="application/ld+json">${JSON.stringify({
   '@graph': [
     { '@type': 'Organization', '@id': `${SITE}/#org`, name: 'No Nonsense Collective', alternateName: 'No Nonsense', url: `${SITE}/`,
       logo: { '@type': 'ImageObject', url: `${SITE}/media/icon-512.png`, width: 512, height: 512 }, image: `${SITE}/media/og-card.jpg`,
-      description: 'Philadelphia collective producing after-hours events, renting DJ, sound, lighting, and video gear, and booking artists.',
+      description: 'Philadelphia collective producing after-hours events and renting DJ, sound, lighting, and video gear.',
       foundingDate: '2024', email: 'nononsensephl@gmail.com',
       areaServed: { '@type': 'City', name: 'Philadelphia' },
       sameAs: ['https://instagram.com/nononsensephl', 'https://www.youtube.com/@NoNonsensePHL', 'https://linktr.ee/nononsensephl'],
@@ -669,7 +669,8 @@ function artistPage(a) {
 <p class="lede">${esc(a.bio || `Guest on No Nonsense Collective lineups in Philadelphia.`)}</p>
 ${(a.members || []).length ? `<p>Members: ${a.members.map((m) => `<a href="${artistHref(m)}">${esc(artists.find((x) => x.slug === m).name)}</a>`).join(' + ')}</p>` : ''}
 ${projects.length ? `<p>Also plays as ${projects.map((p) => `<a href="${artistHref(p.slug)}">${esc(p.name)}</a>`).join(', ')}.</p>` : ''}
-<p><a class="btn" href="/#book/${a.slug}" data-umami-event="artist-book" data-umami-event-artist="${a.slug}">Book ${esc(a.name)}</a>${(a.links || []).map((l) => `<a class="btn ghost" href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>`).join('')}</p>
+<p class="lede">Appearance credits only, not a booking or representation listing. For artist bookings, contact the artist or their official representative directly.</p>
+${(a.links || []).length ? `<p>${a.links.map((l) => `<a class="btn ghost" href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>`).join('')}</p>` : ''}
 <h2>${shows.length} No Nonsense ${shows.length === 1 ? 'show' : 'shows'}</h2>
 <ul class="tiles">${shows.map(tile).join('')}</ul>`;
   return shell({ title: fitTitle(`${a.name} · ${role}`), desc: clip(desc), pathname: `/artists/${a.slug}/`, image: shows[0] && fs.existsSync(path.join(ROOT, `media/og/${shows[0].slug}.jpg`)) ? `${SITE}/media/og/${shows[0].slug}.jpg` : undefined, ld: [ld], trail: [['Home', '/'], ['Artists', '/artists/'], [a.name, `/artists/${a.slug}/`]], body });
@@ -681,9 +682,9 @@ writePage('artists/index.html', shell({
   title: 'Artists · No Nonsense Collective, Philadelphia',
   desc: `The DJs and producers behind No Nonsense Collective (ILLIXIR, Acidic Dreams, Double Vision) and the ${guests.length} guests who have played our Philadelphia rooms.`,
   pathname: '/artists/',
-  ld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'No Nonsense Collective artists', itemListElement: paged.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/artists/${a.slug}/`, name: a.name })) }],
+  ld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'No Nonsense Collective artist credits', itemListElement: paged.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/artists/${a.slug}/`, name: a.name })) }],
   trail: [['Home', '/'], ['Artists', '/artists/']],
-  body: `<p class="kicker">Artists</p><h1>The collective</h1><p class="lede">The members behind No Nonsense, their projects, and every guest who has played our rooms. The number is how many No Nonsense shows they've played.</p>
+  body: `<p class="kicker">Artists</p><h1>The collective</h1><p class="lede">The members behind No Nonsense, their projects, and guests featured on our lineups. Numbers count No Nonsense appearances. These are credits, not a booking roster.</p>
 <h2>Members + projects</h2><ul class="chips">${artists.filter((a) => a.role !== 'guest').map(chip).join('')}</ul>
 <h2>Guests</h2><ul class="chips">${guests.map(chip).join('')}</ul>`
 }), '/artists/');

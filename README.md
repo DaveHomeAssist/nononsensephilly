@@ -1,6 +1,6 @@
 # No Nonsense Collective site
 
-Source for [nononsensephilly.com](https://nononsensephilly.com): Philadelphia after-hours events, DJ, sound and lighting rentals, and artist booking from No Nonsense Collective. It is a static site served by GitHub Pages from `main`, with a small Vercel service for the forms and the day-of address drop.
+Source for [nononsensephilly.com](https://nononsensephilly.com): Philadelphia after-hours events, DJ, sound and lighting rentals, and event production from No Nonsense Collective. It is a static site served by GitHub Pages from `main`, with a small Vercel service for the forms and the day-of address drop.
 
 ## Layout
 

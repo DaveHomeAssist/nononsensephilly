@@ -95,6 +95,22 @@ for (const { file, node } of all) {
 }
 assert.ok(events > 0, 'no events found in the generated pages');
 
+/* An appearance credit is never authorization to represent or book a performer. */
+const artistPages = htmlFiles(path.join(ROOT, 'artists')).filter(f => f !== path.join(ROOT, 'artists', 'index.html'));
+assert.ok(artistPages.length > 0);
+for (const file of artistPages) {
+  const html = fs.readFileSync(file, 'utf8');
+  assert.match(html, /Appearance credits only, not a booking or representation listing/);
+  assert.doesNotMatch(html, /href=["']\/#book\/|data-umami-event=["']artist-book|data-book-artist|>Book [^<]+<|artist booking in Philadelphia/i);
+}
+const homepage = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+assert.doesNotMatch(homepage, /data-book-artist|artist-book["']|>Book ['"+]|booking artists\.|artist booking in Philadelphia|Artists and rooms/i);
+assert.match(homepage, /appearance credits, not a booking roster/i);
+assert.match(homepage, /Appearance credits only, not a booking or representation listing/);
+assert.match(homepage, /if\(AR\[b\[1\]\]\) openArtist\(b\[1\]\)/);
+assert.match(homepage, /<option value="Booking &amp; Talent">Event inquiries<\/option>/);
+console.log(artistPages.length + ' generated artist credit pages have no booking calls to action');
+
 /* Past shows must not advertise available tickets, including copies on artist pages and Home. */
 function copiesOf(slug) {
   return all.filter(({ node }) => isEvent(node) && (node.url || '').endsWith(`/events/${slug}/`));

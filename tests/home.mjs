@@ -177,6 +177,32 @@ async function browserChecks(origin, label, shotDir) {
       await ctx.close();
       ok(tag + ': fits with no scrolling, Tab stays clear, mailing-list bar off Home');
     }
+    /* Former booking URLs and guest credits must never solicit bookings. */
+    if (label === 'live') {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+      await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+      const page = await ctx.newPage();
+      for (const slug of ['trowl', 'justin-hawkes', 'illixir']) {
+        await page.goto(origin + '/?credit-test=' + slug + '#artist/' + slug);
+        await page.locator('#artist-sheet[open]').waitFor();
+        const artist = page.locator('#artist-sheet');
+        assert.match(await artist.innerText(), /Appearance credits only/);
+        assert.equal(await artist.locator('[data-book-artist], [data-umami-event="artist-book"], a[href="#contact"]').count(), 0);
+      }
+      await page.goto(origin + '/?credit-test=legacy#book/trowl');
+      await page.locator('#artist-sheet[open]').waitFor();
+      assert.match(page.url(), /#artist\/trowl$/);
+      assert.equal(await page.locator('#c-message').inputValue(), '');
+      assert.equal(await page.locator('#contact').evaluate(el => el.classList.contains('is-active')), false);
+      await page.goto(origin + '/?credit-test=unknown#book/nonexistent-artist');
+      assert.equal(await page.locator('#lineup').evaluate(el => el.classList.contains('is-active')), true);
+      assert.equal(await page.locator('#c-message').inputValue(), '');
+      await page.goto(origin + '/artists/trowl/');
+      assert.match(await page.locator('main').innerText(), /Appearance credits only/);
+      assert.equal(await page.locator('main a[href*="#book/"]').count(), 0);
+      await ctx.close();
+      ok('artist credits and retired booking links never prefill contact');
+    }
     /* Axe, the mailing list, and the map, once per theme at phone and desktop size. */
     for (const [w, h] of [[375, 667], [1440, 900]]) for (const theme of ['dark', 'light']) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, reducedMotion: 'reduce' });
