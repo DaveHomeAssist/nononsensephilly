@@ -111,6 +111,10 @@ function doorLine(e) {
   return e.door && e.door.age ? `<li>${esc(e.door.age)}</li>` : '';
 }
 /* Announced but not on sale: say so, say what the mailing list sends, and how to ask about access. */
+/* This is a transactional request, not mailing-list consent. */
+const addressLink = (e) => e.addressRequest ? '<a class="text-link" href="/events/' + e.slug + '/#venue-address">Get venue address</a>' : '';
+const addressForm = (e) => e.addressRequest ? `<section id="venue-address" class="venue-address"><h2>Get the venue address</h2><p>Enter your email and the event team will reply with the address and arrival details. This is not a mailing-list signup.</p><form data-address-request action="mailto:nononsensephl@gmail.com" method="post" enctype="text/plain"><label for="venue-email">Email address</label><input id="venue-email" name="email" type="email" autocomplete="email" required maxlength="200"><input type="hidden" name="request" value="AfterJinx 2026 venue address"><div hidden><label for="venue-website">Leave blank</label><input id="venue-website" name="website" tabindex="-1" autocomplete="off"></div><button type="submit" class="btn">Request address</button><p data-address-status role="status" aria-live="polite"></p></form><p><a href="mailto:nononsensephl@gmail.com?subject=AfterJinx%202026%20venue%20address">Email the event team directly</a> if the form is unavailable.</p></section>` : '';
+const ADDRESS_STYLE = '.venue-address{padding:14px;border:1px solid var(--border);border-radius:12px;margin:16px 0}.venue-address h2{margin-top:0}.venue-address label{display:block;margin-bottom:6px}.venue-address input[type=email]{display:block;width:100%;max-width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit}.venue-address button{border:0;cursor:pointer}.venue-address [data-address-status]{overflow-wrap:anywhere}';
 const icsHref = (e) => `events/${e.slug}/${e.slug}.ics`;
 /* A public venue is already named on the page, so the mailing list has no venue or address left to send. */
 const dropLine = (e) => {
@@ -141,7 +145,7 @@ function eventCard(e, ph) {
                 <p>${esc(e.summary)}${lineupText.length ? ` ${esc(lineupText.join(', '))}${more ? ', and more' : ''}.` : ''}</p>
                 <ul class="door-chips">${doorLine(e)}${sets}${vids}</ul>${announcedLines(e, ph) ? `
                 ${announcedLines(e, ph)}` : ''}
-                <div class="card-links">${tickets}${ph !== 'past' && ph !== 'cancelled' && e.start ? `<a class="text-link" href="${icsHref(e)}" download data-umami-event="add-to-calendar" data-umami-event-event="${e.slug}">Add to calendar</a>` : ''}<button type="button" class="text-link" data-event-open="${e.slug}">Lineup + details</button><a class="text-link" href="events/${e.slug}/">Event page</a></div>
+                <div class="card-links">${tickets}${addressLink(e)}${ph !== 'past' && ph !== 'cancelled' && e.start ? `<a class="text-link" href="${icsHref(e)}" download data-umami-event="add-to-calendar" data-umami-event-event="${e.slug}">Add to calendar</a>` : ''}<button type="button" class="text-link" data-event-open="${e.slug}">Lineup + details</button><a class="text-link" href="events/${e.slug}/">Event page</a></div>
               </div>
             </article>`;
 }
@@ -270,8 +274,8 @@ function homeHero(e) {
     '<dl class="hx-facts">' + facts.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('') + '</dl>' +
     '<p class="hx-lineup"><b>Lineup</b> <span>' + (lineup.length ? esc(lineup.join(' / ')) : esc(e.lineupNote || 'Lineup TBA.')) + '</span></p>' +
     '<div class="hx-actions">' + cta +
-    (e.start && ph !== 'cancelled' ? '<a class="btn btn-ghost hx-cal" href="' + icsHref(e) + '" download data-umami-event="add-to-calendar" data-umami-event-event="' + e.slug + '">Add to calendar</a>' : '') +
-    '<a class="text-link hx-more" href="/events/' + e.slug + '/">Event page</a></div>' +
+    (!e.addressRequest && e.start && ph !== 'cancelled' ? '<a class="btn btn-ghost hx-cal" href="' + icsHref(e) + '" download data-umami-event="add-to-calendar" data-umami-event-event="' + e.slug + '">Add to calendar</a>' : '') +
+    (e.addressRequest ? '<a class="text-link hx-more" href="/events/' + e.slug + '/#venue-address">Get venue address</a>' : '<a class="text-link hx-more" href="/events/' + e.slug + '/">Event page</a>') + '</div>' +
     (onSale ? '' : '<p class="hx-fine">' + esc(dropLine(e)) + '</p>') +
     '</div></div></article>';
 }
@@ -300,7 +304,7 @@ function homeBlock() {
 blocks['home'] = homeBlock();
 
 const dataForPage = {
-  events: events.map((e) => { const { ...rest } = e; return rest; }),
+  events: events.map((e) => { const { ...rest } = e; if (rest.venue && !rest.venue.public) rest.venue = { area: rest.venue.area, public: false }; return rest; }),
   recaps: eventsData.recaps || [],
   artists: artists.map((a) => ({ ...a, shows: showsByArtist.get(a.slug) || [] })),
   rentals: rentalsData.cases.map((c) => ({ name: c.name, zone: c.zone, gear: c.gear, circuits: c.circuits, circuitLabel: c.circuitLabel || '', video: !!c.video, provides: c.provides || '', addon: c.addon || null, price: priceLine(c) }))
@@ -603,7 +607,7 @@ function eventPage(e) {
     <p class="kicker">${CAT[e.category]} · ${STATUS[ph]}</p>
     <h1>${esc(e.title)}</h1>
     <p class="meta">${e.start ? `<time datetime="${esc(e.start)}">${esc(e.dateLabel)}</time>` : esc(e.dateLabel)} · ${esc(where(e))}${where(e) === 'Philadelphia' ? '' : ', Philadelphia'}</p>
-    ${e.notice ? `<p class="notice">${esc(e.notice)}${e.venue?.public && e.venue.streetAddress ? ` <a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(e.venue.streetAddress + ', Philadelphia, PA ' + e.venue.postalCode)}">Get directions</a>` : ''}</p>` : ''}${ph === 'announced' ? `<p class="notice">Announced, not on sale. ${dropLine(e)} ${e.venue && e.venue.public ? 'Ask us about stairs, seating or step-free entry before the show.' : 'Stairs, seating and step-free entry are confirmed when the venue is; ask before the show if you need something specific.'}</p>` : ''}
+    ${e.notice ? `<p class="notice">${esc(e.notice)}${e.venue?.public && e.venue.streetAddress ? ` <a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(e.venue.streetAddress + ', Philadelphia, PA ' + e.venue.postalCode)}">Get directions</a>` : ''}</p>` : ''}${addressForm(e)}${ph === 'announced' ? `<p class="notice">Announced, not on sale. ${dropLine(e)} ${e.venue && e.venue.public ? 'Ask us about stairs, seating or step-free entry before the show.' : 'Stairs, seating and step-free entry are confirmed when the venue is; ask before the show if you need something specific.'}</p>` : ''}
     <p>${esc(e.summary)}${(e.presenters || []).length ? ` With ${esc(e.presenters.join(' and '))}.` : ''}</p>
     ${ph === 'on-sale' && e.ticketUrl ? `<a class="btn" href="${esc(e.ticketUrl)}" data-umami-event="ticket-click" data-umami-event-event="${e.slug}">Tickets</a>` : ''}${ph !== 'past' && ph !== 'cancelled' ? `<a class="btn${ph === 'on-sale' && e.ticketUrl ? ' ghost' : ''}" href="/#drop" data-umami-event="drop-list-open" data-umami-event-from="event-page" data-umami-event-event="${e.slug}">${'Join the mailing list'}</a>` : ''}<a class="btn ghost" href="/#event/${e.slug}">Open on the site</a>${ph !== 'past' && ph !== 'cancelled' && e.start ? `<a class="btn ghost" href="/${icsHref(e)}" download>Add to calendar</a>` : ''}
     ${acts.length ? `<h2>Lineup</h2><ul class="chips">${e.lineup.map((a) => `<li>${actLinks(a)}</li>`).join('')}</ul>` : ''}
@@ -618,7 +622,7 @@ function eventPage(e) {
 </div>`;
   const t = `${e.title} · ${e.dateLabel.replace(/^\w{3}, /, '')}`;
   const hasVideo = (e.videos || []).length > 0;
-  return shell({ title: fitTitle(t), desc, pathname: `/events/${e.slug}/`, image: og, imageAlt: `${e.title} flyer`, ld: ld ? [ld] : [], trail: [['Home', '/'], ['Events', '/events/'], [e.title, `/events/${e.slug}/`]], body, ...(hasVideo ? { extraStyle: VIDEO_STYLE, extraScript: VIDEO_SCRIPT } : {}) });
+  return shell({ title: fitTitle(t), desc, pathname: `/events/${e.slug}/`, image: og, imageAlt: `${e.title} flyer`, ld: ld ? [ld] : [], trail: [['Home', '/'], ['Events', '/events/'], [e.title, `/events/${e.slug}/`]], body, extraStyle: (hasVideo ? VIDEO_STYLE : '') + (e.addressRequest ? ADDRESS_STYLE : ''), extraScript: (hasVideo ? VIDEO_SCRIPT : '') + (e.addressRequest ? '<script src="/address-request.js" defer></script>' : '') });
 }
 for (const e of events) writePage(`events/${e.slug}/index.html`, eventPage(e), `/events/${e.slug}/`);
 
@@ -630,7 +634,7 @@ for (const e of upcoming.filter((x) => x.start)) {
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//No Nonsense Collective//nononsensephilly.com//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${e.slug}@nononsensephilly.com`, `DTSTAMP:${icsStamp(e.start)}`, `DTSTART:${icsStamp(e.start)}`, `DTEND:${icsStamp(e.end || endOf(e))}`,
     `SUMMARY:${icsText(e.title + ' · No Nonsense')}`, `LOCATION:${icsText(loc)}`,
-    `DESCRIPTION:${icsText((e.venue?.streetAddress ? e.notice + ' ' : '') + e.summary + ' Details: ' + eventUrl(e))}`, `URL:${eventUrl(e)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
+    `DESCRIPTION:${icsText(((e.venue?.streetAddress || e.addressRequest) ? e.notice + ' ' : '') + e.summary + ' Details: ' + eventUrl(e))}`, `URL:${eventUrl(e)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
   const rel = `events/${e.slug}/${e.slug}.ics`;
   if (!fs.existsSync(path.join(ROOT, rel)) || fs.readFileSync(path.join(ROOT, rel), 'utf8') !== ics) write(rel, ics);
 }
@@ -640,7 +644,7 @@ const cardSrcset = (e) => {
   const small = [360, 540].map((w) => `media/flyers/${e.flyer}-card-${w}.webp`).filter((f) => fs.existsSync(path.join(ROOT, f)));
   return small.length ? ` srcset="${small.map((f, i) => `/${f} ${[360, 540][i]}w`).join(', ')}, /${flyerCard(e)} 720w" sizes="(max-width: 367px) calc(100vw - 32px), 250px"` : '';
 };
-const tile = (e) => `<li><a href="/events/${e.slug}/"><img src="/${flyerCard(e)}"${cardSrcset(e)} alt="${esc(e.title)} flyer" width="720" height="900" loading="lazy" decoding="async"><b>${esc(e.title)}</b><span>${esc(e.dateLabel)} · ${esc(where(e))}${phase(e, now) === 'past' ? '' : ' · ' + esc(STATUS[phase(e, now)])}</span>${e.venue?.streetAddress ? '<span>' + esc(e.notice) + '</span>' : ''}</a></li>`;
+const tile = (e) => `<li><a href="/events/${e.slug}/"><img src="/${flyerCard(e)}"${cardSrcset(e)} alt="${esc(e.title)} flyer" width="720" height="900" loading="lazy" decoding="async"><b>${esc(e.title)}</b><span>${esc(e.dateLabel)} · ${esc(where(e))}${phase(e, now) === 'past' ? '' : ' · ' + esc(STATUS[phase(e, now)])}</span>${(e.venue?.streetAddress || e.addressRequest) ? '<span>' + esc(e.notice) + '</span>' : ''}</a></li>`;
 writePage('events/index.html', shell({
   title: 'Events · Philadelphia after hours · No Nonsense Collective',
   desc: `Every No Nonsense Collective night in Philadelphia: afterparties, club nights, and outdoor raves. ${events.length} shows with flyers, lineups, and set times.`,

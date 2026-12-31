@@ -132,7 +132,7 @@ for (const { file, node } of all) {
 const afterjinx = copiesOf('afterjinx-2026');
 assert.ok(afterjinx.some(({ file }) => file === 'events/afterjinx-2026/index.html'), 'afterjinx-2026 event page is missing structured data');
 const afterjinxData = bySlug.get('afterjinx-2026');
-/* Organizer's December 30 lineup update: preserve exact running order and the existing venue. */
+/* Organizer's December 30 lineup update: preserve exact running order and keep the private venue out of publication. */
 const expectedAfterjinxSets = [
   ['11:45', 'Quackz'], ['12:45', 'illGmusic'], ['1:45', 'DusteeHD'],
   ['2:30', 'Figmvnt + Friends'], ['3:30', 'FREQ'], ['4:30', 'ILLIXIR'],
@@ -140,8 +140,17 @@ const expectedAfterjinxSets = [
 ];
 assert.deepEqual(afterjinxData.nights[0].sets, expectedAfterjinxSets);
 assert.deepEqual(afterjinxData.lineup, expectedAfterjinxSets.slice(0, -1).map(s => s[1]));
-assert.equal(afterjinxData.venue.streetAddress, '6900 Elmwood Avenue');
+assert.equal(afterjinxData.venue.public, false);
+assert.equal(afterjinxData.venue.name, undefined);
+assert.equal(afterjinxData.venue.streetAddress, undefined);
+assert.equal(afterjinxData.addressRequest, true);
+for (const { file, node } of afterjinx) {
+  assert.equal(node.location.address.streetAddress, undefined, file);
+  assert.doesNotMatch(JSON.stringify(node), /Revolution Field House|6900 Elmwood/i, file);
+}
 const eventHtml = fs.readFileSync(path.join(ROOT, 'events/afterjinx-2026/index.html'), 'utf8');
+assert.match(eventHtml, /data-address-request/);
+assert.match(eventHtml, /type="email"/);
 const renderedSets = [...eventHtml.matchAll(/<li><time>([^<]+)<\/time><span>([\s\S]*?)<\/span><\/li>/g)]
   .map(m => [m[1], m[2].replace(/<[^>]+>/g, '').replaceAll('&amp;', '&')]);
 assert.deepEqual(renderedSets, expectedAfterjinxSets);
@@ -214,3 +223,5 @@ try {
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
+
+await import("./address-request.mjs");

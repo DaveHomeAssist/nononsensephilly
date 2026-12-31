@@ -12,14 +12,12 @@
       "summary": "HiJinx Night 1 unofficial afters. Doors 11:45 PM, music until 6 AM. Current ticket pricing on Posh.",
       "presenters": [],
       "venue": {
-        "name": "Revolution Field House",
         "area": "Southwest Philadelphia",
-        "streetAddress": "6900 Elmwood Avenue",
-        "postalCode": "19142",
-        "public": true
+        "public": false
       },
-      "notice": "New location · 6900 Elmwood Avenue, Philadelphia, PA 19142. Use the dedicated event entrance, not the sports field entrance. Look for street parking. Do not park in the neighboring strip mall.",
-      "flyer": "afterjinx-2026-elmwood",
+      "notice": "Venue address is shared by email. Request the address below.",
+      "flyer": "afterjinx-2026",
+      "addressRequest": true,
       "doors": "11:45 PM",
       "ticketUrl": "https://posh.vip/e/afterjinx-2026",
       "door": {
