@@ -386,3 +386,11 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `branch_or_pr:` `main`
   - `done_when:` Public event pages and assets show area only; email request works without marketing signup.
   - `notes:` Dec 30: public pages, flyer, share image and calendar replaced exact location with area-only copy. Live home and event email-request form verified. Transactional request and failure fallback tests passed; actual email delivery not tested, crew replies manually; no marketing signup. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/2831c970de0bab5aee2658d9d60e11b87d719326), [site-check](https://github.com/DaveHomeAssist/nononsensephilly/actions/runs/52873560054), [Pages](https://github.com/DaveHomeAssist/nononsensephilly/actions/runs/52873558245).
+
+- [ ] **Q-041** — Private staff calculator and touch layout
+  - `status:` `claimed`
+  - `claimed_by:` `codex:mickey`
+  - `claimed_at:` `2026-12-30T20:29:00-05:00`
+  - `lease_until:` `2026-12-30T22:29:00-05:00`
+  - `branch_or_pr:` `codex/staff-calculator`
+  - `done_when:` Verify private access, phone and tablet layouts, and transaction corrections.
