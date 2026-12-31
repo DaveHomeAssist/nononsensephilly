@@ -602,7 +602,7 @@ function eventPage(e) {
   const near = [events[i - 1], events[i + 1]].filter(Boolean);
   const ld = eventLd(e);
   const body = `<div class="grid">
-  <a href="/${flyerFull(e)}"><img src="/${flyerCard(e)}" alt="${esc(e.title)} flyer${acts.length ? ': ' + esc(acts.slice(0, 8).join(', ')) : ''}" width="720" height="900"></a>
+  <a href="/${flyerFull(e)}"><img src="/${flyerCard(e)}" alt="${esc(e.flyerAlt || `${e.title} flyer${acts.length ? ': ' + acts.slice(0, 8).join(', ') : ''}`)}" width="720" height="900"></a>
   <div>
     <p class="kicker">${CAT[e.category]} · ${STATUS[ph]}</p>
     <h1>${esc(e.title)}</h1>
