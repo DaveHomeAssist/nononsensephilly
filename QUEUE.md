@@ -396,10 +396,11 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `done_when:` Verify private access, phone and tablet layouts, and transaction corrections.
   - `notes:` Dec 30: access gate and private view verified live. Browser checks passed at 11 sizes. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/d73ab1066995e7f334db283881f4da4fa69aabfd).
 
-- [ ] **Q-042** — Refresh staff calculator opening inventory
-  - `status:` `claimed`
+- [x] **Q-042** — Refresh staff calculator opening inventory
+  - `status:` `done`
   - `claimed_by:` `codex:mickey`
   - `claimed_at:` `2026-12-30T22:37:00-05:00`
   - `lease_until:` `2026-12-31T00:37:00-05:00`
-  - `branch_or_pr:` `codex/staff-opening`
+  - `branch_or_pr:` [#69](https://github.com/DaveHomeAssist/nononsensephilly/pull/69)
   - `done_when:` Verify updated starting quantities and preserve shift records.
+  - `notes:` 2026-12-30. Verified live opening stock and existing session. Checked saved shifts, mobile layouts and exports in isolation. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/45fc5b5058824008b8487a80b9cb8405eb972106).
