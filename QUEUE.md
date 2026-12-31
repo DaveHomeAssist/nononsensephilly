@@ -375,3 +375,13 @@ Status values: `open` | `claimed` | `blocked` | `done`.
   - `branch_or_pr:` `main`
   - `done_when:` No artist booking CTA or redirect to a named-artist inquiry; artist credits and official links retained, general event and rental inquiries work.
   - `notes:` Dec 30: removed booking CTAs from 20 generated artist profiles and the shared artist sheet; retired named booking links resolve to appearance credits without a contact prefill. Event/rental inquiries and artist links preserved. Static checks and [Pages deploy](https://github.com/DaveHomeAssist/nononsensephilly/actions/runs/52785478530) passed; verified guest/member and legacy routes on the live site. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/de447113d6d13f26efcfc51bd75720c4a5ce0e9d).
+
+## Current event update
+
+- [ ] **Q-040** — AfterJinx 2026 address by email request
+  - `status:` `claimed`
+  - `claimed_by:` `codex:dot`
+  - `claimed_at:` `2026-12-30T19:46:00-05:00`
+  - `lease_until:` `2026-12-30T21:46:00-05:00`
+  - `branch_or_pr:` `main`
+  - `done_when:` Public event pages and assets show area only; email request works without marketing signup.
