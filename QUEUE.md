@@ -378,10 +378,11 @@ Status values: `open` | `claimed` | `blocked` | `done`.
 
 ## Current event update
 
-- [ ] **Q-040** — AfterJinx 2026 address by email request
-  - `status:` `claimed`
+- [x] **Q-040** — AfterJinx 2026 address by email request
+  - `status:` `done`
   - `claimed_by:` `codex:dot`
   - `claimed_at:` `2026-12-30T19:46:00-05:00`
   - `lease_until:` `2026-12-30T21:46:00-05:00`
   - `branch_or_pr:` `main`
   - `done_when:` Public event pages and assets show area only; email request works without marketing signup.
+  - `notes:` Dec 30: public pages, flyer, share image and calendar replaced exact location with area-only copy. Live home and event email-request form verified. Transactional request and failure fallback tests passed; actual email delivery not tested, crew replies manually; no marketing signup. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/2831c970de0bab5aee2658d9d60e11b87d719326), [site-check](https://github.com/DaveHomeAssist/nononsensephilly/actions/runs/52873560054), [Pages](https://github.com/DaveHomeAssist/nononsensephilly/actions/runs/52873558245).
