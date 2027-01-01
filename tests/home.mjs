@@ -38,6 +38,17 @@ if (next) {
   if (!(next.tiers || []).length) assert.doesNotMatch(h, /\$\d/, 'hero shows a dollar figure the data does not carry');
   ok('hero leads with ' + next.slug + ': date, doors, age, venue, price, tickets');
 }
+if (!next) {
+  /* No upcoming show: the generator renders the TBA card, which carries no Date/Age/Venue/Price/Tickets facts. */
+  const h = hero(block);
+  assert.match(h, /<article class="hx-next hx-next--none"/, 'with no upcoming show the hero should be the TBA card');
+  assert.match(h, /<h2 id="hx-next-title" class="hx-title">TBA<\/h2>/, 'the TBA card should say TBA');
+  assert.match(h, /Nothing is announced\./, 'the TBA card should say nothing is announced');
+  assert.match(h, /data-open-news/, 'the TBA card should offer the mailing list');
+  assert.doesNotMatch(h, /data-hx-event=/, 'the TBA card must not point at a past show');
+  assert.doesNotMatch(h, /data-umami-event="ticket-click"/, 'the TBA card must not show a ticket link');
+  ok('no upcoming show: hero shows the TBA card with the mailing list');
+}
 assert.doesNotMatch(block, /DaveRobertson|@gmail\.com(?<!nononsensephl@gmail\.com)/i, 'only the public email may appear');
 for (const m of block.matchAll(/[\w.+-]+@[\w-]+\.[\w.]+/g)) assert.equal(m[0], 'nononsensephl@gmail.com', 'unexpected email on home: ' + m[0]);
 assert.equal((html.match(/<script defer src="https:\/\/cloud\.umami\.is\/script\.js" data-website-id="b366ee05-3f6a-4249-87e3-0f11c3f1e50a" data-domains="nononsensephilly\.com">/g) || []).length, 1, 'Umami tag must stay exactly as it was');
@@ -150,7 +161,17 @@ async function browserChecks(origin, label, shotDir) {
       await page.waitForTimeout(400);
       assert.deepEqual(await page.evaluate(measure), [], tag + ': the home screen must fit without scrolling');
       assert.equal(await page.locator('#home .hx-actions .btn, #home .hx-actions .text-link').first().isVisible(), true, tag + ': call to action is visible');
-      for (const k of ['Date', 'Age', 'Venue', 'Price', 'Tickets']) assert.equal(await page.locator('#home .hx-facts dt', { hasText: new RegExp('^' + k + '$') }).first().isVisible(), true, tag + ': ' + k + ' fact visible');
+      if (label === 'live' && !next) {
+        /* No upcoming show: accept the TBA card and check it renders, instead of the next-show facts. */
+        const tba = page.locator('#home article.hx-next.hx-next--none');
+        assert.equal(await tba.isVisible(), true, tag + ': TBA card visible when no show is upcoming');
+        assert.equal((await tba.locator('.hx-title').innerText()).trim(), 'TBA', tag + ': TBA card says TBA');
+        assert.match(await tba.textContent(), /Nothing is announced\./, tag + ': TBA card says nothing is announced');
+        assert.equal(await tba.locator('[data-open-news]').first().isVisible(), true, tag + ': TBA card offers the mailing list');
+        assert.equal(await page.locator('#home .hx-next[data-hx-event]').count(), 0, tag + ': no past show is presented as next');
+      } else {
+        for (const k of ['Date', 'Age', 'Venue', 'Price', 'Tickets']) assert.equal(await page.locator('#home .hx-facts dt', { hasText: new RegExp('^' + k + '$') }).first().isVisible(), true, tag + ': ' + k + ' fact visible');
+      }
       /* Wheel, keys and touch must not move anything. */
       await page.mouse.move(w / 2, h / 2); await page.mouse.wheel(0, 900);
       await page.keyboard.press('Space'); await page.keyboard.press('End');
