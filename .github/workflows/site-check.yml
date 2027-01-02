@@ -74,6 +74,7 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/search.mjs
           node --test tests/signup-consent.mjs
+          node --test tests/mailing-list.mjs
           node tests/confirmation-page.mjs
           node tests/home.mjs
           node tools/build-venue-run.mjs --check

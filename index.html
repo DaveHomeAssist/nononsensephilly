@@ -445,6 +445,11 @@ footer{
 .modal-card p{color:var(--muted)}
 .modal-card form{grid-template-columns:1fr;margin-top:12px}
 .modal-card .btn{width:100%}
+.news-topics{border:0;margin:0;padding:0;min-width:0}
+.news-topics legend{padding:0;font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.news-topics .news-topic{display:flex;align-items:center;gap:10px;min-height:36px;margin:0;font-family:inherit;font-size:15px;letter-spacing:0;text-transform:none;color:var(--text);cursor:pointer}
+.news-topics input{width:20px;height:20px;margin:0;padding:0;flex:none;accent-color:var(--accent,currentColor)}
+.modal-card .news-consent{margin:0;font-size:12px;line-height:1.4}
 
 @media (max-width:1023px){
   .hero-inner{grid-template-columns:1fr;align-content:center;padding:var(--space-md) var(--space-md);gap:var(--space-md)}
@@ -2136,14 +2141,22 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     <button type="button" class="icon-btn modal-x" data-close aria-label="Close newsletter dialog">×</button>
     <p class="kicker" id="news-kicker">Mailing list</p>
     <h2 id="news-title">Join the mailing list</h2>
-    <p>Show announcements and on-sale alerts. Sent only when there is a show to announce.</p>
-    <form id="news-form" novalidate>
+    <p>Pick what you want. Sent only when there is something to send.</p>
+    <form id="news-form" novalidate data-consent="ml-2027-01-01">
       <input type="text" name="website" id="n-website" class="nn-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <fieldset class="news-topics">
+        <legend>Topics</legend>
+        <label class="news-topic"><input type="checkbox" name="topic" value="shows"> Show announcements</label>
+        <label class="news-topic"><input type="checkbox" name="topic" value="onsale"> On-sale alerts</label>
+        <label class="news-topic"><input type="checkbox" name="topic" value="locations"> Venue and location updates</label>
+        <p class="field-error" id="n-topic-error" role="alert"></p>
+      </fieldset>
       <div>
         <label for="n-email">Email</label>
         <input id="n-email" type="email" autocomplete="email" inputmode="email" required>
         <p class="field-error" id="n-error" role="alert"></p>
       </div>
+      <p class="news-consent" id="n-consent">Email only about the topics I picked. I confirm by the link we send, and every email has an unsubscribe link.</p>
       <button class="btn btn-primary" type="submit">Join the list</button>
     </form>
     <div id="news-success" class="success" hidden tabindex="-1">
@@ -3137,6 +3150,15 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     e.preventDefault();
     var input=document.getElementById('n-email');
     var err=document.getElementById('n-error');
+    var form=e.currentTarget, topicErr=document.getElementById('n-topic-error');
+    var boxes=[].slice.call(form.querySelectorAll('input[name="topic"]'));
+    var topics=boxes.filter(function(b){ return b.checked; }).map(function(b){ return b.value; });
+    if(!topics.length){
+      topicErr.textContent='Pick at least one topic.';
+      boxes[0].focus();
+      return;
+    }
+    topicErr.textContent='';
     if(!emailOk.test(input.value.trim())){
       err.textContent='Enter a valid email address.';
       input.setAttribute('aria-invalid','true');
@@ -3146,7 +3168,9 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
     err.textContent='';
     input.removeAttribute('aria-invalid');
     nnTrack('drop-signup');
-    var form=e.currentTarget, addr=input.value.trim(), btn=form.querySelector('button[type="submit"]');
+    var addr=input.value.trim(), btn=form.querySelector('button[type="submit"]');
+    var labels=boxes.filter(function(b){ return b.checked; }).map(function(b){ return b.parentNode.textContent.trim(); });
+    function qp(k){ var v=(location.search.match(new RegExp('[?&]'+k+'=([^&]+)'))||[])[1]; try{ return v?decodeURIComponent(v):''; }catch(err){ return ''; } }
     function finish(title,text){
       form.setAttribute('hidden','');
       var done=document.getElementById('news-success');
@@ -3156,12 +3180,12 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       done.focus();
     }
     function viaEmailApp(){
-      window.location.href='mailto:nononsensephl@gmail.com?subject='+encodeURIComponent('Add me to the No Nonsense mailing list')+'&body='+encodeURIComponent('Please add '+addr+' to the No Nonsense mailing list for show announcements and on-sale alerts.');
+      window.location.href='mailto:nononsensephl@gmail.com?subject='+encodeURIComponent('Add me to the No Nonsense mailing list')+'&body='+encodeURIComponent('Please add '+addr+' to the No Nonsense mailing list for: '+labels.join(', ')+'.');
       finish(null,null);
     }
     var m=location.hash.match(/^#event\/([a-z0-9-]+)$/);
     if(btn){ btn.disabled=true; btn.textContent='Joining…'; }
-    nnPost('signup',{email:addr,source:nnSource(),event:m?m[1]:'',website:document.getElementById('n-website').value})
+    nnPost('signup',{email:addr,topics:topics,consentVersion:form.getAttribute('data-consent'),page:location.pathname,formId:'news-form',utm:{source:qp('utm_source'),medium:qp('utm_medium'),campaign:qp('utm_campaign')},source:nnSource(),event:m?m[1]:'',website:document.getElementById('n-website').value})
       .then(function(j){
         nnTrack('drop-signup-saved',{returning:j.returning?'yes':'no'});
         if(window.nnDropPending) window.nnDropPending();

@@ -1,9 +1,11 @@
 import { boundedHandler } from '../lib/request-budget.js';
-// Mailing-list signups. POST {email, source, event, website} from the site; GET ?format=csv with the
-// admin token exports the list (the weekly sheet export reads this).
-import { cors, redis, redisReady, clientIp, firstIn, adminGate, body, clip, tag, EMAIL_RE, sendEmail, wrapEmail, csv } from '../lib/shared.js';
-
+// Mailing-list signups. POST {email, topics, consentVersion, page, formId, utm, source, event, website}
+// from the site starts a double opt-in; nothing is subscribed until the recipient presses Confirm.
+// GET ?format=csv with the admin token exports the legacy nn:signups list unchanged (the weekly sheet
+// export reads it). The full subscriber view with consent provenance is GET /api/subscribers.
+import { cors, redis, redisReady, clientIp, firstIn, adminGate, body, clip, EMAIL_RE, sendEmail, wrapEmail, csv, esc } from '../lib/shared.js';
 import { SIGNUPS as KEY, CONFIRM_TTL, digest, newToken, tokenKey, consentStatus } from '../lib/signup-consent.js';
+import { CONSENT, CURRENT_CONSENT, LEGACY_TOPICS, TOPICS, API_BASE, normalizeEmail, emailKey, consentHash, parseTopics, provenance } from '../lib/mailing-list.js';
 
 export default boundedHandler(async function handler(req, res) {
   cors(req, res, 'GET, POST, OPTIONS');
@@ -23,25 +25,36 @@ export default boundedHandler(async function handler(req, res) {
 
     const b = body(req);
     if (clip(b.website, 200)) return res.status(200).json({ ok: true, emailed: false }); // honeypot: bots fill every field
-    const email = clip(b.email, 200).toLowerCase();
+    const email = normalizeEmail(b.email);
     if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'enter a valid email address' });
-    if (!(await firstIn(`nn:signup:rl:${clientIp(req)}`, 10))) return res.status(429).json({ error: 'slow down' });
+    // Cached pages from before topics existed send neither field; they agreed to the legacy text.
+    const legacy = b.topics == null && b.consentVersion == null;
+    const consentVersion = legacy ? 'legacy-modal-v1' : String(b.consentVersion || '');
+    if (!CONSENT[consentVersion]) return res.status(400).json({ error: 'reload the page and try again' });
+    const topics = parseTopics(b.topics, legacy ? LEGACY_TOPICS : null);
+    if (!topics) return res.status(400).json({ error: 'pick at least one topic' });
+
+    // Fail before storing anything when the confirmation email cannot go out.
+    if (!process.env.RESEND_API_KEY) return res.status(503).json({ error: 'confirmation email unavailable', code: 'mail_unconfigured' });
+    if (!(await firstIn(`nn:signup:rl:${digest(clientIp(req))}`, 10))) return res.status(429).json({ error: 'slow down' });
 
     // Do not reveal whether an address is already subscribed, and bound unsolicited mail.
-    if (!process.env.RESEND_API_KEY) return res.status(503).json({ error: 'confirmation email unavailable' });
     if (!(await firstIn(`nn:signup:email:${digest(email)}`, 3600))) return res.status(200).json({ ok: true, pending: true });
-    const now = new Date().toISOString();
     const token = newToken();
-    const pending = { email, source: tag(b.source), event: tag(b.event || '') === 'direct' ? '' : tag(b.event), requestedAt: now };
+    const pending = {
+      email, emailHash: emailKey(email), topics, consentVersion, consentTextSha256: consentHash(consentVersion),
+      source: provenance(b), requestedAt: new Date().toISOString(), requestId: digest(token).slice(0, 16), ipHash: 'none'
+    };
     await redis(['SET', tokenKey(token), JSON.stringify(pending), 'EX', String(CONFIRM_TTL)]);
     // A fragment avoids sending the token in URL request logs or referrer headers.
-    const link = `https://nononsense-scores.vercel.app/confirm.html#${token}`;
+    const link = `${API_BASE}/confirm.html#${token}`;
+    const list = topics.map((t) => TOPICS[t]).join(', ');
     const emailed = await sendEmail({
       to: email,
       subject: 'Confirm your No Nonsense mailing list signup',
       idempotencyKey: `signup-confirm-${digest(token)}`,
-      html: wrapEmail('Confirm your signup.', `<p>Someone requested show announcements and on-sale alerts for this address.</p><p><a href="${link}">Review and confirm your signup</a></p><p>This link expires in 24 hours. Nothing is added to the mailing list by this request. If you did not request it, ignore this email.</p>`),
-      text: `Confirm your No Nonsense mailing list signup: ${link}\nThe link expires in 24 hours. You must press Confirm on the page to join. If you did not request this, ignore this email.`
+      html: wrapEmail('Confirm your signup.', `<p>Someone asked to join the No Nonsense mailing list with this address for: ${esc(list)}.</p><p><a href="${link}">Review and confirm your signup</a></p><p>This link expires in 24 hours. Nothing is added to the mailing list by this request. If you did not request it, ignore this email.</p>`),
+      text: `Confirm your No Nonsense mailing list signup (${list}): ${link}\nThe link expires in 24 hours. You must press Confirm on the page to join. If you did not request this, ignore this email.`
     });
     if (!emailed) {
       await redis(['DEL', tokenKey(token), `nn:signup:email:${digest(email)}`]);

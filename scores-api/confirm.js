@@ -21,7 +21,12 @@
       const response = await fetch('/api/confirm-signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }), signal: AbortSignal.timeout(45000) });
       const result = await response.json();
       if (!response.ok || !result.confirmed) throw new Error(result.error || 'Confirmation failed. Please try again.');
-      status.textContent = 'You’re confirmed. Announcements will arrive by email.';
+      status.textContent = 'You’re confirmed. Every email has an unsubscribe link.';
+      const manage = typeof result.unsubscribeUrl === 'string' && (result.unsubscribeUrl.match(/\/unsubscribe\.html(#[a-f0-9]{64})$/) || [])[1];
+      if (manage) {
+        document.getElementById('manage-link').href = '/unsubscribe.html' + manage;
+        document.getElementById('manage').hidden = false;
+      }
       button.textContent = 'Signup confirmed';
     } catch (error) {
       status.textContent = error.name === 'TimeoutError' ? 'That took too long. Please try again shortly.' : error.message;
