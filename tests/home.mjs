@@ -85,6 +85,17 @@ assert.doesNotMatch(block, /\/stickers\//, 'stickers stay sitemap-only, not link
 assert.doesNotMatch(block, /\$\d+\s*(\/|per)\s*day|priceFrom/i, 'rentals stay quote-only on home');
 ok('public email only, Umami unchanged, map kept at #map, no rental prices, no stickers link');
 
+/* AfterJinx has ended: no active reservation or sale prompts on any public event surface. */
+const afterjinx = data.find(e => e.slug === 'afterjinx-2026');
+assert.equal(afterjinx.status, 'past');
+assert.equal(afterjinx.addressRequest, false);
+assert.doesNotMatch(html, /afterjinx-2026\/#venue-address/);
+const afterjinxPage = fs.readFileSync(path.join(ROOT, 'events/afterjinx-2026/index.html'), 'utf8');
+assert.match(afterjinxPage, /Afterparty · Past/);
+assert.doesNotMatch(afterjinxPage, /Get the venue address|Request address|data-address-request|data-umami-event="ticket-click"|Add to calendar|Current ticket pricing/);
+assert.match(html, /data-event="afterjinx-2026" data-phase="past"/);
+ok('AfterJinx archive has no live ticket or address requests');
+
 /* ---------- 2. Scratch builds: on sale, and a quiet room ---------- */
 function scratchSite(mutate, all) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nn-home-'));
@@ -95,7 +106,7 @@ function scratchSite(mutate, all) {
   for (const f of ['media', 'gear', 'flyer-kit', 'node_modules']) if (fs.existsSync(path.join(ROOT, f))) fs.symlinkSync(path.join(ROOT, f), path.join(tmp, f));
   const copy = JSON.parse(fs.readFileSync(path.join(tmp, 'data/events.json'), 'utf8'));
   const show = copy.events.find((e) => e.slug === 'afterjinx-2026');
-  show.start = '2099-06-01T22:00:00-04:00'; show.end = '2099-06-02T03:00:00-04:00';
+  show.start = '2099-06-01T22:00:00-04:00'; show.end = '2099-06-02T03:00:00-04:00'; show.status = 'announced';
   mutate(show);
   if (all) all(copy.events);
   fs.writeFileSync(path.join(tmp, 'data/events.json'), JSON.stringify(copy, null, 2));
