@@ -132,10 +132,10 @@ for (const { file, node } of all) {
 const afterjinx = copiesOf('afterjinx-2026');
 assert.ok(afterjinx.some(({ file }) => file === 'events/afterjinx-2026/index.html'), 'afterjinx-2026 event page is missing structured data');
 const afterjinxData = bySlug.get('afterjinx-2026');
-/* Organizer's December 30 lineup update: preserve exact running order and keep the private venue out of publication. */
+/* Organizer's December 30 lineup update, with FREQ replaced by Primordial Archetype (Dave confirmed the 3:30 slot on Jan 2). Keep the private venue out of publication. */
 const expectedAfterjinxSets = [
   ['11:45', 'Quackz'], ['12:45', 'illGmusic'], ['1:45', 'DusteeHD'],
-  ['2:30', 'Figmvnt + Friends'], ['3:30', 'FREQ'], ['4:30', 'ILLIXIR'],
+  ['2:30', 'Figmvnt + Friends'], ['3:30', 'Primordial Archetype'], ['4:30', 'ILLIXIR'],
   ['5:15', 'Gröot'], ['6:00', 'Close']
 ];
 assert.deepEqual(afterjinxData.nights[0].sets, expectedAfterjinxSets);
@@ -154,7 +154,7 @@ assert.doesNotMatch(eventHtml, /data-address-request|Request address|Get the ven
 const renderedSets = [...eventHtml.matchAll(/<li><time>([^<]+)<\/time><span>([\s\S]*?)<\/span><\/li>/g)]
   .map(m => [m[1], m[2].replace(/<[^>]+>/g, '').replaceAll('&amp;', '&')]);
 assert.deepEqual(renderedSets, expectedAfterjinxSets);
-assert.doesNotMatch(eventHtml, /Producer Contest Winner|Trowl|Tickets \$30/);
+assert.doesNotMatch(eventHtml, /Producer Contest Winner|Trowl|Tickets \$30|\bFREQ\b/);
 
 if (afterjinxData && !ended(afterjinxData)) {
   assert.ok(afterjinx.some(({ file }) => file === 'index.html'), 'Home is missing the AfterJinx 2026 event');

@@ -232,7 +232,9 @@ const SERIES = [
   { name: 'Rooftop Nonsense', match: /^rooftop-nonsense/, line: 'Rooftop nights. The 2025 edition was free with RSVP.' }
 ];
 const gearCount = fs.readdirSync(path.join(ROOT, 'gear'), { withFileTypes: true })
-  .filter((d) => d.isDirectory() && !['assets', 'vendor', 'previews'].includes(d.name) && fs.existsSync(path.join(ROOT, 'gear', d.name, 'index.html'))).length;
+  .filter((d) => d.isDirectory() && !['assets', 'vendor', 'previews'].includes(d.name) && fs.existsSync(path.join(ROOT, 'gear', d.name, 'index.html')))
+  /* Old addresses that only point to a moved page (gear/ev-s181/) are not models. */
+  .filter((d) => !/gear guide has moved/i.test(fs.readFileSync(path.join(ROOT, 'gear', d.name, 'index.html'), 'utf8'))).length;
 function priceOf(e, ph) {
   if (ph === 'sold-out') return 'Sold out';
   if (ph !== 'on-sale') return 'TBA';
