@@ -1,5 +1,5 @@
 {
-  "_readme": "One record per show. tools/build.mjs turns this into the Events cards, the Home next-show line, /events/<slug>/ pages, share images, and sitemap.xml. status: announced | on-sale | sold-out | cancelled. Past is worked out from the end time, so you never need to set it. venue.public=false keeps the street off the site: only the area shows until the day-of address release (scores-api /api/drop) reveals it.",
+  "_readme": "One record per show. tools/build.mjs turns this into the Events cards, the Home next-show line, /events/<slug>/ pages, share images, and sitemap.xml. status: announced | on-sale | sold-out | cancelled. Past is worked out from the end time, so you never need to set it. venue.public=false keeps the street off the site: only the area shows until the day-of address release (scores-api /api/drop) reveals it. recap (optional): once a show is over and nothing is upcoming, Home shows it as a recap for 30 days; recap.venue is the venue name to show after the show, recap.kicker and recap.line are short copy. No attendance or money.",
   "events": [
     {
       "slug": "afterjinx-2026",
@@ -19,6 +19,11 @@
       "flyer": "afterjinx-2026",
       "flyerAlt": "AfterJinx 2026 flyer: Primordial Archetype, Figmvnt + Friends, Gröot, DusteeHD, illGmusic, ILLIXIR, Quackz",
       "addressRequest": true,
+      "recap": {
+        "venue": "Revolution Field House",
+        "kicker": "HiJinx Night 1 afters",
+        "line": "Thanks to everyone who came out. Flyer, lineup and set times stay on the event page."
+      },
       "doors": "11:45 PM",
       "ticketUrl": "https://posh.vip/e/afterjinx-2026",
       "door": {
