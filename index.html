@@ -2147,8 +2147,8 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       <button class="btn btn-primary" type="submit">Join the list</button>
     </form>
     <div id="news-success" class="success" hidden tabindex="-1">
-      <strong id="news-success-title">Request prepared.</strong>
-      <p id="news-success-text">Your email app opened with a sign-up request to <a href="mailto:nononsensephl@gmail.com">nononsensephl@gmail.com</a>. Send it so the crew can confirm your signup. Preparing this draft does not subscribe you. Announcements also post on <a href="https://instagram.com/nononsensephl" target="_blank" rel="noopener noreferrer">Instagram</a>.</p>
+      <strong id="news-success-title">You're on the list.</strong>
+      <p id="news-success-text">Show announcements and on-sale alerts go to this address. Announcements also post on <a href="https://instagram.com/nononsensephl" target="_blank" rel="noopener noreferrer">Instagram</a>.</p>
     </div>
   </div>
 </div>
@@ -2313,8 +2313,8 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
   /* Umami (cookieless). Only counts on nononsensephilly.com; a no-op anywhere else or when blocked. */
   function nnTrack(name,data){ try{ if(window.umami && typeof window.umami.track==='function') window.umami.track(name,data); }catch(e){} }
 
-  /* Signups and requests go to the scores-api service (Upstash + Resend). If it fails or email
-     isn't configured, the old email-app route still delivers the message. */
+  /* Signups and requests go to the scores-api service (Upstash). A signup is saved there directly.
+     The contact form falls back to the email app if its request can't be delivered. */
   var NN_API='https://nononsense-scores.vercel.app/api/';
   function nnSource(){
     var s=null;
@@ -3155,19 +3155,20 @@ button:not(:disabled):active,.btn:active,a.btn:active,[role="button"]:active,.ca
       done.removeAttribute('hidden');
       done.focus();
     }
-    function viaEmailApp(){
-      window.location.href='mailto:nononsensephl@gmail.com?subject='+encodeURIComponent('Add me to the No Nonsense mailing list')+'&body='+encodeURIComponent('Please add '+addr+' to the No Nonsense mailing list for show announcements and on-sale alerts.');
-      finish(null,null);
-    }
     var m=location.hash.match(/^#event\/([a-z0-9-]+)$/);
     if(btn){ btn.disabled=true; btn.textContent='Joining…'; }
     nnPost('signup',{email:addr,source:nnSource(),event:m?m[1]:'',website:document.getElementById('n-website').value})
       .then(function(j){
         nnTrack('drop-signup-saved',{returning:j.returning?'yes':'no'});
         if(window.nnDropPending) window.nnDropPending();
-        finish('Check your inbox.', 'If confirmation is needed, an email will arrive shortly. Open its link and press Confirm to join. If you already confirmed, nothing else is needed.');
+        if(j && j.pending) finish('Check your inbox.', 'If confirmation is needed, an email will arrive shortly. Open its link and press Confirm to join. If you already confirmed, nothing else is needed.');
+        else finish("You're on the list.", 'Show announcements and on-sale alerts go to this address. Announcements also post on Instagram.');
       })
-      .catch(function(){ viaEmailApp(); })
+      .catch(function(e){
+        var msg=e && e.message;
+        err.textContent=(msg==='slow down')?'Too many tries. Wait a few seconds and try again.':'That did not save. Try again in a minute, or email nononsensephl@gmail.com.';
+        input.setAttribute('aria-invalid','true');
+      })
       .then(function(){ if(btn){ btn.disabled=false; btn.textContent='Join the list'; } });
   });
 

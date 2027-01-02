@@ -54,7 +54,8 @@ After a deploy, submit `https://nononsensephilly.com/sitemap.xml` once in Google
 
 ## Signups, contact, and rental requests (Resend)
 The mailing-list form and the contact form post to the scores service:
-- `POST /api/signup` stores a pending confirmation for 24 hours and sends a confirmation link. It does not add a contact. `POST /api/confirm-signup` records consent and syncs the contact only when the recipient explicitly presses Confirm. Links are single-use; merely opening the page does not subscribe. One confirmation email per address per hour limits unsolicited mail.
+- With no `RESEND_API_KEY`, `POST /api/signup` saves the signup to `nn:signups` right away as a single opt-in: email (trimmed, lowercased), first signup time, source, page, `status: subscribed`, `consentVersion: single-opt-in-v1`. One record per email. The form shows "You're on the list." and does not open an email app; a failed save shows an error. `GET /api/signup` with the admin token lists every signup, and `DELETE /api/signup?email=...` with the admin token removes one `@example.test` QA address only.
+- With `RESEND_API_KEY` set, `POST /api/signup` stores a pending confirmation for 24 hours and sends a confirmation link. It does not add a contact. `POST /api/confirm-signup` records consent and syncs the contact only when the recipient explicitly presses Confirm. Links are single-use; merely opening the page does not subscribe. One confirmation email per address per hour limits unsolicited mail.
 - `POST /api/request` saves the message. **Rentals & Production** requests get a reference like `NNC-2026-014`. The crew inbox (`CREW_INBOX`, default nononsensephl@gmail.com) gets the request, and replying goes straight to the sender, who also gets a copy.
 
 If email delivery fails, the site prepares a request in the visitor's email app. The visitor still needs to send it; preparing it does not subscribe them. Rental references remain in the subject.
