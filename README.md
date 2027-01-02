@@ -24,7 +24,7 @@ Source for [nononsensephilly.com](https://nononsensephilly.com): Philadelphia af
 
 `scores-api/` is a separate Vercel project, `nononsense-scores`. The site's forms call it for:
 
-- Mailing-list signups. A confirmation email goes out, and a contact is added only after the recipient presses Confirm.
+- Mailing-list signups. With no email service configured, a signup is saved straight away and the form says "You're on the list." With `RESEND_API_KEY` set, a confirmation email goes out, and a contact is added only after the recipient presses Confirm.
 - Contact and rental requests, which go to the crew inbox.
 - The day-of address release. The address is stored outside this repo and shown only after the reveal time.
 

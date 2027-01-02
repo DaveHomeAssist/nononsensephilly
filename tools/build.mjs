@@ -816,7 +816,7 @@ writePage('privacy/index.html', shell({
 <ul>
 <li><b>Analytics:</b> we count visits with Umami. It sets no cookies.</li>
 <li><b>Video and music:</b> YouTube thumbnails load from YouTube. Videos and SoundCloud tracks load from their servers when you play them.</li>
-<li><b>Forms:</b> the mailing list keeps your email. The contact form keeps your name, email and message. Both are stored with Upstash and sent through Resend.</li>
+<li><b>Forms:</b> the mailing list keeps your email. The contact form keeps your name, email and message. Both are stored with Upstash. Contact requests are sent to the crew through Resend.</li>
 <li><b>Retention:</b> kept until you ask us to delete it.</li>
 <li><b>Unsubscribe or delete your data:</b> email <a href="mailto:${SOCIAL.email}?subject=${encodeURIComponent('Privacy request')}">${SOCIAL.email}</a>.</li>
 </ul>`
