@@ -43,7 +43,8 @@ function assertRecap(h, e, where) {
   assert.doesNotMatch(h, /data-umami-event="ticket-click"|Get tickets/, where + ': a past show must not sell tickets');
   assert.doesNotMatch(h, /\$\d|sold out|selling fast|attendance|attendees|capacity|\bthe drop\b|!/i, where + ': no money, headcount, scarcity, hype or "the drop"');
   for (const act of (e.lineup || []).filter((x) => !/^(tba|tbd|tbc|mystery|special guest|more)\b/i.test(x))) assert.ok(h.includes(act.replace(/&/g, '&amp;')), where + ': listed act missing: ' + act);
-  assert.doesNotMatch(h, /Primordial Archetype/, where + ': lineup credits come from data, not the flyer');
+  if (!(e.lineup || []).includes('Primordial Archetype')) assert.doesNotMatch(h, /Primordial Archetype/, where + ': lineup credits come from data, not the flyer');
+  assert.doesNotMatch(h, /\bFREQ\b/, where + ': FREQ was replaced on the AfterJinx 2026 lineup');
   assert.doesNotMatch(h, /\d+\s+[A-Z][a-z]+\s+(Ave|St|Street|Avenue|Rd|Road|Blvd)\b/, where + ': no street address on home');
 }
 
