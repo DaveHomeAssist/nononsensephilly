@@ -136,13 +136,13 @@ Status values: `open` | `claimed` | `blocked` | `done`.
 ## Phase 3: After the next show (Dec 30 to Jan 4)
 
 - [ ] **Q-014** — Move the next show to past on the site after it ends
-  - `status:` `blocked`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `codex:dot`
+  - `claimed_at:` `2027-01-01T23:35:00-05:00`
+  - `lease_until:` `2027-01-02T01:35:00-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Live site shows the show as past, no ticket buttons, archive entry correct.
-  - `notes:` Held pending event update. Not before Dec 31.
+  - `notes:` Event ended Dec 31. Jan 1: post-show homepage and archive cleanup requested.
 
 ## Staff workspace
 
