@@ -279,6 +279,37 @@ function homeHero(e) {
     (onSale ? '' : '<p class="hx-fine">' + esc(dropLine(e)) + '</p>') +
     '</div></div></article>';
 }
+/* After a show, with nothing announced, Home thanks the room for a few weeks instead of showing an empty TBA card.
+   The recap is built from the same event data: flyer, date, hours, the listed lineup and, once the show is over,
+   the venue name from recap.venue. It never carries attendance, money or anything the data doesn't hold.
+   A new upcoming show in data/events.json takes the hero back on the next build. */
+const RECAP_DAYS = 30;
+const lastPast = events.filter((e) => phase(e, now) === 'past' && endOf(e)).sort((a, b) => endOf(b) - endOf(a))[0] || null;
+const recapShow = !next && lastPast && (now - endOf(lastPast)) <= RECAP_DAYS * 864e5 ? lastPast : null;
+function recapHero(e) {
+  const r = e.recap || {};
+  const doors = e.doors || clock(e.start);
+  const until = e.end && e.end.length > 10 ? clock(e.end) : '';
+  const venue = r.venue || where(e);
+  const title = esc(e.title).replace(/\s(\d{4})$/, ' <span class="hx-yr">$1</span>');
+  const facts = [
+    ['Date', e.start ? '<time datetime="' + esc(e.start.slice(0, 10)) + '">' + esc(e.dateLabel) + '</time>' : esc(e.dateLabel || 'TBA')],
+    ['Hours', doors ? esc(doors) + (until ? ' to ' + esc(until) : '') : 'TBA'],
+    ['Venue', esc(venue || 'TBA') + (venue && e.venue && e.venue.area && venue !== e.venue.area ? '<small>' + esc(e.venue.area) + '</small>' : '')]
+  ];
+  const lineup = (e.lineup || []).filter((x) => !NOT_A_PERFORMER.test(x));
+  return '<article class="hx-next hx-next--recap" aria-labelledby="hx-next-title" data-hx-recap="' + e.slug + '"><div class="hx-next-in">' +
+    '<button type="button" class="hx-art" data-event-open="' + e.slug + '" aria-label="' + esc(e.title) + ' flyer"><img src="' + flyerCard(e) + '" alt="" width="720" height="900" fetchpriority="high" decoding="async"></button>' +
+    '<div class="hx-next-body">' +
+    '<p class="hx-kicker"><span class="hx-state hx-state--past">Past show</span><span>' + esc(r.kicker || 'Thanks for coming out') + '</span></p>' +
+    '<h2 id="hx-next-title" class="hx-title">' + title + '</h2>' +
+    (r.line ? '<p class="hx-sum">' + esc(r.line) + '</p>' : '') +
+    '<dl class="hx-facts hx-facts--recap">' + facts.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('') + '</dl>' +
+    (lineup.length ? '<p class="hx-lineup"><b>Lineup</b> <span>' + esc(lineup.join(' / ')) + '</span></p>' : '') +
+    '<div class="hx-up"><p class="hx-up-line"><b>Next show</b> <span>TBA. Venue, lineup and the on-sale link go to the mailing list first.</span></p>' +
+    '<div class="hx-actions"><button type="button" class="btn btn-primary hx-cta" data-open-news>Join the mailing list</button><a class="text-link hx-more" href="/events/' + e.slug + '/">Event page</a></div></div>' +
+    '</div></div></article>';
+}
 function homeBlock() {
   const later = upcoming.slice(1);
   const guests = artists.filter((a) => a.role === 'guest' && (showsByArtist.get(a.slug) || []).length).length;
@@ -297,7 +328,7 @@ function homeBlock() {
   tiles.push('<li><button type="button" class="hx-t hx-t--drop" data-open-news><b>Mailing list</b><span>Venue, lineup, on-sale link</span></button></li>');
   return '\n' + [
     '<h1 class="sr-only">No Nonsense Collective: Philadelphia after hours, events, rentals and artists</h1>',
-    homeHero(next),
+    next ? homeHero(next) : recapShow ? recapHero(recapShow) : homeHero(null),
     '<nav class="hx-tiles" aria-label="More from No Nonsense"><ul>' + tiles.join('') + '</ul></nav>'
   ].map((x) => '        ' + x).join('\n') + '\n        ';
 }
