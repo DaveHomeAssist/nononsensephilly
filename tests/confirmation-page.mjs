@@ -38,20 +38,43 @@ try {
   await page.close();console.log(`PASS confirmation ${width}x${height}: explicit click, token privacy, themes, axe and bounds`);
  }
  const signupPage=await browser.newPage();
- await signupPage.route('**/api/signup', route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,pending:true})}));
+ let signupBody=null;
+ await signupPage.route('**/api/signup', route=>{signupBody=route.request().postDataJSON();return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,pending:true})});});
  /* The event pages' mailing list button links to /#drop; no mailing list button is on Events when the only upcoming show is on sale. */
  await signupPage.goto(origin + '/#drop');
  await signupPage.locator('#n-email').waitFor({state:'visible'});
- await signupPage.locator('#n-email').fill('test@example.com');
+ await signupPage.locator('#n-email').fill('modal-test@example.test');
+ await signupPage.locator('#news-form button[type=submit]').click();
+ assert.equal(await signupPage.locator('#n-topic-error').textContent(),'Pick at least one topic.');assert.equal(signupBody,null);
+ await signupPage.locator('#news-form input[value=shows]').check();await signupPage.locator('#news-form input[value=locations]').check();
  await signupPage.locator('#news-form button[type=submit]').click();
  await signupPage.waitForFunction(()=>document.getElementById('news-success-title').textContent==='Check your inbox.');
  const signupState=await signupPage.evaluate(()=>JSON.parse(localStorage.getItem('nn-drop-toast')));
  assert.ok(signupState.pending);assert.equal(signupState.joined,undefined);
+ assert.deepEqual(signupBody.topics,['shows','locations']);assert.equal(signupBody.consentVersion,'ml-2027-01-01');assert.equal(signupBody.formId,'news-form');assert.equal(signupBody.page,'/');
  await signupPage.evaluate(()=>localStorage.setItem('nn-drop-toast',JSON.stringify({pending:Date.now()-25*3600000})));
  await signupPage.reload();assert.equal(await signupPage.evaluate(()=>typeof window.nnDropPending),'function');
  await signupPage.evaluate(()=>localStorage.setItem('nn-drop-toast',JSON.stringify({joined:Date.now()-15*86400000})));
  await signupPage.reload();assert.equal(await signupPage.evaluate(()=>typeof window.nnDropPending),'function');
  await signupPage.close();console.log('PASS pending signup is not joined; expired pending and legacy hints allow recovery');
+ for (const [width,height] of [[375,812],[1440,900]]) {
+  const up=await browser.newPage({viewport:{width,height}});const seen=[];let topics=['shows','onsale'];
+  await up.route('**/api/unsubscribe',async route=>{const b=route.request().postDataJSON();seen.push(b.action+':'+(b.topic||''));
+    if(b.action==='unsubscribe'){topics=b.topic==='all'?[]:topics.filter(x=>x!==b.topic);}
+    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,status:topics.length?'confirmed':'unsubscribed',email:'u•••@example.test',topics,labels:{shows:'Show announcements',onsale:'On-sale alerts',locations:'Venue and location updates'}})});});
+  await up.goto(`${origin}/scores-api/unsubscribe.html#${'e'.repeat(64)}`);
+  await up.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Still on'));
+  assert.deepEqual(seen,['status:']);assert.equal(new URL(up.url()).hash,'');
+  await up.evaluate(await readFile('node_modules/axe-core/axe.min.js','utf8'));
+  const report=await up.evaluate(()=>axe.run());assert.deepEqual(report.violations.map(v=>v.id),[]);
+  const b=await up.evaluate(()=>({h:document.documentElement.scrollHeight,w:document.documentElement.scrollWidth}));assert.ok(b.h<=height&&b.w<=width);
+  await up.getByRole('button',{name:'Stop On-sale alerts'}).click();
+  await up.waitForFunction(()=>document.getElementById('status').textContent==='Still on: Show announcements.');
+  await up.locator('#all').click();
+  await up.waitForFunction(()=>document.getElementById('all').textContent==='Unsubscribed');
+  assert.deepEqual(seen,['status:','unsubscribe:onsale','unsubscribe:all']);
+  await up.close();console.log(`PASS unsubscribe page ${width}x${height}: no change on open, per topic, all, axe and bounds`);
+ }
  const page=await browser.newPage();let attempt=0;
  await page.route('**/api/confirm-signup',async route=>{attempt++;await route.fulfill({status:attempt===1?503:200,contentType:'application/json',body:JSON.stringify(attempt===1?{error:'Please retry'}:{ok:true,confirmed:true})});});
  await page.goto(`${origin}/scores-api/confirm.html#${'b'.repeat(64)}`);

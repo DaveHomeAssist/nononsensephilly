@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { upstreamSignal } from './request-budget.js';
 // Helpers shared by the signup and request endpoints (Upstash Redis + Resend).
 export const ORIGINS = ['https://nononsensephilly.com', 'https://www.nononsensephilly.com'];
@@ -54,7 +55,7 @@ export function body(req) {
 /** Admin check for exports, with the same one-wrong-guess-per-5-seconds throttle as the address release. */
 export async function adminGate(req, res) {
   if (isAdmin(req)) return true;
-  if (!(await firstIn(`nn:admin:fail:${clientIp(req)}`, 5))) { res.status(429).json({ error: 'slow down' }); return false; }
+  if (!(await firstIn(`nn:admin:fail:${createHash('sha256').update(clientIp(req)).digest('hex')}`, 5))) { res.status(429).json({ error: 'slow down' }); return false; }
   res.status(401).json({ error: 'admin token required' });
   return false;
 }
@@ -92,6 +93,17 @@ export async function addContact(email) {
       method: 'POST', headers, signal: upstreamSignal(), body: JSON.stringify({ email, unsubscribed: false })
     });
     return created.ok;
+  } catch { return false; }
+}
+
+/** Mirror an unsubscribe to the provider's contact list. Returns true only when the provider accepted it. */
+export async function removeContact(email) {
+  if (!env.RESEND_API_KEY) return false;
+  try {
+    const r = await fetch(`https://api.resend.com/contacts/${encodeURIComponent(email)}`, {
+      method: 'PATCH', signal: upstreamSignal(), headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ unsubscribed: true })
+    });
+    return r.ok || r.status === 404;
   } catch { return false; }
 }
 

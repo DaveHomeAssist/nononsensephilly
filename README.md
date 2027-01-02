@@ -24,7 +24,7 @@ Source for [nononsensephilly.com](https://nononsensephilly.com): Philadelphia af
 
 `scores-api/` is a separate Vercel project, `nononsense-scores`. The site's forms call it for:
 
-- Mailing-list signups. A confirmation email goes out, and a contact is added only after the recipient presses Confirm.
+- Mailing-list signups. A confirmation email goes out, and a contact is added only after the recipient presses Confirm. Each address has one record with its topics, consent history (source, consent text version, timestamps; no IP) and suppression. `unsubscribe.html` and `/api/unsubscribe` handle per-topic and one-click unsubscribes; `/api/subscribers` is the staff-only export (admin token).
 - Contact and rental requests, which go to the crew inbox.
 - The day-of address release. The address is stored outside this repo and shown only after the reveal time.
 
@@ -37,6 +37,7 @@ The `site-check.yml` workflow runs on GitHub. The scripts in `tests/` can be run
 ```sh
 node tests/search.mjs
 node tests/signup-consent.mjs
+node --test tests/mailing-list.mjs
 node tests/confirmation-page.mjs
 node tests/structured-data.mjs
 ```
