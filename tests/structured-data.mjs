@@ -132,10 +132,10 @@ for (const { file, node } of all) {
 const afterjinx = copiesOf('afterjinx-2026');
 assert.ok(afterjinx.some(({ file }) => file === 'events/afterjinx-2026/index.html'), 'afterjinx-2026 event page is missing structured data');
 const afterjinxData = bySlug.get('afterjinx-2026');
-/* Organizer's December 30 lineup update, with FREQ replaced by Primordial Archetype (set time not published, so TBA). Keep the private venue out of publication. */
+/* Organizer's December 30 lineup update, with FREQ replaced by Primordial Archetype (Dave confirmed the 3:30 slot on Jan 2). Keep the private venue out of publication. */
 const expectedAfterjinxSets = [
   ['11:45', 'Quackz'], ['12:45', 'illGmusic'], ['1:45', 'DusteeHD'],
-  ['2:30', 'Figmvnt + Friends'], ['TBA', 'Primordial Archetype'], ['4:30', 'ILLIXIR'],
+  ['2:30', 'Figmvnt + Friends'], ['3:30', 'Primordial Archetype'], ['4:30', 'ILLIXIR'],
   ['5:15', 'Gröot'], ['6:00', 'Close']
 ];
 assert.deepEqual(afterjinxData.nights[0].sets, expectedAfterjinxSets);
