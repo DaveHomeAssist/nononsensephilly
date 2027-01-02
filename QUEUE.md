@@ -135,14 +135,14 @@ Status values: `open` | `claimed` | `blocked` | `done`.
 
 ## Phase 3: After the next show (Dec 30 to Jan 4)
 
-- [ ] **Q-014** — Move the next show to past on the site after it ends
-  - `status:` `blocked`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-014** — Move the next show to past on the site after it ends
+  - `status:` `done`
+  - `claimed_by:` `codex:dot`
+  - `claimed_at:` `2027-01-01T23:35:00-05:00`
+  - `lease_until:` `2027-01-02T01:35:00-05:00`
+  - `branch_or_pr:` `main`
   - `done_when:` Live site shows the show as past, no ticket buttons, archive entry correct.
-  - `notes:` Held pending event update. Not before Dec 31.
+  - `notes:` Done Jan 1, 2027. AfterJinx explicitly past; Home thank-you/next date TBA and opt-in; archive/detail/dialog verified live without expired sales or address requests. Area-only. [Release](https://github.com/DaveHomeAssist/nononsensephilly/commit/845d4685b4bb9a38244c18be783bdd388a91cead), [site-check](https://github.com/DaveHomeAssist/nononsensephilly/actions/runs/53249128258), [Pages](https://github.com/DaveHomeAssist/nononsensephilly/actions/runs/53249126937) green. Signup form opened; no real submission.
 
 ## Staff workspace
 

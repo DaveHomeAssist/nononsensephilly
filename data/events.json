@@ -1,28 +1,28 @@
 {
-  "_readme": "One record per show. tools/build.mjs turns this into the Events cards, the Home next-show line, /events/<slug>/ pages, share images, and sitemap.xml. status: announced | on-sale | sold-out | cancelled. Past is worked out from the end time, so you never need to set it. venue.public=false keeps the street off the site: only the area shows until the day-of address release (scores-api /api/drop) reveals it. recap (optional): once a show is over and nothing is upcoming, Home shows it as a recap for 30 days; recap.venue is the venue name to show after the show, recap.kicker and recap.line are short copy. No attendance or money.",
+  "_readme": "One record per show. tools/build.mjs turns this into the Events cards, the Home next-show line, /events/<slug>/ pages, share images, and sitemap.xml. status: announced | on-sale | sold-out | cancelled | past. Past is also worked out from the end time. venue.public=false keeps the street off the site: only the area shows until the day-of address release (scores-api /api/drop) reveals it. recap (optional): once a show is over and nothing is upcoming, Home shows it as a recap for 30 days; recap.venue is the venue name to show after the show, recap.kicker and recap.line are short copy. No attendance or money.",
   "events": [
     {
       "slug": "afterjinx-2026",
       "title": "AfterJinx 2026",
       "category": "afterparty",
-      "status": "on-sale",
+      "status": "past",
       "start": "2026-12-30T23:45:00-05:00",
       "end": "2026-12-31T06:00:00-05:00",
       "dateLabel": "Wed, Dec 30, 2026",
-      "summary": "HiJinx Night 1 unofficial afters. Doors 11:45 PM, music until 6 AM. Current ticket pricing on Posh.",
+      "summary": "Unofficial HiJinx Night 1 afters, December 30–31, 2026. The event has ended.",
       "presenters": [],
       "venue": {
         "area": "Southwest Philadelphia",
         "public": false
       },
-      "notice": "Venue address is shared by email. Request the address below.",
+      "notice": "This event has ended. Thanks for joining us.",
       "flyer": "afterjinx-2026",
       "flyerAlt": "AfterJinx 2026 flyer: Primordial Archetype, Figmvnt + Friends, Gröot, DusteeHD, illGmusic, ILLIXIR, Quackz",
-      "addressRequest": true,
+      "addressRequest": false,
       "recap": {
-        "venue": "Revolution Field House",
+        "venue": "Southwest Philadelphia",
         "kicker": "HiJinx Night 1 afters",
-        "line": "Thanks to everyone who came out. Flyer, lineup and set times stay on the event page."
+        "line": "Thanks to everyone who came out. Stay connected for future shows."
       },
       "doors": "11:45 PM",
       "ticketUrl": "https://posh.vip/e/afterjinx-2026",

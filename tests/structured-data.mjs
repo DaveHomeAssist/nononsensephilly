@@ -143,14 +143,14 @@ assert.deepEqual(afterjinxData.lineup, expectedAfterjinxSets.slice(0, -1).map(s 
 assert.equal(afterjinxData.venue.public, false);
 assert.equal(afterjinxData.venue.name, undefined);
 assert.equal(afterjinxData.venue.streetAddress, undefined);
-assert.equal(afterjinxData.addressRequest, true);
+assert.equal(afterjinxData.status, 'past');
+assert.equal(afterjinxData.addressRequest, false);
 for (const { file, node } of afterjinx) {
   assert.equal(node.location.address.streetAddress, undefined, file);
   assert.doesNotMatch(JSON.stringify(node), /Revolution Field House|6900 Elmwood/i, file);
 }
 const eventHtml = fs.readFileSync(path.join(ROOT, 'events/afterjinx-2026/index.html'), 'utf8');
-assert.match(eventHtml, /data-address-request/);
-assert.match(eventHtml, /type="email"/);
+assert.doesNotMatch(eventHtml, /data-address-request|Request address|Get the venue address/);
 const renderedSets = [...eventHtml.matchAll(/<li><time>([^<]+)<\/time><span>([\s\S]*?)<\/span><\/li>/g)]
   .map(m => [m[1], m[2].replace(/<[^>]+>/g, '').replaceAll('&amp;', '&')]);
 assert.deepEqual(renderedSets, expectedAfterjinxSets);
@@ -185,12 +185,16 @@ try {
   show.start = '2099-06-01T22:00:00-04:00';
   show.end = '2099-06-02T03:00:00-04:00';
   show.status = 'on-sale';
+  show.addressRequest = true;
   show.ticketUrl = 'https://tickets.example/show';
   show.onSaleFrom = '2026-01-01T12:00:00-05:00';
   show.tiers = [{ name: 'General Admission', price: 25 }, { name: 'Free RSVP', price: 0 }, { name: 'Door', perks: ['No price set'] }];
   fs.writeFileSync(path.join(tmp, 'data/events.json'), JSON.stringify(copy, null, 2));
   execFileSync(process.execPath, [path.join(tmp, 'tools/build.mjs')], { cwd: tmp, stdio: 'pipe' });
 
+  const activeHtml = fs.readFileSync(path.join(tmp, 'events/afterjinx-2026/index.html'), 'utf8');
+  assert.match(activeHtml, /data-address-request/);
+  assert.match(activeHtml, /type="email"/);
   const built = ldNodes(tmp);
   const page = built.find(({ file, node }) => file === `events/${show.slug}/index.html` && isEvent(node));
   assert.ok(page, `scratch build: no event data on /events/${show.slug}/`);
